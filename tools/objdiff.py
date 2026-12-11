@@ -93,17 +93,17 @@ def first_diff_resync(seg, img, base, lo, hi):
             i += 1
             matched += 1
             continue
-        imgj = base + i + delta
-        # Try an image-side pad byte (linked image has one extra 0x00 here).
-        if (0 <= imgj < len(img) and img[imgj] == 0
-                and resync_run(seg, img, base, i, delta + 1, hi)):
+        # A switch jump-table alignment pad shifts the image by one byte, but it
+        # often sits inside the (masked) table, so the mismatch only surfaces at
+        # the next real byte. Try nudging the delta by +/-1 and accept it only if
+        # the following span realigns on real (non-masked) bytes. The strict
+        # resync_run guards against the masked table matching under any delta.
+        if resync_run(seg, img, base, i, delta + 1, hi):
             delta += 1
             pads += 1
             continue
-        # Try an OBJ-side pad byte (image is missing one; OBJ byte is 0x00).
-        if (not seg.mask[i] and seg.defined[i] and seg.data[i] == 0
-                and resync_run(seg, img, base, i + 1, delta, hi)):
-            i += 1
+        if resync_run(seg, img, base, i, delta - 1, hi):
+            delta -= 1
             pads += 1
             continue
         return i, matched, pads, delta
