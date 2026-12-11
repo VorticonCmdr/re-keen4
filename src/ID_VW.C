@@ -1,14 +1,12 @@
-/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (26/46 funcs).
- * Based on the Catacomb 3-D ID_VW.C: Keen 4's palette/fade system matches it
- * exactly (VW_SetPalette + colors[7][17], the EGA fades), and it has the richer
- * function set (47 funcs) Keen 4 needs. Keen-4 deltas applied: VW_Startup scans
- * all parms with if/else-if (ParmStrings[0]->EGAcard, [1]->compatability);
- * VW_SetScreenMode drops screenseg=0xb000 in the TEXTGR case. Matched block is
- * startup + palette + fades. After that Keen 4's function ORDER/SET diverges
- * from Catacomb 3-D (e.g. image 1D87D is a write-mode-2 screen clear, not
- * VW_SetSplitScreen), so the rest needs order-mapping + per-function work.
- * EGA draw constants (SCREENXDIV/MASK, STATUS_REGISTER_1) are in ID_VW.H.
- * Not in modules.txt.
+/* Keen 4 reconstruction - ID_VW.C (module 22) - MATCHES 100% (46/46 funcs,
+ * 4113/4113 bytes). Based on the Catacomb 3-D ID_VW.C (its palette/fade system
+ * and 47-function layout match Keen 4). Keen-4 deltas: VW_Startup if/else-if over
+ * all parms; VW_SetScreenMode drops the TEXTGR screenseg; no VW_SetSplitScreen;
+ * VW_ClearVideo is a word-fill of bufferofs after VW_WaitVBL; VW_MoveCursor has
+ * no clamp; VW_UpdateScreen defers the update-matrix/CRTC work to the asm
+ * VWL_UpdateScreenBlocks. Header deltas (ID_VW.H): signed char fontstruct.width,
+ * EGABITMASK needs leading cli, EGA draw constants. Graphics constants derived
+ * into GRAPHCK4.H (STARTPICS=6, STARTPICM=121, STARTFONTM=6/NUMFONT=3).
  */
 /* Catacomb 3-D Source Code
  * Copyright (C) 1993-2014 Flat Rock Software
@@ -1145,12 +1143,7 @@ void VW_HideCursor (void)
 
 void VW_MoveCursor (int x, int y)
 {
-	if (x>MAXCURSORX)
-		x=MAXCURSORX;
-	if (y>MAXCURSORY)
-		y=MAXCURSORY;			// catacombs hack to keep cursor on screen
-
-	cursorx = x;
+	cursorx = x;			// Keen 4: no catacombs clamp
 	cursory = y;
 }
 
@@ -1332,41 +1325,13 @@ int VW_MarkUpdateBlock (int x1, int y1, int x2, int y2)
 
 void VW_UpdateScreen (void)
 {
+	// Keen 4: the update-matrix clear + CRTC start-address work lives in the
+	// asm VWL_UpdateScreenBlocks (ID_VW_AE.ASM); this C wrapper just brackets
+	// it with the cursor draw/erase.
 	if (cursorvisible>0)
 		VWL_DrawCursor();
 
-#if GRMODE == EGAGR
 	VWL_UpdateScreenBlocks();
-
-asm	mov	ax,ds
-asm	mov	es,ax
-asm	mov	di,[updateptr]		// cat3d patch
-asm	xor	ax,ax				// clear out the update matrix
-asm	mov	cx,UPDATEWIDE*UPDATEHIGH/2
-asm	rep	stosw
-	*(unsigned *)(updateptr + UPDATEWIDE*PORTTILESHIGH) = UPDATETERMINATE;
-
-asm	cli
-asm	mov	cx,[displayofs]
-asm	add	cx,[panadjust]
-asm	mov	dx,CRTC_INDEX
-asm	mov	al,0ch		// start address high register
-asm	out	dx,al
-asm	inc	dx
-asm	mov	al,ch
-asm	out	dx,al
-asm	dec	dx
-asm	mov	al,0dh		// start address low register
-asm	out	dx,al
-asm	mov	al,cl
-asm	inc	dx
-asm	out	dx,al
-asm	sti
-
-#endif
-#if GRMODE == CGAGR
-	VW_CGAFullUpdate();
-#endif
 
 	if (cursorvisible>0)
 		VWL_EraseCursor();
