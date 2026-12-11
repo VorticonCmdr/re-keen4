@@ -1097,6 +1097,40 @@ again: ;
 	}
 }
 
+#pragma argsused
+static boolean
+USL_CJGamepad(UserCall call,UserItem far *item)
+{
+	if (call == uic_SetupCard)
+	{
+		if (cfg_c6c5)
+			cfg_c6c5 = 0;
+		else
+		{
+			BottomS3 = BottomS2 = "";
+			BottomS1 = "ESC to back out";
+			USL_DrawCtlPanel();
+			fontcolor = HiliteColor;
+			px = 0x52;
+			py = 0x52;
+			fontcolor = HiliteColor;
+			IN_ClearKeysDown();
+			if (USL_CJGetButton(0,"JUMP") && USL_CJGetButton(1,"POGO")
+				&& USL_CJGetButton(2,"FIRE") && USL_CJGetButton(3,"STATUS"))
+			{
+				cfg_c6c5 = 1;
+				USL_CJButtons("PRESS ANY KEY","",4);
+				IN_Ack();
+			}
+			else
+				cfg_c6c5 = 0;
+		}
+		USL_SetOptionsText();
+		return(true);
+	}
+	return(false);
+}
+
 static void
 USL_DrawFileIcon(UserItem far *item)
 {
