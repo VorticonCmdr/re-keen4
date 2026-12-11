@@ -42,6 +42,13 @@ def byte_ok(seg, img, base, i, delta=0):
     j = base + i + delta
     if j < 0 or j >= len(img):
         return False
+    # A relative branch displacement is resolved from the final segment layout, so
+    # a switch-table pad between the branch and its target shifts it by the pad size.
+    # Like a relocation, it is not something the reconstruction controls; the link
+    # determines it. Treat such displacement bytes as wildcards in resync mode.
+    bm = getattr(seg, 'branchmask', None)
+    if bm is not None and bm[i]:
+        return True
     b = seg.data[i]
     if img[j] == b:
         return True
@@ -51,6 +58,32 @@ def byte_ok(seg, img, base, i, delta=0):
     if far and b == 0xEA and img[j:j + 3] == b'\x90\x90\xe9':
         return True
     return False
+
+
+def branch_mask(seg):
+    """Mark the displacement bytes of relative branches (call/jmp/jcc/loop).
+
+    Disassembles the segment and, for each relative branch, flags its operand
+    bytes so the comparison can treat them as link-determined (see byte_ok). Only
+    used in resync mode; a branch opcode byte itself is still compared."""
+    mask = bytearray(seg.length)
+    if MD is None:
+        return mask
+    data = bytes(seg.data)
+    for ins in MD.disasm(data, 0):
+        op = data[ins.address]
+        n = ins.size
+        a = ins.address
+        # near call/jmp rel16: E8/E9 -> 2 disp bytes at a+1
+        if op in (0xE8, 0xE9) and n >= 3:
+            mask[a + 1] = mask[a + 2] = 1
+        # short jmp rel8: EB; jcc rel8: 70-7F; loop/jcxz: E0-E3 -> 1 disp byte
+        elif (op == 0xEB or 0x70 <= op <= 0x7F or 0xE0 <= op <= 0xE3) and n >= 2:
+            mask[a + 1] = 1
+        # near jcc rel16: 0F 80-8F -> 2 disp bytes at a+2
+        elif op == 0x0F and n >= 4 and 0x80 <= data[a + 1] <= 0x8F:
+            mask[a + 2] = mask[a + 3] = 1
+    return mask
 
 
 def first_diff(seg, img, base, lo, hi):
@@ -174,6 +207,8 @@ def main(argv):
     if not segs:
         sys.exit('no code segment found')
     seg = segs[0]
+    if resync:
+        seg.branchmask = branch_mask(seg)
 
     funcs = sorted((off, name) for name, (sname, off, _) in mod.publics.items()
                    if sname == seg.name)
