@@ -819,7 +819,7 @@ INL_AdjustCursor(CursorInfo *info,word buttons,int dx,int dy)
 void
 IN_ReadCursor(CursorInfo *info)
 {
-	word	i,
+	word	i,j,
 			buttons;
 	int		dx,dy;
 
@@ -838,6 +838,11 @@ IN_ReadCursor(CursorInfo *info)
 		if (!JoysPresent[i])
 			continue;
 
+		for (j = 0;j < 4;j++)			// Keen 4: only if a slot uses this joystick
+			if (in_gate[j] == i + 2)
+				goto gotjoy;
+		continue;
+gotjoy:
 		buttons = INL_GetJoyButtons(i);
 		INL_GetJoyDelta(i,&dx,&dy,true);
 		dx /= 64;
