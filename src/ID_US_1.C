@@ -330,7 +330,7 @@ USL_WriteConfig(void)
 //              & valid
 //
 ///////////////////////////////////////////////////////////////////////////
-static void
+void
 USL_CheckSavedGames(void)
 {
 	boolean         ok;

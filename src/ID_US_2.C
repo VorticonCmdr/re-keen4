@@ -75,6 +75,7 @@ extern  char            *cj_buttonnames[], *cj_buttonlabels[];	/* joystick butto
 extern  word            cj_buttonmap[];
 extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
 extern  word            cfg_c6cb;
+extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
 
 //      Global variables
 		boolean         ingame,abortgame,loadedgame;
@@ -1206,6 +1207,8 @@ USL_LoadCustom(UserCall call,UserItem far *item)
 	switch (call)
 	{
 	case uic_SetupCard:
+		if (getenv("UID"))
+			USL_CheckSavedGames();
 		for (i = 0;i < MaxSaveGames;i++)
 		{
 			if (Games[i].present)
