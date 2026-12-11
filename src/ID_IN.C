@@ -444,9 +444,18 @@ INL_GetJoyButtons(word joy)
 register	word	result;
 
 	result = inportb(0x201);	// Get all the joystick buttons
-	result >>= joy? 6 : 4;	// Shift into bits 0-1
-	result &= 3;				// Mask off the useless bits
-	result ^= 3;
+	if (joy == 2)				// Keen 4: gamepad (joystick 2) has 4 buttons
+	{
+		result >>= 4;
+		result &= 0xf;
+		result ^= 0xf;
+	}
+	else
+	{
+		result >>= joy? 6 : 4;	// Shift into bits 0-1
+		result &= 3;			// Mask off the useless bits
+		result ^= 3;
+	}
 	return(result);
 }
 
