@@ -474,8 +474,8 @@ IN_GetJoyButtonsDB(word joy)
 	do
 	{
 		result1 = INL_GetJoyButtons(joy);
-		lasttime = TimeCount;
-		while (TimeCount == lasttime)
+		lasttime = TimeCount + 2;
+		while (TimeCount <= lasttime)
 			;
 		result2 = INL_GetJoyButtons(joy);
 	} while (result1 != result2);
