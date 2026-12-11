@@ -78,6 +78,9 @@ extern	word		in_gate[4],in_resA[4],in_resB[4];
 extern	byte		in_k0,in_k1,in_k2,in_k3;
 extern	word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
 extern	word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (Stage 5) */
+extern	word		cfg_c6c5;			/* [0xc6c5]: Gravis gamepad enabled */
+extern	word		in_joybtnmap[4];	/* [-0x3379]: gamepad button bit map */
+extern	word		in_joybtnstate[4];	/* [-0x3943]: gamepad button states */
 static	byte        far ASCIINames[] =		// Unshifted ASCII for scan codes
 					{
 //	 0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
@@ -864,6 +867,7 @@ IN_ReadControl(int player,ControlInfo *info)
 			byte		dbyte;
 			word		buttons;
 			int			dx,dy;
+			int			i;
 			Motion		mx,my;
 			ControlType	type;
 register	KeyboardDef	*def;
@@ -926,6 +930,12 @@ register	KeyboardDef	*def;
 		case ctrl_Joystick1:
 		case ctrl_Joystick2:
 			INL_GetJoyDelta(type - ctrl_Joystick,&dx,&dy,false);
+			if (cfg_c6c5)					// Keen 4: Gravis gamepad button mapping
+			{
+				buttons = INL_GetJoyButtons(2);
+				for (i = 0;i < 4;i++)
+					in_joybtnstate[i] = buttons & (1 << in_joybtnmap[i]);
+			}
 			buttons = INL_GetJoyButtons(type - ctrl_Joystick);
 			realdelta = true;
 			break;
