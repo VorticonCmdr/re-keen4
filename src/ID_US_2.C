@@ -1262,7 +1262,7 @@ USL_DoSaveGame(UserItem far *item)
 	game->oldtest = &PrintX;
 	ok = US_LineInput(item->x + 2,item->y + 2,
 						game->name,game->present? game->name : nil,
-						true,MaxGameName,
+						true,MaxGameName - 1,
 						CtlPanelW - 22);
 	if (!strlen(game->name))
 		strcpy(game->name,"Untitled");
