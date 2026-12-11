@@ -1142,7 +1142,7 @@ IN_AckBack(void)
 
 		for (i = 0;i < MaxJoys;i++)
 		{
-			if (JoysPresent[i])
+			if (JoysPresent[i] || cfg_c6c5)
 			{
 				if (IN_GetJoyButtonsDB(i))
 				{
@@ -1175,7 +1175,7 @@ IN_Ack(void)
 		while (INL_GetMouseButtons())
 					;
 	for (i = 0;i < MaxJoys;i++)
-		if (JoysPresent[i])
+		if (JoysPresent[i] || cfg_c6c5)
 			while (IN_GetJoyButtonsDB(i))
 				;
 
@@ -1201,7 +1201,7 @@ IN_IsUserInput(void)
 			result = true;
 
 	for (i = 0;i < MaxJoys;i++)
-		if (JoysPresent[i])
+		if (JoysPresent[i] || cfg_c6c5)
 			if (INL_GetJoyButtons(i))
 				result = true;
 
