@@ -33,7 +33,7 @@
 */
 
 #define	MINTICS				2
-#define	MAXTICS				6
+#define	MAXTICS				5
 
 #define	MAPBORDER			2		// map border must be at least 1
 
