@@ -66,7 +66,7 @@ extern  ScanCode        firescan;
 		ScanCode        firescan;
 #endif
 extern  boolean         compatability;
-extern  word            cfg_c651, cfg_c6c5, cfg_cc8f;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  word            cfg_c64f, cfg_c651, cfg_c6c5, cfg_cc8f, cfg_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
 
 //      Global variables
 		boolean         ingame,abortgame,loadedgame;
@@ -681,8 +681,10 @@ USL_GenericCustom(UserCall call,UserItem far *item)
 static void
 USL_SetOptionsText(void)
 {
-	optionsi[0].text = showscorebox? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
-	optionsi[1].text = compatability? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
+	optionsi[0].text = cfg_c64f? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
+	optionsi[1].text = cfg_c651? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
+	optionsi[2].text = cfg_7a96? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
+	optionsi[3].text = cfg_e76a? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 
 	configi[2].flags &= ~ui_Disabled;
 	if (cfg_c651)
@@ -692,7 +694,7 @@ USL_SetOptionsText(void)
 	if ((cfg_cc8f == 2) || (cfg_cc8f == 3))
 		keybi[6].flags &= ~ui_Disabled;
 
-	keybi[6].text = cfg_c6c5? "ON" : "OFF";
+	keybi[6].text = cfg_c6c5? "USE GRAVIS GAMEPAD (ON)" : "USE GRAVIS GAMEPAD (OFF)";
 }
 
 #pragma argsused
