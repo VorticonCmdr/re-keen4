@@ -24,7 +24,7 @@
 # 1879D is a word-align pad byte; the segment (screenstartcs) starts at 1879E.
 1879E   ID_RF_A.ASM
 18C82   ID_SD.C
-#19852  ID_US_1.C
+19852  ID_US_1.C
 #1ADAB  ID_US_2.C
 1D52E   ID_US_A.ASM
 1D573  ID_VW.C

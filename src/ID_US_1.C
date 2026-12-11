@@ -691,7 +691,7 @@ static  byte    colors[] = {4,6,13,15,15,15,15,15,15};
 
 	if (!(tedlevel || NoWait))
 	{
-	      //	IN_ClearKeysDown();
+		IN_ClearKeysDown();
 		for (i = 0,up = true;!IN_UserInput(4,true);)
 		{
 			c = colors[i];
@@ -706,12 +706,12 @@ static  byte    colors[] = {4,6,13,15,15,15,15,15,15};
 					i = 1,up = true;
 			}
 
-		   //	USL_ScreenDraw(29,22," Ready - Press a Key     ",0x00 + c);
+			USL_ScreenDraw(29,22," Ready - Press a Key     ",0x00 + c);
 		}
 	}
-      //	else
-      //		USL_ScreenDraw(29,22," Ready - Press a Key     ",0x9a);
-      //	IN_ClearKeysDown();
+	else
+		USL_ScreenDraw(29,22," Ready - Press a Key     ",0x9a);
+	IN_ClearKeysDown();
 
 	USL_ClearTextScreen();
 }
