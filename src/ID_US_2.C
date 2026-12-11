@@ -1067,31 +1067,34 @@ USL_CJGetButton(int numbuttons,char *name)
 	word	i;
 
 	USL_CJButtons("PRESS BUTTON FOR ",name,numbuttons);
-poll:
-	if (cfg_a5c7 == 1)
+	while (1)
 	{
-		cfg_c6cb = 0;
 		if (cfg_a5c7 == 1)
-			cfg_a5c7 = 0;
-		return(false);
+		{
+			cfg_c6cb = 0;
+			if (cfg_a5c7 == 1)
+				cfg_a5c7 = 0;
+			return(false);
+		}
+		buttons = IN_GetJoyButtonsDB(2);
+		if (!buttons)
+			continue;
+		i = b = 0;
+		for (;i < 4;i++)
+			if (buttons & (1 << i))
+				b += i + 1;
+		if (!b)
+			continue;
+		if (b >= 5)
+			continue;
+		b--;
+		for (i = 0;i < numbuttons;i++)
+			if (cj_buttonmap[i] == b)
+				goto again;
+		cj_buttonmap[numbuttons] = b;
+		return(true);
+again: ;
 	}
-	buttons = IN_GetJoyButtonsDB(2);
-	if (!buttons)
-		goto poll;
-	b = 0;
-	for (i = 0;i < 4;i++)
-		if (buttons & (1 << i))
-			b += i + 1;
-	if (!b)
-		goto poll;
-	if (b >= 5)
-		goto poll;
-	b--;
-	for (i = 0;i < numbuttons;i++)
-		if (cj_buttonmap[i] == b)
-			goto poll;
-	cj_buttonmap[numbuttons] = b;
-	return(true);
 }
 
 static void
