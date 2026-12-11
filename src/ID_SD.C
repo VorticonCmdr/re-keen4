@@ -932,7 +932,8 @@ SD_SetMusicMode(SMMode mode)
 void
 SD_Startup(void)
 {
-	int	i;
+	int		i;
+	boolean	adlibforced = false;	// Keen 4: /FORCE-style override for SDL_DetectAdLib
 
 	if (SD_Started)
 		return;
@@ -947,6 +948,9 @@ SD_Startup(void)
 		case 0:						// No AdLib detection
 			alNoCheck = true;
 			break;
+		case 1:						// Force AdLib present
+			adlibforced = true;
+			break;
 		}
 	}
 #endif
@@ -955,7 +959,7 @@ SD_Startup(void)
 
 	t0OldService = getvect(8);	// Get old timer 0 ISR
 
-	SDL_InitDelay();			// SDL_InitDelay() uses t0OldService
+	// Keen 4 drops SDL_InitDelay() here (no SDL_Delay in this build)
 
 	setvect(8,SDL_t0Service);	// Set to my timer 0 ISR
 	LocalTime = TimeCount = alTimeCount = 0;
@@ -964,7 +968,7 @@ SD_Startup(void)
 	SD_SetMusicMode(smm_Off);
 
 	if (!alNoCheck)
-		AdLibPresent = SDL_DetectAdLib(false);	// TODO(stage4): Keen 4 override arg
+		AdLibPresent = SDL_DetectAdLib(adlibforced);
 
 	for (i = 0;i < 255;i++)
 		pcSoundLookup[i] = i * 60;
@@ -1018,6 +1022,8 @@ SD_Default(boolean gotit,SDMode sd,SMMode sm)
 	{
 		if (AdLibPresent)
 			sm = smm_AdLib;
+		else
+			sm = smm_Off;
 	}
 	if (sm != MusicMode)
 		SD_SetMusicMode(sm);
