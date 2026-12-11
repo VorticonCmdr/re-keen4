@@ -495,7 +495,7 @@ USL_ShowLoadSave(char *s,char *name)
 	word    x,y,
 			w,h,
 			tw,sw;
-	char    msg[MaxGameName + 4];
+	char    msg[MaxGameName + 3];	/* Keen 4: frame 0x2e */
 
 	strcpy(msg,"'");
 	strcat(msg,name);
@@ -512,8 +512,6 @@ USL_ShowLoadSave(char *s,char *name)
 	USL_DrawString(msg);
 
 	VW_UpdateScreen();
-
-	IN_UserInput(100, true);
 }
 
 static boolean
