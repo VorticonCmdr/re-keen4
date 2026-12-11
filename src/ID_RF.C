@@ -1,19 +1,20 @@
-/* Keen 4 reconstruction - ID_RF.C (module 16) - CONTENT COMPLETE.
+/* Keen 4 reconstruction - ID_RF.C (module 16) - 33/33 FUNCTIONS MATCH (7428 bytes).
  * Re-based on Catacomb 3-D ID_RF.C (it has RF_FixOfs and the richer function set
  * Keen 4 uses; Keen Dreams lacked them). Keen-4 deltas: RF_Startup drops the
  * compatability/ParmStrings scan; screenstart[] is initialized at runtime in
  * RF_FixOfs (static array in the siblings) and its else branch also zeroes the
  * pan vars. Keen 4 constants derived from the image: MAXMAPHEIGHT=200, MAXANIMTYPES=65,
- * MAXSPRITES=60, and the tinf[] tile-info SPEED base=402 (ID_CA.H).
+ * MAXSPRITES=60, and the tinf[] tile-info SPEED base=402 (ID_CA.H). Further Keen-4
+ * deltas found via branch-aware --resync: MAXTICS=5 (RF_CalcTics); RF_PlaceSprite
+ * gates the sub-tile sprite shift on compatability (shift=0 when crippled); and
+ * RFL_UpdateSprites implements the maskdraw case with VW_InvMemToScreen (the siblings
+ * leave it empty).
  *
- * objdiff confirms 18/33 functions byte-exact. The remaining 15 (RF_ForceRefresh
- * onward) have byte-identical bodies but are reported as diffs because RFL_NewRow's
- * switch jump table takes a 1-byte even-alignment pad in the linked image that the
- * isolated .OBJ does not carry, shifting everything after it by one byte (confirmed:
- * under a +1 shift the whole tail matches, residual diffs are off-by-1 near-reference
- * displacements). This is a link-time/segment-layout artifact; it is verified for real
- * at the full link in Stage 6, not by per-OBJ objdiff. Not enabled in modules.txt so
- * the per-OBJ progress invariant stays clean. See docs/matching-progress.md.
+ * Verified 33/33 byte-exact with tools/objdiff.py --resync, which crosses switch-table
+ * alignment pads and treats relative-branch displacements as link-determined (both are
+ * segment-layout artifacts the isolated .OBJ cannot reproduce). Plain per-OBJ objdiff
+ * still shows the pad/displacement shifts, so this module stays out of modules.txt until
+ * the Stage 6 full link confirms it in place. See docs/matching-progress.md.
  */
 /* Catacomb 3-D Source Code
  * Copyright (C) 1993-2014 Flat Rock Software
@@ -2142,6 +2143,8 @@ redraw:
 				break;
 
 			case maskdraw:
+				VW_InvMemToScreen(grsegs[sprite->grseg], sourceofs,
+					dest,sprite->width,height);
 				break;
 
 			}
