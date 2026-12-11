@@ -470,6 +470,20 @@ US_CheckParm(char *parm,char **strings)
 	return(-1);
 }
 
+static boolean
+USL_CheckParmInArgv(char *parm)
+{
+	char    *strings[2];
+	int     i;
+
+	strings[0] = parm;
+	strings[1] = nil;
+	for (i = 1;i < _argc;i++)
+		if (US_CheckParm(_argv[i],strings) != -1)
+			return(true);
+	return(false);
+}
+
 ///////////////////////////////////////////////////////////////////////////
 //
 //      USL_ScreenDraw() - Draws a chunk of the text screen (called only by
