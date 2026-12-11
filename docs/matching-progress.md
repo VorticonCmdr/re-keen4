@@ -75,8 +75,8 @@ module ends on an odd address TLINK inserts one pad byte:
 | 14 | ID_IN.C | WIP scaffold; compiles; 0/23 (cascaded). INL_KeyService is Keen-4-custom, 453 bytes (14B4D..iret@14D11): ISR prologue sets ds=DGROUP; standard scancode read/ack(ports 60/61); e0->special, e1->Paused; then a **Keen-4 per-player key-scan loop** (14BD4..14C46) — `for(si=0;si<4;si++)` gated by `[0xcc85]`, matching CurCode against 4 config keys `[0x3bc2],[0x3bc3],[0x3bcc],[0x3bcd]` and setting `[bx-0x3387]`/`[bx-0x338f]` arrays; special->SpecialNames; else capslock(0x3a) toggle + shift/ascii/caps via FAR name tables (fardata 1FB6/1FBE/1FC6 = ASCIINames/ShiftNames/SpecialNames); INL_KeyHook; EOI. Then static INL_GetMouseDelta(int33 ax=0xB)@14D12, INL_GetMouseButtons(int33 ax=3)@14D2A (both grouped into objdiff "(segment start)" region with the ISR). Blocked on: reconstructing the ISR C to the exact instruction stream, and the far name-table layout (Stage 5). |
 | 15 | ID_MM.C | **MATCH** 3945/3945 bytes, 20/20 funcs (enabled in modules.txt) |
 | 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |
-| 19 | ID_US_1.C | not started |
-| 20 | ID_US_2.C | not started |
+| 19 | ID_US_1.C | WIP 2/26; from Catacomb 3-D ID_US_1.C (USL_HardError..US_LineInput). USL_HardError + USL_GiveSaveName match (Keen 4: `*t = ax + 'A'`, no `& 0xff`). Cascade blocker is **USL_ReadConfig**: frame is `sub sp,0xe` (+2 vs sibling) and Keen 4 reads config into LOCAL temps, not straight into globals. Image format (configname `open(...,0x8001)`): read sig[4]; read version[2]; strcmp(sig,EXTENSION); read Scores (0x200=512 bytes → with 64-byte HighScore that means **MaxScores=8**, vs Catacomb's 7); then three 2-byte reads into `[bp-a]`,`[bp-c]`,`[bp-e]`. mod0:0x3771 = _read, 0x3172 = open, CM.LIB STRCMP@0x3acb CLOSE@0x2d1b. Needs the config read sequence reconstructed (ties to the input/sound-manager globals). |
+| 20 | ID_US_2.C | not started (from Catacomb 3-D ID_US_2.C when US_1 lands) |
 | 21 | ID_US_A.ASM | **MATCH** 69/69, 3/3 funcs |
 | 22 | ID_VW.C | not started |
 | 23 | ID_VW_A.ASM | **MATCH** 3206/3206, 13/13 funcs (+6 TLINK para-align pad bytes before far data) |
