@@ -3,7 +3,7 @@
  * TODO(stage5): NUMSNDCHUNKS / STARTDIGISOUNDS / STARTMUSIC / NUMSOUNDS are
  * PLACEHOLDERS until derived from the image. */
 #define NUMSOUNDS		48
-#define NUMSNDCHUNKS	120
+#define NUMSNDCHUNKS	162	/* 0xa2 - from CA_SetAllPurge audio purge loop */
 #define STARTPCSOUNDS	0
 #define STARTADLIBSOUNDS	0x34
 #define STARTDIGISOUNDS	0x68

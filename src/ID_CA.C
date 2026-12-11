@@ -1,5 +1,5 @@
-/* Keen 4 reconstruction - ID_CA.C (module 13) - WORK IN PROGRESS (27/37 funcs,
- * 3970/7050 bytes). Based on the Catacomb 3-D ID_CA.C because Keen 4 uses its
+/* Keen 4 reconstruction - ID_CA.C (module 13) - WORK IN PROGRESS (35/37 funcs,
+ * 6186/7052 bytes). Based on the Catacomb 3-D ID_CA.C because Keen 4 uses its
  * THREEBYTEGRSTARTS path (24-bit packed grstarts via the GRFILEPOS function) -
  * Keen Dreams inlines a 4-byte form, so Catacomb 3-D is the right base here even
  * though Keen Dreams is the better base for most other modules. Remaining diffs
@@ -1924,17 +1924,17 @@ void	CAL_DialogDraw (char *title,unsigned numcache)
 //
 	thx = homex + 8;
 	thy = homey + 32;
-	VWB_DrawTile8(thx,thy,0);		// CAT3D numbers
-	VWB_DrawTile8(thx,thy+8,3);
-	VWB_DrawTile8(thx,thy+16,6);
-	VWB_DrawTile8(thx+17*8,thy,2);
-	VWB_DrawTile8(thx+17*8,thy+8,5);
-	VWB_DrawTile8(thx+17*8,thy+16,8);
+	VWB_DrawTile8(thx,thy,11);		// Keen 4 numbers (CAT3D + 0xb)
+	VWB_DrawTile8(thx,thy+8,14);
+	VWB_DrawTile8(thx,thy+16,17);
+	VWB_DrawTile8(thx+17*8,thy,13);
+	VWB_DrawTile8(thx+17*8,thy+8,16);
+	VWB_DrawTile8(thx+17*8,thy+16,19);
 	for (x=thx+8;x<thx+17*8;x+=8)
 	{
-		VWB_DrawTile8(x,thy,1);
-		VWB_DrawTile8(x,thy+8,4);
-		VWB_DrawTile8(x,thy+16,7);
+		VWB_DrawTile8(x,thy,12);
+		VWB_DrawTile8(x,thy+8,15);
+		VWB_DrawTile8(x,thy+16,18);
 	}
 
 	thx += 4;		// first line location
