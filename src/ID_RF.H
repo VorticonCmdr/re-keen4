@@ -37,11 +37,11 @@
 
 #define	MAPBORDER			2		// map border must be at least 1
 
-#define	MAXSPRITES			100		// max tracked sprites
+#define	MAXSPRITES			60		/* MAXSPRITES-1=0x3b, RFL_InitSpriteList */		// max tracked sprites
 #define	MAXANIMTILES		90		// max animating tiles on screen
-#define MAXANIMTYPES		50		// max different unique anim tiles on map
+#define MAXANIMTYPES		65		/* 0x104/4 - from RF_MarkTileGraphics memset */		// max different unique anim tiles on map
 
-#define	MAXMAPHEIGHT		128
+#define MAXMAPHEIGHT 200	/* 0xc8 - from RF_NewMap */
 
 #define	PRIORITIES			4
 #define	MASKEDTILEPRIORITY	3		// planes go: 0,1,2,MTILES,3

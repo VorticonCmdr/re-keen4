@@ -49,7 +49,7 @@
 // tile info defines, as byte offsets after tinf where each table starts
 // (Galaxy/Keen-Dreams layout; SPEED base is PLACEHOLDER - TODO derive from image)
 //
-#define	SPEED	502
+#define	SPEED	402	/* 0x192 - from RF_MarkTileGraphics tinf offset */
 #define ANIM	(SPEED+NUMTILE16)
 
 #define NORTHWALL	(ANIM+NUMTILE16)

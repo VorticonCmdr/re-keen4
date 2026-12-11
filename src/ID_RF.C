@@ -1,4 +1,4 @@
-/* Keen 4 reconstruction - ID_RF.C (module 16) - WORK IN PROGRESS (13/33 funcs).
+/* Keen 4 reconstruction - ID_RF.C (module 16) - WORK IN PROGRESS (18/33 funcs).
  * Re-based on Catacomb 3-D ID_RF.C (it has RF_FixOfs and the richer function set
  * Keen 4 uses; Keen Dreams lacked them). Keen-4 deltas: RF_Startup drops the
  * compatability/ParmStrings scan; screenstart[] is initialized at runtime in
