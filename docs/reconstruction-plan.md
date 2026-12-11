@@ -28,7 +28,14 @@ Original tasks:
   reproduces the original bytes. This proves the reference is right before any
   code is written against it.
 
-## Phase 1: Pin the toolchain
+## Phase 1: Pin the toolchain (done, 2026-12-11)
+
+**Result:** Borland C++ 3.1, medium model, TLINK 5.1. The startup code and all of
+`_TEXT` (0x0000–0x3D60) match BC 3.1's `C0M.OBJ` and 107 `CM.LIB` modules. BC 2.0
+and 3.0 were ruled out. Headless builds run through `tools/dos.sh`. Details are in
+[toolchain](toolchain.md).
+
+Original tasks:
 
 - Obtain Borland C++ 2.0 and 3.0 (with their TASM and TLINK). The user gave
   WinWorld download links for both.

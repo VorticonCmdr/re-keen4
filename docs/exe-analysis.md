@@ -3,7 +3,7 @@
 ## Summary
 
 - **Packer:** LZEXE 0.91. Unpacking and repacking reproduce the shipped file byte for byte.
-- **Compiler:** Borland C++ 2.0 or 3.0 (runtime library copyright 1991)
+- **Compiler:** Borland C++ 3.1, medium memory model (see [toolchain](toolchain.md))
 
 ## Packing: LZEXE 0.91
 
@@ -117,12 +117,6 @@ print scanf : floating point formats not linked
   startup module (`c0.obj`). The packed file also still shows its start, including the
   DOS version check (`mov ah,30h; int 21h`).
 - "Borland C++" rules out Turbo C. Turbo C++ calls itself "Turbo C++".
-- The 1991 copyright fits **Borland C++ 2.0** or **3.0**. Borland C++ 3.1 says 1992.
-
-### Open questions
-
-- **2.0 or 3.0?** Compare the startup and runtime code byte for byte against both
-  versions' libraries. The community reconstruction of the Keen 4–6 source reportedly
-  used Borland C++ 2.0 to rebuild matching EXEs. *(Not yet verified.)*
-- **Memory model.** Likely medium or large. To be found from the call and return
-  instructions (far calls) in the code.
+- The 1991 copyright string is the same in Borland C++ 2.0, 3.0 and 3.1, so it can't
+  tell them apart. The startup code and the runtime library identify **Borland C++
+  3.1, medium model**. The evidence is in [toolchain](toolchain.md).
