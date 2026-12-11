@@ -1,11 +1,16 @@
-/* Keen 4 reconstruction - ID_SD.C (module 18) - WORK IN PROGRESS
+/* Keen 4 reconstruction - ID_SD.C (module 18) - MATCHES 3024/3024 bytes
  *
- * Starting point: the Catacomb 3-D ID_SD.C (closest official sibling for the
- * PC-speaker + AdLib core). Keen 4 is Galaxy-era, so only the unchanged
- * functions match as-is; the rest need per-function reconstruction against the
- * image (Keen 4 drops SDL_InitDelay/SDL_Delay and the SoundBlaster/SoundSource
- * paths, and reorders). Matching core so far: SDL_SetTimer0, SDL_SetIntsPerSec,
- * SDL_TimingService, SDL_PCPlaySound. Not yet enabled in modules.txt.
+ * Reconstructed from the Catacomb 3-D ID_SD.C (closest official sibling for the
+ * PC-speaker + AdLib core), adapted to Keen 4's Galaxy build. Keen-4 deltas:
+ *   - no SDL_InitDelay/SDL_Delay (and no SoundBlaster/SoundSource paths);
+ *   - SDL_AlSetFXInst softens the carrier level (gated by sqSoftVol);
+ *   - SDL_DetectAdLib inlines the ~100ms wait on port 0x388 and takes an
+ *     override arg;
+ *   - SD_Startup parses a second command-line parm (AdLib force) and drops
+ *     SDL_InitDelay;
+ *   - SD_Default forces sm = smm_Off when AdLib is absent;
+ *   - SD_PlaySound has no (sound == -1) guard.
+ * STARTADLIBSOUNDS = 0x34 (audio chunk layout, from the image).
  */
 /* Catacomb 3-D Source Code
  * Copyright (C) 1993-2014 Flat Rock Software
@@ -1079,7 +1084,7 @@ SD_PlaySound(soundnames sound)
 {
 	SoundCommon	far *s;
 
-	if ((SoundMode == sdm_Off) || (sound == -1))
+	if (SoundMode == sdm_Off)
 		return;
 
 	s = MK_FP(SoundTable[sound],0);

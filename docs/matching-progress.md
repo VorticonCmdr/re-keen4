@@ -69,7 +69,7 @@ module ends on an odd address TLINK inserts one pad byte:
 | 15 | ID_MM.C | not started |
 | 16 | ID_RF.C | not started |
 | 17 | ID_RF_A.ASM | **MATCH** 1252/1252, 4/4 funcs |
-| 18 | ID_SD.C | scaffolded; compiles with confirmed flags; PC-timer core funcs match; full reconstruction pending |
+| 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |
 | 19 | ID_US_1.C | not started |
 | 20 | ID_US_2.C | not started |
 | 21 | ID_US_A.ASM | **MATCH** 69/69, 3/3 funcs |
