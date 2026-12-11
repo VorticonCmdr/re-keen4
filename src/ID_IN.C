@@ -77,6 +77,7 @@ static	ScanCode	CurCode,LastCode;
 extern	word		in_gate[4],in_resA[4],in_resB[4];
 extern	byte		in_k0,in_k1,in_k2,in_k3;
 extern	word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
+extern	word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (Stage 5) */
 static	byte        far ASCIINames[] =		// Unshifted ASCII for scan codes
 					{
 //	 0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
@@ -619,6 +620,69 @@ static void
 INL_ShutJoy(word joy)
 {
 	JoysPresent[joy] = false;
+}
+
+///////////////////////////////////////////////////////////////////////////
+//
+//	INL_ClearJoyKeys() - Clears the Keen-4 per-slot joystick-as-key state
+//
+///////////////////////////////////////////////////////////////////////////
+static void
+INL_ClearJoyKeys(void)
+{
+	int		i;
+
+asm	pushf
+asm	cli
+
+	in_cc83 = 0;
+	in_cc81 = 0;
+	for (i = 0;i < 4;i++)
+		in_resA[i] = in_resB[i] = 0;
+
+asm	popf
+}
+
+///////////////////////////////////////////////////////////////////////////
+//
+//	INL_PollJoyKeys() - SD user hook: maps joystick buttons to the slot keys
+//
+///////////////////////////////////////////////////////////////////////////
+static void
+INL_PollJoyKeys(void)
+{
+register	int		i,j;
+			word	buttons;
+
+	for (i = 0;i < 4;i++)
+	{
+		j = in_gate[i];
+		if ((j == 2) || (j == 3))
+		{
+			buttons = INL_GetJoyButtons(j - 2);
+			if (buttons & 1)
+				in_resA[i] = 1;
+			if (buttons & 2)
+				in_resB[i] = 1;
+		}
+	}
+}
+
+///////////////////////////////////////////////////////////////////////////
+//
+//	IN_SetJoyKeyScan() - Enables/disables joystick-as-key scanning
+//
+///////////////////////////////////////////////////////////////////////////
+void
+IN_SetJoyKeyScan(word on)
+{
+	if (on)
+	{
+		in_scanflag = 0;
+		INL_ClearJoyKeys();
+	}
+	in_scanflag = on;
+	SD_SetUserHook(in_scanflag? INL_PollJoyKeys : (void (*)(void))0);
 }
 
 //	Public routines
