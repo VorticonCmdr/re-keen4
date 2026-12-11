@@ -90,7 +90,6 @@ void 	VWL_DBSetup (void);
 void	VWL_UpdateScreenBlocks (void);
 
 
-int			bordercolor;
 int			cursorvisible;
 int			cursornumber,cursorwidth,cursorheight,cursorx,cursory;
 memptr		cursorsave;

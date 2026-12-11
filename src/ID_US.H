@@ -1,5 +1,5 @@
-/* Keen Dreams Source Code
- * Copyright (C) 2014 Javier M. Chavez
+/* Catacomb 3-D Source Code
+ * Copyright (C) 1993-2014 Flat Rock Software
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -8,7 +8,7 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along
@@ -34,7 +34,31 @@
 #define	__DEBUG_UserMgr__
 #endif
 
-#define	HELPTEXTLINKED
+//#define	HELPTEXTLINKED
+
+#define	MaxX	320
+#define	MaxY	200
+
+#define	MaxHelpLines	500
+
+#define	MaxHighName	57
+#define	MaxScores	7
+typedef	struct
+		{
+			char	name[MaxHighName + 1];
+			long	score;
+			word	completed;
+		} HighScore;
+
+#define	MaxGameName		32
+#define	MaxSaveGames	6
+typedef	struct
+		{
+			char	signature[4];
+			word	*oldtest;
+			boolean	present;
+			char	name[MaxGameName + 1];
+		} SaveGame;
 
 #define	MaxString	128	// Maximum input string size
 
@@ -53,14 +77,33 @@ typedef	enum
 			gd_Hard
 		} GameDiff;
 
-extern	boolean		ingame,	// Set by game code if a game is in progress
+//	Hack import for TED launch support
+extern	boolean		tedlevel;
+extern	word		tedlevelnum;
+extern	void		TEDDeath(void);
+
+extern	boolean		ingame,		// Set by game code if a game is in progress
 					abortgame,	// Set if a game load failed
-					loadedgame;	// Set if the current game was loaded
+					loadedgame,	// Set if the current game was loaded
+					NoWait,
+					HighScoresDirty;
 extern	char		*abortprogram;	// Set to error msg if program is dying
 extern	GameDiff	restartgame;	// Normally gd_Continue, else starts game
 extern	word		PrintX,PrintY;	// Current printing location in the window
 extern	word		WindowX,WindowY,// Current location of window
 					WindowW,WindowH;// Current size of window
+
+extern	boolean		Button0,Button1,
+					CursorBad;
+extern	int			CursorX,CursorY;
+
+extern	void		(*USL_MeasureString)(char far *,word *,word *),
+					(*USL_DrawString)(char far *);
+
+extern	boolean		(*USL_SaveGame)(int),(*USL_LoadGame)(int);
+extern	void		(*USL_ResetGame)(void);
+extern	SaveGame	Games[MaxSaveGames];
+extern	HighScore	Scores[];
 
 #define	US_HomeWindow()	{PrintX = WindowX; PrintY = WindowY;}
 
@@ -99,4 +142,6 @@ extern	boolean	US_UpdateCursor(void),
 extern	int		US_CheckParm(char *parm,char **strings),
 				US_RndT(void);
 
+		void	USL_PrintInCenter(char *s,Rect r);
+		char 	*USL_GiveSaveName(word game);
 #endif

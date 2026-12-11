@@ -14,7 +14,7 @@ with `tools/dos.sh` (in `work/t/`), compared with idioms counted in the image.
 | `-a` word alignment | **no** | With `-a`, word variables are even. Keen 4 has 1,341 word accesses to odd fixed addresses in modules 1–12 |
 | `-k-` no standard stack frame | **probably not** | With `-k-`, functions without parameters or locals get no `push bp` frame. 442 of 447 function entries have frames; the 5 without are in assembly modules |
 | `-d` merge duplicate strings | **probably not** | The same literal appears more than once close together in DGROUP (e.g. `TED5.EXE` ×4 within 0xBC–0xEF, two identical `RF_MarkTileGraphics` messages) |
-| `-K` unsigned char | **probably** | Byte loads are zero-extended 90 times (`mov ah,0`/`xor ah,ah`), never sign-extended (`cbw`). This could also come from declaring everything `unsigned char` |
+| `-K` unsigned char | **NO** (off) | The zero-extend-heavy statistic comes from id's pervasive `byte`/`unsigned char` declarations, not from `-K`. Decisively off: ID_US_1 `USL_HardError` compares a plain `char c = peekb(0x40,0x49)` as `if (c < 4)` and the image uses a **signed** `jge` — `-K` would force unsigned `jae`. All four C engine modules (ID_CA/ID_MM/ID_SD/ID_VW) match byte-for-byte with `-K` either on or off (their byte code declares `byte`/`signed char` explicitly), so they don't discriminate; ID_US_1 does. id's Borland builds rely on the default **signed** `char` and write `byte` where unsigned is meant |
 | `-N` stack checking | **no** | The runtime's stack overflow routine is not linked |
 | floating point | **none** | No emulator or 8087 library code linked (`-f-`) |
 | `-Z` suppress register reloads | **yes** | `SDL_SetTimer0` matches only with `-Z`: the third `outportb(0x40,..)` reuses `dx=0x40` instead of reloading it (`mov dx,0x40`). Confirmed by byte-matching module 18's first functions |
@@ -27,7 +27,7 @@ medium model, `-G` and `-O`, but not `-a`, and probably neither `-d` nor `-k-`.
 A suggested starting command line for matching:
 
 ```
-bcc -c -mm -G -O -K -Z -f- <file>.c
+bcc -c -mm -G -O -Z -f- <file>.c
 ```
 
 Port I/O (`outportb`/`inportb`) is emitted inline (`out dx,al`) only when

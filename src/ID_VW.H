@@ -194,6 +194,7 @@ extern	unsigned	pansx,pansy;
 extern	unsigned	panadjust;		// panx/pany adjusted by screen resolution
 
 extern	unsigned	screenseg;		// normally 0xa000 or buffer segment
+extern	int		bordercolor;		/* EGA border color, read by ID_MM */
 
 extern	unsigned	linewidth;
 extern	unsigned	ylookup[VIRTUALHEIGHT];

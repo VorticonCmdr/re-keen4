@@ -12,7 +12,9 @@
 #
 # Compiler and linker settings come from the environment (defaults below,
 # from docs/compiler-options.md and the phase 6 TLINK tests):
-#   BCC_OPTS  default: -c -mm -G -O -K -f-
+#   BCC_OPTS  default: -c -mm -G -O -f-   (-K is OFF: Keen 4 uses signed char by
+#             default and the id-style `byte`/`unsigned char` where unsigned is meant;
+#             confirmed because ID_US_1 USL_HardError compares a plain `char` signed)
 #   TASM_OPTS default: /MX /ZI /O
 #   TLINK_OPTS default: /c /i /x
 # Objects go to build/, the EXE to build/KEEN4.EXE.
@@ -21,7 +23,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 LIST=src/modules.txt
 [ -f "$LIST" ] || { echo "missing $LIST" >&2; exit 2; }
-BCC_OPTS=${BCC_OPTS:--c -mm -G -O -K -Z -f-}
+BCC_OPTS=${BCC_OPTS:--c -mm -G -O -Z -f-}
 TASM_OPTS=${TASM_OPTS:-/MX /ZI /O}
 TLINK_OPTS=${TLINK_OPTS:-/c /i /x}
 LIB='C:\WORK\TC\BC31\LIB'
