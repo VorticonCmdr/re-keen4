@@ -32,17 +32,23 @@ except ImportError:          # pragma: no cover
     MD = None
 
 
-def byte_ok(seg, img, base, i):
-    """True if byte i of seg agrees with the image at base + i."""
+def byte_ok(seg, img, base, i, delta=0):
+    """True if byte i of seg agrees with the image at base + i + delta.
+
+    delta accounts for switch-table alignment pads the linked image inserts
+    that the isolated OBJ lacks (see docs: switch-jumptable-pad)."""
     if seg.mask[i] or not seg.defined[i]:
         return True
+    j = base + i + delta
+    if j < 0 or j >= len(img):
+        return False
     b = seg.data[i]
-    if img[base + i] == b:
+    if img[j] == b:
         return True
     far = seg.mask[i + 1:i + 5] == b'\1\1\1\1'
-    if far and b == 0x9A and img[base + i:base + i + 3] == b'\x90\x0e\xe8':
+    if far and b == 0x9A and img[j:j + 3] == b'\x90\x0e\xe8':
         return True
-    if far and b == 0xEA and img[base + i:base + i + 3] == b'\x90\x90\xe9':
+    if far and b == 0xEA and img[j:j + 3] == b'\x90\x90\xe9':
         return True
     return False
 
@@ -52,6 +58,46 @@ def first_diff(seg, img, base, lo, hi):
         if base + i >= len(img) or not byte_ok(seg, img, base, i):
             return i
     return None
+
+
+def resync_run(seg, img, base, i, delta, hi, need=10):
+    """How many of the next `need` bytes from i agree under image offset delta."""
+    n = 0
+    k = i
+    while k < hi and n < need:
+        if not byte_ok(seg, img, base, k, delta):
+            break
+        k += 1
+        n += 1
+    return n
+
+
+def first_diff_resync(seg, img, base, lo, hi):
+    """Like first_diff, but step across single-byte pads (image +1 or OBJ +1).
+
+    Returns (first_real_diff | None, matched_bytes, pads, final_delta). A real
+    diff is one where neither a +1 image pad nor a +1 OBJ skip resynchronises."""
+    i = lo
+    delta = 0
+    matched = 0
+    pads = 0
+    while i < hi:
+        if byte_ok(seg, img, base, i, delta):
+            i += 1
+            matched += 1
+            continue
+        # Try an image-side pad byte (linked image has one extra byte here).
+        if resync_run(seg, img, base, i, delta + 1, hi) >= 8:
+            delta += 1
+            pads += 1
+            continue
+        # Try an OBJ-side extra byte (image is missing one).
+        if resync_run(seg, img, base, i + 1, delta, hi) >= 8:
+            i += 1
+            pads += 1
+            continue
+        return i, matched, pads, delta
+    return None, matched, pads, delta
 
 
 def disasm(code, addr, n):
@@ -104,6 +150,9 @@ def main(argv):
         k = args.index('--context')
         ctx = int(args[k + 1])
         del args[k:k + 2]
+    resync = '--resync' in args
+    if resync:
+        args.remove('--resync')
     if len(args) != 3:
         sys.exit(__doc__)
     img = open(args[0], 'rb').read()
@@ -124,7 +173,23 @@ def main(argv):
 
     matched = 0
     bad = 0
+    total_pads = 0
     for (lo, name), hi in zip(funcs, bounds[1:]):
+        if resync:
+            d, m, pads, delta = first_diff_resync(seg, img, base, lo, hi)
+            total_pads += pads
+            if d is None:
+                matched += hi - lo
+                if verbose or pads:
+                    tag = f'  (+{pads} switch-table pad{"s" if pads != 1 else ""})' if pads else ''
+                    print(f'  MATCH  {base + lo:05X}  {hi - lo:5}  {name}{tag}')
+                continue
+            bad += 1
+            matched += m
+            print(f'  DIFF   {base + lo:05X}  {hi - lo:5}  {name}  '
+                  f'(first real difference at +{d - lo:#x}, {m} bytes matched, {pads} pad(s) skipped)')
+            show(seg, img, base, d, d, ctx)
+            continue
         d = first_diff(seg, img, base, lo, hi)
         if d is None:
             matched += hi - lo
