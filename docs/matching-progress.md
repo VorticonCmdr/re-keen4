@@ -69,7 +69,7 @@ module ends on an odd address TLINK inserts one pad byte:
 | 15 | ID_MM.C | not started |
 | 16 | ID_RF.C | not started |
 | 17 | ID_RF_A.ASM | **MATCH** 1252/1252, 4/4 funcs |
-| 13 | ID_CA.C | WIP 35/37 funcs, 6186/7052 bytes; Catacomb-3D base (THREEBYTEGRSTARTS); remaining need rest of chunk constants + Keen-4-custom CA_LoadAllSounds/CA_CacheMarks |
+| 13 | ID_CA.C | MATCH 100% - 7052/7052 bytes, 37/37 funcs |
 | 14 | ID_IN.C | WIP scaffold; compiles; INL_KeyService + IN_ReadControl are Keen-4-custom; per-function reconstruction pending |
 | 15 | ID_MM.C | **MATCH** 3945/3945 bytes, 20/20 funcs (enabled in modules.txt) |
 | 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |

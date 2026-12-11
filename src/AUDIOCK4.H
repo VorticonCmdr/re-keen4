@@ -2,7 +2,7 @@
  * STARTPCSOUNDS/STARTADLIBSOUNDS confirmed from image SD_SetSoundMode.
  * TODO(stage5): NUMSNDCHUNKS / STARTDIGISOUNDS / STARTMUSIC / NUMSOUNDS are
  * PLACEHOLDERS until derived from the image. */
-#define NUMSOUNDS		48
+#define NUMSOUNDS	52	/* 0x34 - from CA_LoadAllSounds loop bound */
 #define NUMSNDCHUNKS	162	/* 0xa2 - from CA_SetAllPurge audio purge loop */
 #define STARTPCSOUNDS	0
 #define STARTADLIBSOUNDS	0x34

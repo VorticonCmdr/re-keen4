@@ -1,13 +1,10 @@
-/* Keen 4 reconstruction - ID_CA.C (module 13) - WORK IN PROGRESS (35/37 funcs,
- * 6186/7052 bytes). Based on the Catacomb 3-D ID_CA.C because Keen 4 uses its
- * THREEBYTEGRSTARTS path (24-bit packed grstarts via the GRFILEPOS function) -
- * Keen Dreams inlines a 4-byte form, so Catacomb 3-D is the right base here even
- * though Keen Dreams is the better base for most other modules. Remaining diffs
- * are in chunk-constant-dependent functions (CAL_SetupGrFile/ExpandGrChunk/
- * CacheSprite, CA_SetAllPurge/SetGrPurge, the CAL_Dialog* set) pending the rest
- * of the Keen 4 graphics/audio chunk constants, plus Keen-4-custom CA_LoadAllSounds
- * and CA_CacheMarks. Derived so far: NUMCHUNKS=0x128f, EXTENSION="CK4". Not in
- * modules.txt yet.
+/* Keen 4 reconstruction - ID_CA.C (module 13) - MATCHES 100% (37/37 funcs,
+ * 7052/7052 bytes). Based on the Catacomb 3-D ID_CA.C because Keen 4 uses its
+ * THREEBYTEGRSTARTS path (24-bit packed grstarts via the GRFILEPOS function);
+ * Keen Dreams inlines a 4-byte form, so Catacomb 3-D is the right base here.
+ * Keen-4 deltas: chunk constants derived from the image (see GRAPHCK4.H /
+ * AUDIOCK4.H), MAXSHIFTS=4 (ID_VW.H), and CAL_DialogDraw thermometer tile8
+ * numbers = Catacomb-3D values + 0xb.
  */
 /* Catacomb 3-D Source Code
  * Copyright (C) 1993-2014 Flat Rock Software

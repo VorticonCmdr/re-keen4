@@ -68,7 +68,7 @@
 
 #if GRMODE == EGAGR
 
-#define	MAXSHIFTS		8
+#define	MAXSHIFTS		4		// Keen 4 (CAL_CacheSprite MAXSHIFTS*6 = 0x18)
 
 #define WHITE			15			// graphics mode independant colors
 #define BLACK			0
