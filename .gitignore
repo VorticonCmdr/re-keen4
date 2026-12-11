@@ -2,3 +2,4 @@ game/
 .DS_Store
 work/
 build/
+__pycache__/
