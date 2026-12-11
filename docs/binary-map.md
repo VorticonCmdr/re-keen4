@@ -61,10 +61,32 @@ code modules:
 - Module 21 is only 69 bytes.
 - The code ends at 0x1F210. Module 23 runs up to the first far-data block.
 
-Names for the modules are still open. They will come from what each module does,
-not from other reconstructions. A few early clues: module 18 programs the PIT
-(`out 43h, 36h`), module 23 writes the EGA sequencer (port 3C4h), and module 22
-is the most-called module (302 far calls).
+### Module roles
+
+Taken only from the binary itself: the function-name prefixes in each module's own
+error messages (`Quit("RF_MarkTileGraphics: ...")` and so on, found by matching `mov reg,offset`
+instructions to the string offsets in DGROUP), plus the I/O ports and interrupts
+each module uses.
+
+| #  | Role | Evidence |
+|----|------|----------|
+| 1–12 | game logic | no hardware access; 2 and 5 touch EGA registers (3C4h/3CEh) and int 10h / 0Ah |
+| 13 | resource cache manager | strings `CA_FarRead`, `CA_CacheMap`, `CAL_CacheSprite`, ...; int 21h |
+| 14 | input | keyboard ports 60h/61h, PIC 20h, joystick 201h, mouse int 33h; starts with an interrupt handler |
+| 15 | memory manager | strings `MM_GetPtr`, `MM_SetPurge`, `MML_UseSpace`, ...; EMS int 67h, XMS int 2Fh |
+| 16 | screen refresh | strings `RF_NewMap`, `RF_PlaceSprite`, `RFL_AnimateTiles`, ...; EGA 3C4h/3CEh |
+| 17 | screen refresh, assembly part | no prologues; EGA 3C4h/3CEh |
+| 18 | sound | strings `SD_PlaySound`, `SDL_ALPlaySound`; PIT 40h–43h, speaker 61h, AdLib 388h/389h |
+| 19 | user interface, part 1 | string `US_CPrintLine`; int 10h |
+| 20 | user interface, part 2 (control panel) | strings `USL_ConfirmComm`, `USL_HandleComm`, ... |
+| 21 | user interface, assembly helper | 69 bytes, int 21h |
+| 22 | video | EGA/VGA 3C0h, 3C4h, 3CEh, 3D4h, 3DAh; int 10h; most-called module (302 far calls) |
+| 23 | video, assembly part | the same ports plus 3B4h |
+
+Modules 13–23 follow the alphabetical order of their prefixes (CA, input, MM, RF, RF
+asm, SD, US 1, US 2, US asm, video, video asm), the order a project or makefile
+listing produces. The prefixes match the naming in id's released engine sources
+(see [references](references.md)). The file names themselves are still not confirmed.
 
 ## Far data (1F210–2F350)
 

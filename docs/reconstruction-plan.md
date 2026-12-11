@@ -67,7 +67,13 @@ Original tasks:
   Huffman dictionaries) and extract them so they can be linked back in as objects.
 - Record everything in a module table: segment, size, name, status.
 
-## Phase 3: Reference material
+## Phase 3: Reference material (done, 2026-12-11)
+
+**Result** ([references](references.md)): official Keen Dreams, Catacomb 3-D and Wolf3D
+sources cloned; their project files decoded with `PRJ2MAK`. All three use medium model,
+`-G -O -Z -d -a`, and so on.
+
+Original tasks:
 
 - id Software released the source of sibling games built on the same engine
   generation: **Keen Dreams**, **Catacomb 3-D** and **Wolfenstein 3D**. Their
@@ -80,7 +86,13 @@ Original tasks:
   its notes or its build setup. Only id's official source releases and Borland's
   own tools and documentation are used as references.
 
-## Phase 4: Learn the compiler
+## Phase 4: Learn the compiler (largely done, 2026-12-11)
+
+**Result** ([compiler-options](compiler-options.md)): `-mm -G -O`, no `-1`, no `-a`,
+probably `-K`, probably neither `-d` nor `-k-`. Settling `-Z` and the finer `-O`
+flags needs function-level matching.
+
+Original tasks:
 
 - Find the compiler options: start from the options in the released sibling
   sources, compile small test functions, and compare the idioms (stack frames,
@@ -131,10 +143,3 @@ Order of work:
   options or by hand-tuned assembly.
 - **Tool availability.** The exact compiler and TASM and TLINK builds matter;
   a patch-level difference can change output.
-
-## Legal note
-
-The reconstructed game code remains the copyright of its original owners. The
-MIT license in this repository covers only the original tools and notes here.
-Game data and game code are kept out of the repository unless that is decided
-otherwise.

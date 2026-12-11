@@ -11,6 +11,8 @@ The game files themselves live in `game/` and are not part of this repository.
 - [KEEN4.EXE analysis](exe-analysis.md): EXE packing (LZEXE 0.91), the unpacked reference, compiler (Borland C++)
 - [Toolchain](toolchain.md): Borland C++ 3.1, medium model, how the tools are installed and run
 - [Binary map](binary-map.md): code modules, far data, resource headers, DGROUP layout
+- [References](references.md): official sibling sources and their build settings
+- [Compiler options](compiler-options.md): which BCC options produced the code, with evidence
 - [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
 
 ## Tools
