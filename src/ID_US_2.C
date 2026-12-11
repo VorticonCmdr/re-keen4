@@ -71,6 +71,8 @@ extern  ScanCode        firescan;
 #endif
 extern  boolean         compatability;
 extern  word            cfg_c64f, cfg_c651, cfg_c6c5, cfg_cc8f, cfg_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  char            *cj_buttonnames[], *cj_buttonlabels[];	/* joystick button tables (Stage 5) */
+extern  word            cj_buttonmap[];
 
 //      Global variables
 		boolean         ingame,abortgame,loadedgame;
@@ -1017,6 +1019,43 @@ USL_Joy2Custom(UserCall call,UserItem far *item)
 	}
 	else
 		return(false);
+}
+
+static void
+USL_CJButtons(char *prompt,char *s2,int numbuttons)
+{
+	char	*s;
+	word	w,h;
+	int	i,j;
+
+	VWB_Bar(0x4b,0x40,0x9e,0x44,8);
+	px = 0x52;
+	py = 0x40;
+	USL_DrawString("Make sure that the button");
+	px = 0x52;
+	py = 0x48;
+	USL_DrawString("switch is set for 4 buttons");
+	for (i = 0;i < 4;i++)
+	{
+		px = 0x52;
+		py = (i << 3) + 0x58;
+		USL_DrawString(cj_buttonnames[i]);
+		USL_DrawString(":");
+		s = "None";
+		for (j = 0;j < numbuttons;j++)
+			if (cj_buttonmap[j] == i)
+				s = cj_buttonlabels[j];
+		px = 0x82;
+		USL_DrawString(s);
+	}
+	USL_MeasureString(prompt,&w,&h);
+	px = w;
+	USL_MeasureString(s2,&w,&h);
+	px = (0xa0 - px - w) / 2 + 0x4a;
+	py = 0x7c;
+	USL_DrawString(prompt);
+	USL_DrawString(s2);
+	VW_UpdateScreen();
 }
 
 static void
