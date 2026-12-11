@@ -844,7 +844,11 @@ static boolean
 USL_KeySCustom(UserCall call,UserItem far *item)
 {
 	if (call == uic_SetupCard)
+	{
 		Controls[0] = ctrl_Keyboard;
+		cfg_c6c5 = 0;
+		USL_SetOptionsText();
+	}
 	return(false);
 }
 
