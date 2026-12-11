@@ -628,10 +628,8 @@ US_UpdateTextScreen(void)
 	// Show video card info
 	b = (grmode == CGAGR);
 	USL_Show(21,7,4,(videocard >= CGAcard) && (videocard <= VGAcard),b);
-	b = (grmode == EGAGR);
-	USL_Show(21,8,4,(videocard >= EGAcard) && (videocard <= VGAcard),b);
-	b = (grmode == VGAGR);
-	USL_Show(21,9,4,videocard == VGAcard,b);
+	b = (grmode == EGAGR) || (grmode == VGAGR);
+	USL_Show(21,8,7,(videocard >= EGAcard) && (videocard <= VGAcard),b);
 	if (compatability)
 		USL_ScreenDraw(5,10,"SVGA Compatibility Mode Enabled.",0x4f);
 
