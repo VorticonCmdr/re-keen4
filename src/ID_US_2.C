@@ -1313,6 +1313,8 @@ USL_SaveCustom(UserCall call,UserItem far *item)
 	switch (call)
 	{
 	case uic_SetupCard:
+		if (getenv("UID"))
+			USL_CheckSavedGames();
 		for (i = 0;i < MaxSaveGames;i++)
 			loadsavegamei[i].flags &= ~ui_Disabled;
 		return(false);
