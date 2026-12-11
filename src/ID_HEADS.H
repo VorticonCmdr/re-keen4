@@ -34,6 +34,7 @@ typedef word    soundnames;     // sound chunk index
 #include "ID_MM.H"
 #include "ID_CA.H"
 #include "ID_VW.H"
+#include "ID_RF.H"
 #include "ID_IN.H"
 #include "ID_SD.H"
 

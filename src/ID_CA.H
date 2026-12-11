@@ -45,6 +45,21 @@
 #define NUMMAPS		30
 #define MAPPLANES	3
 
+//
+// tile info defines, as byte offsets after tinf where each table starts
+// (Galaxy/Keen-Dreams layout; SPEED base is PLACEHOLDER - TODO derive from image)
+//
+#define	SPEED	502
+#define ANIM	(SPEED+NUMTILE16)
+
+#define NORTHWALL	(ANIM+NUMTILE16)
+#define EASTWALL	(NORTHWALL+NUMTILE16M)
+#define SOUTHWALL   (EASTWALL+NUMTILE16M)
+#define WESTWALL    (SOUTHWALL+NUMTILE16M)
+#define MANIM       (WESTWALL+NUMTILE16M)
+#define INTILE      (MANIM+NUMTILE16M)
+#define MSPEED      (INTILE+NUMTILE16M)
+
 //===========================================================================
 
 typedef	struct
