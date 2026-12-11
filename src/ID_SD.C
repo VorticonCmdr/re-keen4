@@ -110,6 +110,7 @@ static	word			alBlock;
 static	longword		alLengthLeft;
 static	longword		alTimeCount;
 static	Instrument		alZeroInst;
+static	word			sqSoftVol;		// TODO(name): DGROUP 0xc6b9 - softens FX carrier level
 
 // This table maps channel numbers to carrier and modulator op cells
 static	byte			carriers[9] =  { 3, 4, 5,11,12,13,19,20,21},
@@ -173,67 +174,6 @@ SDL_TimingService(void)
 	TimerDone++;
 
 	outportb(0x20,0x20);				// Ack interrupt
-}
-
-///////////////////////////////////////////////////////////////////////////
-//
-//	SDL_InitDelay() - Sets up TimerDelay's for SDL_Delay()
-//
-///////////////////////////////////////////////////////////////////////////
-static void
-SDL_InitDelay(void)
-{
-	int		i;
-	word	timer;
-
-	setvect(8,SDL_TimingService);		// Set to my timer 0 ISR
-
-	SDL_SetIntsPerSec(1000);			// Time 1ms
-
-	for (i = 0,timer = 0;i < 10;i++)	// Do timing test 10 times
-	{
-	asm	xor		dx,dx					// Zero DX
-	asm	mov		cx,0xffff				// Put starting value in CX
-	asm	mov		[TimerDone],cx			// TimerDone = false - 1
-startloop:
-	asm	or		[TimerDone],0
-	asm	jnz		startloop				// Make sure we're at the start
-loop:
-	asm	test	[TimerDone],1			// See if TimerDone flag got hit
-	asm	jnz		done					// Yep - drop out of the loop
-	asm	loop	loop
-done:
-
-		if (0xffff - TimerVal > timer)
-			timer = 0xffff - TimerVal;
-	}
-	timer += timer / 2;					// Use some slop
-	TimerDelay10 =  timer / (1000 / 10);
-	TimerDelay25 =  timer / (1000 / 25);
-	TimerDelay100 = timer / (1000 / 100);
-
-	SDL_SetTimer0(0);					// Reset timer 0
-
-	setvect(8,t0OldService);			// Set back to old ISR
-}
-
-///////////////////////////////////////////////////////////////////////////
-//
-//	SDL_Delay() - Delays the specified amount of time
-//
-///////////////////////////////////////////////////////////////////////////
-static void
-SDL_Delay(word delay)
-{
-	if (!delay)
-		return;
-
-asm	mov		cx,[delay]
-loop:
-asm	test	[TimerDone],0	// Useless code - just for timing equivilency
-asm	jnz		done
-asm	loop	loop
-done:;
 }
 
 //
@@ -509,6 +449,7 @@ static void
 SDL_AlSetFXInst(Instrument far *inst)
 {
 	byte		c,m;
+	byte		t;
 
 	m = modifiers[0];
 	c = carriers[0];
@@ -518,12 +459,18 @@ SDL_AlSetFXInst(Instrument far *inst)
 	alOut(m + alSus,inst->mSus);
 	alOut(m + alWave,inst->mWave);
 	alOut(c + alChar,inst->cChar);
-	alOut(c + alScale,inst->cScale);
+	// Keen 4 softens the carrier output level when sqSoftVol is set
+	t = inst->cScale;
+	if (sqSoftVol)
+	{
+		t = 0x3f - t;
+		t = (t >> 1) + (t >> 2);
+		t = 0x3f - t;
+	}
+	alOut(c + alScale,t);
 	alOut(c + alAttack,inst->cAttack);
 	alOut(c + alSus,inst->cSus);
 	alOut(c + alWave,inst->cWave);
-	// DEBUG!!! - I just put this in
-//	alOut(alFeedCon,inst->nConn);
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -692,7 +639,7 @@ SDL_StartAL(void)
 //
 ///////////////////////////////////////////////////////////////////////////
 static boolean
-SDL_DetectAdLib(void)
+SDL_DetectAdLib(boolean override)
 {
 	byte	status1,status2;
 	int		i;
@@ -702,13 +649,21 @@ SDL_DetectAdLib(void)
 	status1 = readstat();
 	alOut(2,0xff);	// Set timer 1
 	alOut(4,0x21);	// Start timer 1
-	SDL_Delay(TimerDelay100);
+
+	// Keen 4 inlines the ~100ms wait as a busy-loop on the AdLib port
+asm	mov	dx,0x388
+asm	mov	cx,0x64
+adlibdelay:
+asm	in	al,dx
+asm	jmp	short adlibnext
+adlibnext:
+asm	loop	adlibdelay
 
 	status2 = readstat();
 	alOut(4,0x60);
 	alOut(4,0x80);
 
-	if (((status1 & 0xe0) == 0x00) && ((status2 & 0xe0) == 0xc0))
+	if (override || (((status1 & 0xe0) == 0x00) && ((status2 & 0xe0) == 0xc0)))
 	{
 		for (i = 1;i <= 0xf5;i++)	// Zero all the registers
 			alOut(i,0);
@@ -1009,7 +964,7 @@ SD_Startup(void)
 	SD_SetMusicMode(smm_Off);
 
 	if (!alNoCheck)
-		AdLibPresent = SDL_DetectAdLib();
+		AdLibPresent = SDL_DetectAdLib(false);	// TODO(stage4): Keen 4 override arg
 
 	for (i = 0;i < 255;i++)
 		pcSoundLookup[i] = i * 60;
