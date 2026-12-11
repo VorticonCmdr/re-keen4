@@ -713,19 +713,32 @@ USL_ScoreCustom(UserCall call,UserItem far *item)
 
 #pragma argsused
 static boolean
-USL_CompCustom(UserCall call,UserItem far *item)
+USL_JerkyCustom(UserCall call,UserItem far *item)
 {
 	if (call != uic_SetupCard)
 		return(false);
 
-	compatability ^= true;
-	USL_CtlDialog(compatability? "SVGA compatibility now on" : "SVGA compatibility now off",
+	cfg_7a96 ^= 1;
+	USL_CtlDialog(cfg_7a96? "Jerky motion fix enabled" : "Jerky motion fix disabled",
 					"Press any key",nil);
 	USL_SetOptionsText();
 	return(true);
 }
 
-#ifdef  KEEN
+#pragma argsused
+static boolean
+USL_CompCustom(UserCall call,UserItem far *item)
+{
+	if (call != uic_SetupCard)
+		return(false);
+
+	cfg_e76a ^= 1;
+	USL_CtlDialog(cfg_e76a? "SVGA compatibility now on" : "SVGA compatibility now off",
+					"Press any key",nil);
+	USL_SetOptionsText();
+	return(true);
+}
+
 #pragma argsused
 static boolean
 USL_TwoCustom(UserCall call,UserItem far *item)
@@ -733,13 +746,12 @@ USL_TwoCustom(UserCall call,UserItem far *item)
 	if (call != uic_SetupCard)
 		return(false);
 
-	oldshooting ^= true;
-	USL_CtlDialog(oldshooting? "Two-button firing now on" : "Two-button firing now off",
+	cfg_c651 ^= 1;
+	USL_CtlDialog(cfg_c651? "Two-button firing now on" : "Two-button firing now off",
 					"Press any key",nil);
 	USL_SetOptionsText();
 	return(true);
 }
-#endif
 
 static boolean
 USL_ConfigCustom(UserCall call,UserItem far *item)
