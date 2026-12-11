@@ -21,10 +21,14 @@
 #14B4D  ID_IN.C
 #15B2F  ID_MM.C
 #16A98  ID_RF.C
-#1879D  ID_RF_A.ASM
+# 1879D is a word-align pad byte; the segment (screenstartcs) starts at 1879E.
+1879E   ID_RF_A.ASM
 #18C82  ID_SD.C
 #19852  ID_US_1.C
 #1ADAB  ID_US_2.C
 1D52E   ID_US_A.ASM
 #1D573  ID_VW.C
-#1E584  ID_VW_AE.ASM
+# module 23 wrapper is ID_VW_A.ASM (INCLUDEs ID_VW_AE.ASM). First 4 functions
+# (VW_Plot/Vlin/DrawTile8/MaskBlock) match; VW_* tail diverges from both
+# siblings and is being reconstructed from the image. Keep disabled until done.
+#1E584  ID_VW_A.ASM
