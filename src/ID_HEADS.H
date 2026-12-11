@@ -13,6 +13,7 @@
 typedef word    soundnames;     // sound chunk index
 
 #include "ID_MM.H"
+#include "ID_IN.H"
 #include "ID_SD.H"
 
 /* ---- cross-module routines/vars ---- */
