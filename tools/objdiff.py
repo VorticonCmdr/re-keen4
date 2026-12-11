@@ -60,23 +60,30 @@ def first_diff(seg, img, base, lo, hi):
     return None
 
 
-def resync_run(seg, img, base, i, delta, hi, need=10):
-    """How many of the next `need` bytes from i agree under image offset delta."""
-    n = 0
+def resync_run(seg, img, base, i, delta, hi, span=24, need_real=8):
+    """Validate a candidate resync over the next `span` OBJ bytes.
+
+    A switch-table jump table is all relocation bytes (masked), which agree under
+    any delta, so counting agreements alone lets a wrong delta look fine. Require
+    `need_real` agreements on NON-masked bytes within the span, and no mismatch."""
+    real = 0
     k = i
-    while k < hi and n < need:
+    end = min(hi, i + span)
+    while k < end:
         if not byte_ok(seg, img, base, k, delta):
-            break
+            return False
+        if not (seg.mask[k] or not seg.defined[k]):
+            real += 1
         k += 1
-        n += 1
-    return n
+    return real >= need_real or (k >= hi and real > 0)
 
 
 def first_diff_resync(seg, img, base, lo, hi):
     """Like first_diff, but step across single-byte pads (image +1 or OBJ +1).
 
     Returns (first_real_diff | None, matched_bytes, pads, final_delta). A real
-    diff is one where neither a +1 image pad nor a +1 OBJ skip resynchronises."""
+    diff is one where neither a +1 image pad nor a +1 OBJ skip resynchronises.
+    Only a 0x00 byte on the side being skipped is treated as an alignment pad."""
     i = lo
     delta = 0
     matched = 0
@@ -86,13 +93,16 @@ def first_diff_resync(seg, img, base, lo, hi):
             i += 1
             matched += 1
             continue
-        # Try an image-side pad byte (linked image has one extra byte here).
-        if resync_run(seg, img, base, i, delta + 1, hi) >= 8:
+        imgj = base + i + delta
+        # Try an image-side pad byte (linked image has one extra 0x00 here).
+        if (0 <= imgj < len(img) and img[imgj] == 0
+                and resync_run(seg, img, base, i, delta + 1, hi)):
             delta += 1
             pads += 1
             continue
-        # Try an OBJ-side extra byte (image is missing one).
-        if resync_run(seg, img, base, i + 1, delta, hi) >= 8:
+        # Try an OBJ-side pad byte (image is missing one; OBJ byte is 0x00).
+        if (not seg.mask[i] and seg.defined[i] and seg.data[i] == 0
+                and resync_run(seg, img, base, i + 1, delta, hi)):
             i += 1
             pads += 1
             continue
