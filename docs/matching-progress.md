@@ -27,6 +27,13 @@ Graphics-chunk indices (`STARTTILE8/16/16M`, `STARTFONT/M`) fold into DGROUP
 fixups, so they are wildcards for objdiff; their real values (from the Keen 4
 GFXE_CK4 enum) only matter for the final link — marked `TODO(stage5)` in source.
 
+## C compiler flags (Stage 3)
+
+Base flags confirmed: **`-c -mm -G -O -K -Z -f-`**. `-Z` (suppress redundant
+register reloads) is **on** — validated by byte-matching module 18's
+`SDL_SetTimer0`/`SDL_SetIntsPerSec` against the Catacomb3D source. Port I/O
+inlines to `out`/`in` only with `<dos.h>` included.
+
 ## Segment alignment
 
 TASM `MODEL MEDIUM` code segments are **word-aligned**. When the previous

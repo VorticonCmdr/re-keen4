@@ -17,7 +17,8 @@ with `tools/dos.sh` (in `work/t/`), compared with idioms counted in the image.
 | `-K` unsigned char | **probably** | Byte loads are zero-extended 90 times (`mov ah,0`/`xor ah,ah`), never sign-extended (`cbw`). This could also come from declaring everything `unsigned char` |
 | `-N` stack checking | **no** | The runtime's stack overflow routine is not linked |
 | floating point | **none** | No emulator or 8087 library code linked (`-f-`) |
-| `-Z`, `-r`, other `-O` flags | open | No clear statistical signature; settle by matching individual functions |
+| `-Z` suppress register reloads | **yes** | `SDL_SetTimer0` matches only with `-Z`: the third `outportb(0x40,..)` reuses `dx=0x40` instead of reloading it (`mov dx,0x40`). Confirmed by byte-matching module 18's first functions |
+| `-r`, other `-O` flags | open | No clear statistical signature; settle by matching individual functions |
 | `-v` debug info | no effect on code | Same code with and without `-v` in tests. The shipped EXE carries no debug data |
 
 So Keen 4 does **not** use the sibling projects' settings unchanged. Like them it uses
@@ -26,8 +27,11 @@ medium model, `-G` and `-O`, but not `-a`, and probably neither `-d` nor `-k-`.
 A suggested starting command line for matching:
 
 ```
-bcc -c -mm -G -O -K -f- <file>.c
+bcc -c -mm -G -O -K -Z -f- <file>.c
 ```
+
+Port I/O (`outportb`/`inportb`) is emitted inline (`out dx,al`) only when
+`<dos.h>` is included, so the engine C modules that do port I/O must include it.
 
 ## Compiler behaviour worth knowing
 

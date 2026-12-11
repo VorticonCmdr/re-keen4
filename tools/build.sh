@@ -21,7 +21,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 LIST=src/modules.txt
 [ -f "$LIST" ] || { echo "missing $LIST" >&2; exit 2; }
-BCC_OPTS=${BCC_OPTS:--c -mm -G -O -K -f-}
+BCC_OPTS=${BCC_OPTS:--c -mm -G -O -K -Z -f-}
 TASM_OPTS=${TASM_OPTS:-/MX /ZI /O}
 TLINK_OPTS=${TLINK_OPTS:-/c /i /x}
 LIB='C:\WORK\TC\BC31\LIB'
