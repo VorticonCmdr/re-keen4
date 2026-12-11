@@ -1,4 +1,5 @@
-/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (0/42 funcs). Keen Dreams base
+/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (4/42 funcs: VW_Startup,
+ * VW_Shutdown, VW_SetScreenMode, VW_ColorBorder). Keen Dreams base
  * (SCREENWIDTH=64 matches Keen Dreams, MAXSHIFTS=4 matches Catacomb 3-D). Keen 4
  * customizes VW_Startup (checks US_CheckParm return against multiple ParmStrings
  * entries -> several screen modes, not just one). Needs per-function
@@ -111,22 +112,24 @@ extern	unsigned	bufferwidth,bufferheight;	// used by font drawing stuff
 =======================
 */
 
-static	char *ParmStrings[] = {"HIDDENCARD",""};
+static	char *ParmStrings[] = {"HIDDENCARD","COMP",""};
 
 void	VW_Startup (void)
 {
-	int i;
+	int i,n;
 
 	asm	cld;
 
 	videocard = 0;
 
 	for (i = 1;i < _argc;i++)
-		if (US_CheckParm(_argv[i],ParmStrings) == 0)
-		{
+	{
+		n = US_CheckParm(_argv[i],ParmStrings);
+		if (n == 0)
 			videocard = EGAcard;
-			break;
-		}
+		else if (n == 1)
+			compatability = true;
+	}
 
 	if (!videocard)
 		videocard = VW_VideoID ();
@@ -185,7 +188,6 @@ void VW_SetScreenMode (int grmode)
 	{
 	  case TEXTGR:  _AX = 3;
 		  geninterrupt (0x10);
-		  screenseg=0xb000;
 		  break;
 	  case CGAGR: _AX = 4;
 		  geninterrupt (0x10);		// screenseg is actually a main mem buffer
