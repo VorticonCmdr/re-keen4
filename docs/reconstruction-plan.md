@@ -11,7 +11,16 @@ identical to the original, checked in two steps:
 
 Step 1 is the real target. Step 2 should follow for free, since LZEXE is deterministic.
 
-## Phase 0: Reference target
+## Phase 0: Reference target (done, 2026-12-11)
+
+**Result:** `tools/roundtrip.sh` unpacks the shipped EXE and repacks it with a
+Python port of LZEXE 0.91. The result is byte-identical to the shipped file, and
+the real `LZEXE.EXE` in DOSBox gives the same bytes. The unpacked EXE runs in DOSBox.
+What LZEXE keeps and loses is in [exe-analysis](exe-analysis.md#what-lzexe-keeps-and-what-it-loses).
+The image, the entry point, the stack and min alloc can be checked exactly. The
+header layout and relocation order can't.
+
+Original tasks:
 
 - Extend `tools/unlz91.py` to rebuild a complete, runnable EXE: MZ header plus the
   relocation table (LZEXE stores it compressed after the unpacker stub).
@@ -21,7 +30,8 @@ Step 1 is the real target. Step 2 should follow for free, since LZEXE is determi
 
 ## Phase 1: Pin the toolchain
 
-- Obtain Borland C++ 2.0 and 3.0 (with their TASM and TLINK).
+- Obtain Borland C++ 2.0 and 3.0 (with their TASM and TLINK). The user gave
+  WinWorld download links for both.
 - Compare the startup code (`c0?.obj`) and a few runtime functions from each
   version's libraries against the image. The matching set fixes the **compiler
   version** and the **memory model** (medium or large expected).
@@ -49,9 +59,10 @@ Step 1 is the real target. Step 2 should follow for free, since LZEXE is determi
   show module structure, naming, coding style, and makefile and compiler options.
   The Keen 4 engine code will differ in detail, but these are the best guide to
   what the original source looked like.
-- A community reconstruction of Keen 4–6 exists. Decide up front whether to
-  consult it. For an independent reconstruction, keep it closed, or use it only as
-  a final cross-check.
+- **Decision (2026-12-11): this reconstruction is independent.** The community
+  reconstruction of Keen 4–6 is not consulted: not its source, its symbol names,
+  its notes or its build setup. Only id's official source releases and Borland's
+  own tools and documentation are used as references.
 
 ## Phase 4: Learn the compiler
 
