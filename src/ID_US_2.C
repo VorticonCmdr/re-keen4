@@ -65,6 +65,8 @@ extern  ScanCode        firescan;
 #else
 		ScanCode        firescan;
 #endif
+extern  boolean         compatability;
+extern  word            cfg_c651, cfg_c6c5, cfg_cc8f;	/* Keen 4 config flags (Stage 5 names TBD) */
 
 //      Global variables
 		boolean         ingame,abortgame,loadedgame;
@@ -681,13 +683,16 @@ USL_SetOptionsText(void)
 {
 	optionsi[0].text = showscorebox? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
 	optionsi[1].text = compatability? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
-#ifdef KEEN
-	optionsi[2].text = oldshooting? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
 
-	keybi[2].flags &= ~ui_Disabled;
-	if (oldshooting)
-		keybi[2].flags |= ui_Disabled;
-#endif
+	configi[2].flags &= ~ui_Disabled;
+	if (cfg_c651)
+		configi[2].flags |= ui_Disabled;
+
+	keybi[6].flags |= ui_Disabled;
+	if ((cfg_cc8f == 2) || (cfg_cc8f == 3))
+		keybi[6].flags &= ~ui_Disabled;
+
+	keybi[6].text = cfg_c6c5? "ON" : "OFF";
 }
 
 #pragma argsused
