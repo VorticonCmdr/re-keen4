@@ -28,7 +28,5 @@
 #1ADAB  ID_US_2.C
 1D52E   ID_US_A.ASM
 #1D573  ID_VW.C
-# module 23 wrapper is ID_VW_A.ASM (INCLUDEs ID_VW_AE.ASM). First 4 functions
-# (VW_Plot/Vlin/DrawTile8/MaskBlock) match; VW_* tail diverges from both
-# siblings and is being reconstructed from the image. Keep disabled until done.
-#1E584  ID_VW_A.ASM
+# module 23 wrapper is ID_VW_A.ASM (INCLUDEs ID_VW_AE.ASM).
+1E584   ID_VW_A.ASM

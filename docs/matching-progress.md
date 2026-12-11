@@ -15,7 +15,13 @@ shared `ID_*` engine, not Keen Dreams, except where Keen 4 has its own tweaks:
   constants: `SCREENWIDTH = 64`, `INTILE = 044A6h`, `UPDATESIZE = 0135h`.
 - `ID_VW_A.ASM` (23): wrapper + `INCLUDE ID_VW_AE.ASM`. Keen 4 uses its own
   **optimized mask macros** (`lodsb/lodsw`, `or al,[bx+si-1]`) where both
-  siblings use `mov al,[es:di]; and al,[si]; or al,[bx+si]`.
+  siblings use `mov al,[es:di]; and al,[si]; or al,[bx+si]`. It also inserts two
+  routines absent from the siblings: `VW_InvMemToScreen` (far source, NOT + OR
+  data-rotate) at `1E9CD`, and a private `WaitVBLSync` (NEAR, explicit `retf`;
+  called `push cs; call near`) that `VW_SetScreen` uses. Keen 4's `VW_SetScreen`
+  is a short custom version; it has no masked-font routines (`NUMFONTM=0`).
+  TASM optimizes `lea di,Results` to `mov di,offset Results` (so the VideoID
+  MASM section matches as-is).
 
 Graphics-chunk indices (`STARTTILE8/16/16M`, `STARTFONT/M`) fold into DGROUP
 fixups, so they are wildcards for objdiff; their real values (from the Keen 4
@@ -43,12 +49,13 @@ module ends on an odd address TLINK inserts one pad byte:
 | 20 | ID_US_2.C | not started |
 | 21 | ID_US_A.ASM | **MATCH** 69/69, 3/3 funcs |
 | 22 | ID_VW.C | not started |
-| 23 | ID_VW_A.ASM | partial: 4/10 publics (VW_Plot, VW_Vlin, VW_DrawTile8, VW_MaskBlock = 1097 bytes). Tail (from `1E9CD`) diverges from both siblings; reconstructing from the image. |
+| 23 | ID_VW_A.ASM | **MATCH** 3206/3206, 13/13 funcs (+6 TLINK para-align pad bytes before far data) |
 
-### Module 23 public entry points (from far-call targets)
+**Stage 2 (assembly modules) complete.** Total matched: 4527/4527 bytes.
 
-`1E584 1E5D3 1E633 1E699` (matched) then `1E9CD 1EA19 1EA63 1EB23 1EB5E 1ED5E
-1EF3D 1F057 1F09E` (to reconstruct; private NEAR helpers sit between some of
-these). The function at `1E9CD` takes `source:DWORD,dest,wide,height`, sets
-GC data-rotate to OR mode, and does `lodsb; not al; xchg es:[di],al` per byte —
-not the sibling `VW_ScreenToScreen`.
+### Module 23 function layout
+
+`VW_Plot VW_Vlin VW_DrawTile8 VW_MaskBlock VW_InvMemToScreen VW_ScreenToScreen
+VW_MemToScreen VW_ScreenToMem VWL_UpdateScreenBlocks WaitVBLSync(priv)
+VW_SetScreen VW_DrawPropString VW_WaitVBL VW_VideoID`. The far-data block at
+`1F210` begins after 6 bytes of TLINK paragraph padding.

@@ -520,6 +520,67 @@ ENDP
 ;
 ;============================================================================
 
+;============================================================================
+;
+; VW_InvMemToScreen  (Keen 4 specific; not present in the sibling engines)
+;
+; Draws a byte buffer to the screen, complementing each source byte and OR-ing
+; it in through the EGA data-rotate unit (function = OR).  The far source is
+; passed as segment,offset word pair.
+; TODO(stage4): confirm the public name from the ID_VW.C / game callers.
+;
+;============================================================================
+
+PROC	VW_InvMemToScreen	sourceseg:WORD, sourceoff:WORD, dest:WORD, wide:WORD, height:WORD
+PUBLIC	VW_InvMemToScreen
+USES	SI,DI
+
+	mov	dx,SC_INDEX
+	mov	ax,SC_MAPMASK+15*256
+	WORDOUT
+	mov	dx,GC_INDEX
+	mov	ax,GC_DATAROTATE+16*256	;data rotate function = OR
+	WORDOUT
+
+	mov	es,[screenseg]
+	mov	ax,[wide]
+	mov	dx,[linewidth]
+	sub	dx,ax
+
+	mov	ds,[sourceseg]
+	mov	si,[sourceoff]
+	mov	di,[dest]
+	mov	bx,[height]
+@@lineloop:
+	mov	cx,[wide]
+@@byteloop:
+	lodsb
+	not	al
+	xchg	[es:di],al
+	inc	di
+	loop	@@byteloop
+
+	add	di,dx
+	dec	bx
+	jne	@@lineloop
+
+	mov	dx,GC_INDEX
+	mov	ax,GC_DATAROTATE+0*256	;restore copy mode
+	WORDOUT
+
+	mov	ax,ss
+	mov	ds,ax
+	ret
+
+ENDP
+
+
+;============================================================================
+;
+; VW_ScreenToScreen
+;
+;============================================================================
+
 PROC	VW_ScreenToScreen	source:WORD, dest:WORD, wide:WORD, height:WORD
 PUBLIC	VW_ScreenToScreen
 USES	SI,DI
@@ -951,6 +1012,57 @@ ENDP
 
 ;===========================================================================
 ;
+; WaitVBLSync  (Keen 4 specific, private NEAR)
+;
+; Waits until TimeCount has advanced by 3, locking to the vertical blank and
+; debouncing the status register so the screen start is changed at a safe time.
+; TODO(stage4): confirm the name and the two referenced globals.
+;
+;===========================================================================
+
+PROC	WaitVBLSync	NEAR
+
+	mov	dx,STATUS_REGISTER_1
+	mov	bx,[TimeCount]
+	add	bx,3
+@@wait:
+	sti
+	jmp	$+2
+	cli
+	cmp	[TimeCount],bx
+	je	@@done
+@@l1:
+	in	al,dx
+	test	al,1
+	jne	@@l1
+@@l2:
+	in	al,dx
+	test	al,1
+	je	@@l2
+REPT	5
+	in	al,dx
+	test	al,8
+	jne	@@wait
+	test	al,1
+	je	@@wait
+ENDM
+	test	[WORD vblsyncflag],1
+	je	@@done
+REPT	5
+	in	al,dx
+	test	al,8
+	jne	@@wait
+	test	al,1
+	je	@@wait
+ENDM
+@@done:
+	retf			;callers reach this via push cs; call near
+
+ENDP
+
+
+;===========================================================================
+;
 ;                    MISC EGA ROUTINES
 ;
 ;===========================================================================
@@ -964,36 +1076,11 @@ ENDP
 PROC	VW_SetScreen  crtc:WORD, pel:WORD
 PUBLIC	VW_SetScreen
 
-if waitforvbl
-
-	mov	dx,STATUS_REGISTER_1
-
-;
-; wait util the CRTC just starts scaning a diplayed line to set the CRTC start
-;
-	cli
-
-@@waitnodisplay:
-	in	al,dx
-	test	al,1
-	jz	@@waitnodisplay
-
-; the display is now disabled (in a HBL / VBL)
-
-@@waitdisplay:
-	in	al,dx
-	test	al,1	;1 = display is disabled (HBL / VBL)
-	jnz	@@waitdisplay
-
-; the display was just enabled, so a full scan line is available for CRTC set
-
-endif
+	push	cs
+	call	WaitVBLSync		;wait for a safe time (near call to FAR-returning helper)
 
 ;
 ; set CRTC start
-;
-; for some reason, my XT's EGA card doesn't like word outs to the CRTC
-; index...
 ;
 	mov	cx,[crtc]
 	mov	dx,CRTC_INDEX
@@ -1009,35 +1096,19 @@ endif
 	inc	dx
 	out	dx,al
 
-if waitforvbl
-
 ;
-; wait for a vertical retrace to set pel panning
+; set horizontal panning, unless suppressed
 ;
-	mov	dx,STATUS_REGISTER_1
-@@waitvbl:
-	sti     		;service interrupts
-	jmp	$+2
-	cli
-	in	al,dx
-	test	al,00001000b	;look for vertical retrace
-	jz	@@waitvbl
-
-endif
-
-;
-; set horizontal panning
-;
-
+	test	[WORD nopanflag],1
+	jne	@@nopel
 	mov	dx,ATR_INDEX
 	mov	al,ATR_PELPAN or 20h
 	out	dx,al
 	jmp	$+2
 	mov	al,[BYTE pel]		;pel pan value
 	out	dx,al
-
+@@nopel:
 	sti
-
 	ret
 
 ENDP
