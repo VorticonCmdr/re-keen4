@@ -1831,7 +1831,10 @@ linknewspot:
 	globalx+=spr->orgx;
 
 	pixx = globalx >> G_SY_SHIFT;
-	shift = (pixx&7)/2;
+	if (compatability)
+		shift = 0;
+	else
+		shift = (pixx&7)/2;
 
 	sprite->screenx = pixx >> (G_EGASX_SHIFT-G_SY_SHIFT);
 	sprite->screeny = globaly >> G_SY_SHIFT;
