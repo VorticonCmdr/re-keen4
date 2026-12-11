@@ -1,4 +1,4 @@
-/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (12/47 funcs).
+/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (26/46 funcs).
  * Based on the Catacomb 3-D ID_VW.C: Keen 4's palette/fade system matches it
  * exactly (VW_SetPalette + colors[7][17], the EGA fades), and it has the richer
  * function set (47 funcs) Keen 4 needs. Keen-4 deltas applied: VW_Startup scans
@@ -426,6 +426,7 @@ asm	out	dx,ax
 ====================
 */
 
+/* Keen 4 has no VW_SetSplitScreen (no CRTC line-compare in module 22).
 void VW_SetSplitScreen (int linenum)
 {
 	VW_WaitVBL (1);
@@ -441,6 +442,7 @@ void VW_SetSplitScreen (int linenum)
 		outportb (CRTC_INDEX+1,inportb(CRTC_INDEX+1) & (255-64));
 	}
 }
+*/
 
 //===========================================================================
 
@@ -459,12 +461,15 @@ void	VW_ClearVideo (int color)
 	EGAMAPMASK(15);
 #endif
 
+	color = (color<<8) & color;
+	VW_WaitVBL (1);
+
 asm	mov	es,[screenseg]
-asm	xor	di,di
-asm	mov	cx,0xffff
-asm	mov	al,[BYTE PTR color]
-asm	rep	stosb
-asm	stosb
+asm	mov	di,[bufferofs]
+asm	and	di,0xfffe
+asm	mov	cx,0x8000
+asm	mov	ax,[color]
+asm	rep	stosw
 
 #if GRMODE == EGAGR
 	EGAWRITEMODE(0);

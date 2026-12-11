@@ -3,7 +3,7 @@
  * real Keen 4 boundaries are derived from the image (grstarts / CAL_SetupGrFile).
  * The decompression core (CAL_HuffExpand/CarmackExpand) does not use these. */
 #define NUMCHUNKS    4751	/* 0x128f - from image CA_ClearAllMarks memset */
-#define NUMFONT      1
+#define NUMFONT      3	/* STARTFONTM-STARTFONT */
 #define NUMFONTM     0
 #define NUMPICS      115	/* 0x1cc/4 - from CAL_SetupGrFile pictable alloc */
 #define NUMPICM      3	/* 0xc/4 - from CAL_SetupGrFile picmtable alloc */
@@ -17,9 +17,9 @@
 #define STRUCTPIC    0
 #define STRUCTPICM   1
 #define STARTFONT    3
-#define STARTFONTM   4
-#define STARTPICS    4
-#define STARTPICM    69
+#define STARTFONTM   6	/* from VW_MeasureMPropString (=STARTPICS, NUMFONTM=0) */
+#define STARTPICS    6	/* from VW_DrawPic pictable index (chunk-6) */
+#define STARTPICM    121	/* 0x79 = STARTPICS+NUMPICS, from VW_DrawMPic */
 #define STARTSPRITES 0x7c	/* 124 - from CAL_ExpandGrChunk */
 #define STARTTILE8    0x209
 #define STARTTILE8M    0x20a

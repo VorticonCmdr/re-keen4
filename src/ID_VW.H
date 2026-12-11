@@ -175,7 +175,7 @@ typedef struct
 {
 	int height;
 	int location[256];
-	char width[256];
+	signed char width[256];		// Keen 4 sign-extends width (cbw) despite -K
 } fontstruct;
 
 
@@ -227,7 +227,7 @@ cardtype	VW_VideoID (void);
 //
 
 #define EGAWRITEMODE(x) asm{cli;mov dx,GC_INDEX;mov ax,GC_MODE+256*x;out dx,ax;sti;}
-#define EGABITMASK(x) asm{mov dx,GC_INDEX;mov ax,GC_BITMASK+256*x;out dx,ax;sti;}
+#define EGABITMASK(x) asm{cli;mov dx,GC_INDEX;mov ax,GC_BITMASK+256*x;out dx,ax;sti;}
 #define EGAMAPMASK(x) asm{cli;mov dx,SC_INDEX;mov ax,SC_MAPMASK+x*256;out dx,ax;sti;}
 
 void 	VW_SetLineWidth(int width);
