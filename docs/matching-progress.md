@@ -101,3 +101,14 @@ src/ID_RF.H I still need to create). Keen 4's viewport differs from Catacomb 3-D
 from the image while matching ID_RF.C/ID_VW.C together. Build src/ID_RF.H first,
 then match the two modules as a unit (same method as ID_CA: derive the viewport
 constants from the functions that use them).
+
+## US modules (19 ID_US_1, 20 ID_US_2): split boundary differs from Keen Dreams
+
+Keen 4's US_1 is ~5465 bytes, US_2 ~10115 bytes (total ~15580). Keen Dreams ships
+id_us.c (3707 lines) + id_us_s.c (187 lines) + id_us.h. The Keen Dreams split is
+NOT at the same place as Keen 4's ID_US_1/ID_US_2 split, so the two Keen-4 files
+must be reconstructed by re-splitting the Keen Dreams source (id_us.c + id_us_s.c)
+at Keen 4's boundary. src/ID_US.H is in place and wired into ID_HEADS.H (verified
+not to disturb the six matched modules). The first US_1 function (image 19852)
+selects among string constants by sign of arg[bp+8] and a flag - identify it in
+id_us.c to anchor the re-split.

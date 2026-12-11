@@ -37,6 +37,7 @@ typedef word    soundnames;     // sound chunk index
 #include "ID_RF.H"
 #include "ID_IN.H"
 #include "ID_SD.H"
+#include "ID_US.H"
 
 /* ---- cross-module routines/vars not yet provided by an included header ---- */
 extern void     Quit(char *error);
