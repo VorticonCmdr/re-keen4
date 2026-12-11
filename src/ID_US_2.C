@@ -975,8 +975,12 @@ USL_ConfigJoystick(word joy)
 	while (IN_GetJoyButtonsDB(joy))
 		;
 
-	IN_SetupJoy(joy,minx,maxx,miny,maxy);
-	return(true);
+	if ((minx != maxx) && (miny != maxy))
+	{
+		IN_SetupJoy(joy,minx,maxx,miny,maxy);
+		return(true);
+	}
+	return(false);
 }
 
 #pragma argsused
