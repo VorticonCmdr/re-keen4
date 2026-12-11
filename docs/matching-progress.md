@@ -29,10 +29,29 @@ GFXE_CK4 enum) only matter for the final link — marked `TODO(stage5)` in sourc
 
 ## C compiler flags (Stage 3)
 
-Base flags confirmed: **`-c -mm -G -O -K -Z -f-`**. `-Z` (suppress redundant
-register reloads) is **on** — validated by byte-matching module 18's
+Base flags confirmed: **`-c -mm -G -O -Z -f-`** (`-K` is OFF, so plain `char`
+is signed; id code uses `byte`/`unsigned char` explicitly). `-Z` (suppress
+redundant register reloads) is **on** — validated by byte-matching module 18's
 `SDL_SetTimer0`/`SDL_SetIntsPerSec` against the Catacomb3D source. Port I/O
 inlines to `out`/`in` only with `<dos.h>` included.
+
+## objdiff --resync: verifying switch-heavy modules in isolation
+
+`tools/objdiff.py --resync` makes per-OBJ verification trustworthy across the two
+segment-layout artifacts the isolated OBJ cannot reproduce:
+1. **switch jump-table alignment pads** — the linked image inserts a 0x00 pad to
+   even-align a near-word jump table; resync steps across it (even when it hides
+   inside the masked table) and keeps comparing under a +/-1 delta, accepted only
+   when >=8 real (non-masked) bytes realign.
+2. **relative-branch displacements** — a near/short branch's displacement is
+   computed from the final layout, so a pad between the branch and its target
+   shifts it; resync disassembles the segment and treats those operand bytes as
+   link-determined (wildcards), while still comparing the opcode.
+
+A module verified 100% under `--resync` is byte-exact modulo these two artifacts;
+the definitive confirmation is the Stage 6 full link. Plain objdiff (and
+`progress.py`) still show the shifts, so such a module stays out of `modules.txt`
+until the link. `--resync` keeps a known-good module honest (ID_US_1 stays 26/26).
 
 ## Engine C modules are Galaxy-era (Stage 3 caveat)
 
@@ -70,13 +89,13 @@ module ends on an odd address TLINK inserts one pad byte:
 | 16 | ID_RF.C | not started |
 | 17 | ID_RF_A.ASM | **MATCH** 1252/1252, 4/4 funcs |
 | 13 | ID_CA.C | MATCH 100% - 7052/7052 bytes, 37/37 funcs |
-| 16 | ID_RF.C | content complete; 18/33 objdiff-exact, rest blocked only by RFL_NewRow switch-table 1-byte align pad (Stage 6 link) |
+| 16 | ID_RF.C | **33/33 funcs, 7428/7428 bytes under --resync.** Keen-4 deltas: MAXTICS=5; RF_PlaceSprite gates the sub-tile sprite shift on `compatability` (shift=0 when crippled); RFL_UpdateSprites' maskdraw case calls VW_InvMemToScreen(grsegs[grseg],sourceofs,dest,width,height) (empty in the siblings). Out of modules.txt pending Stage 6 link (plain objdiff shows the pad/branch shifts). |
 | 22 | ID_VW.C | MATCH 100% - 4113/4113 bytes, 46/46 funcs |
 | 14 | ID_IN.C | WIP scaffold; compiles; 0/23 (cascaded). INL_KeyService is Keen-4-custom, 453 bytes (14B4D..iret@14D11): ISR prologue sets ds=DGROUP; standard scancode read/ack(ports 60/61); e0->special, e1->Paused; then a **Keen-4 per-player key-scan loop** (14BD4..14C46) — `for(si=0;si<4;si++)` gated by `[0xcc85]`, matching CurCode against 4 config keys `[0x3bc2],[0x3bc3],[0x3bcc],[0x3bcd]` and setting `[bx-0x3387]`/`[bx-0x338f]` arrays; special->SpecialNames; else capslock(0x3a) toggle + shift/ascii/caps via FAR name tables (fardata 1FB6/1FBE/1FC6 = ASCIINames/ShiftNames/SpecialNames); INL_KeyHook; EOI. Then static INL_GetMouseDelta(int33 ax=0xB)@14D12, INL_GetMouseButtons(int33 ax=3)@14D2A (both grouped into objdiff "(segment start)" region with the ISR). Blocked on: reconstructing the ISR C to the exact instruction stream, and the far name-table layout (Stage 5). |
 | 15 | ID_MM.C | **MATCH** 3945/3945 bytes, 20/20 funcs (enabled in modules.txt) |
 | 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |
 | 19 | ID_US_1.C | **MATCH 26/26 (5465 bytes)**; from Catacomb 3-D ID_US_1.C. Keen 4 deltas: ConfigVersion=4, MaxScores=8, MaxGameName=33; USL_ReadConfig/WriteConfig/CheckSavedGames reconstructed; US_Setup zeroes 4 word globals + calls USL_CheckSavedGames; a Keen-4 static argv-scan helper added after US_CheckParm; US_UpdateTextScreen merges EGA+VGA detect into one row (w=7, hilight=grmode==EGAGR||VGAGR, no separate VGAGR row); US_FinishTextScreen has IN_ClearKeysDown + both in-loop and else USL_ScreenDraw + trailing IN_ClearKeysDown active (sibling comments all out). Enabled in modules.txt. |
-| 20 | ID_US_2.C | **WIP, 2199/8857 bytes** (use `objdiff.py ... --resync` to cross switch-table pads). Matching: the whole framework (SetupStack..DrawCtlPanel), all dialogs (DialogSetup/ShowLoadSave/CtlDialog/ConfirmComm) and USL_HandleError, across 2 switch pads. Keen 4 deltas found: UserItem/UserItemGroup hotkey=word; BackColor=8/HiliteColor=2/NohiliteColor=10/MyLine=10; CP_MENUSCREENPIC=103, CP_MENUMASKPICM=121; USL_ShowLoadSave uses msg[MaxGameName+3] and omits the trailing IN_UserInput(100,true). **Next real diff at +0x898**: a custom handler (USL_GenericCustom/SetOptionsText area) that in Keen does far writes (`mov es,0x1ff8; mov es:[0x2a],ax`) and checks compatability - Keen-specific, needs per-function reconstruction. Remaining: that handler, the other custom handlers, USL_PlayPong (2764 b), US_ControlPanel (527 b) - each with its own switch, so verify with --resync. Placeholder CP_*/Pong chunk enums still stand in for data-only values. Not enabled in modules.txt. |
+| 20 | ID_US_2.C | **WIP, 4331/9141 bytes under --resync.** Matching: whole framework, all dialogs, USL_HandleError, USL_SetOptionsText, and the custom handlers through the joystick configure (score/jerky/SVGA/two-button toggles, USL_ConfigCustom, USL_CKSetKey, USL_KeySCustom, USL_KeyCustom, USL_ConfigJoystick, USL_Joy1/Joy2Custom). Keen-4 deltas: UserItem/UserItemGroup hotkey=word (UserItem 18 bytes, text@6, flags@2); BackColor=8/HiliteColor=2/NohiliteColor=10/MyLine=10; CP_MENUSCREENPIC=103, CP_MENUMASKPICM=121, CP_JOYSTICKPIC=102 (chunk immediates); USL_ShowLoadSave uses msg[MaxGameName+3]; USL_SetOptionsText sets optionsi[0..3].text (score/two-button/jerky/svga) + configi[2]/keybi[6] ui_Disabled toggles + keybi[6].text (gamepad); the four option customs toggle cfg_c64f/cfg_7a96/cfg_e76a/cfg_c651 and call USL_SetOptionsText; USL_KeySCustom resets joystick/gamepad on keyboard setup; USL_ConfigJoystick rejects a degenerate calibration (if minx!=maxx && miny!=maxy); Joy1/Joy2Custom refresh option text. Config-flag externs cfg_c64f/c651/c6c5/cc8f/7a96/e76a are Stage-5 names TBD. **Next real diff at +0x10eb**: USL_DrawFileIcon onward (fixed-box draw + px/py globals) and the remaining data-coupled handlers (USL_DoLoadGame/DoSaveGame with the SaveGame struct + Games[], USL_DrawPongScore, USL_PlayPong 2764 b, US_ControlPanel 527 b) - these converge with Stage 5 (menu-item far arrays in segments 1ff8/200b/201a, save layout, Pong chunks). Not enabled in modules.txt. |
 | 21 | ID_US_A.ASM | **MATCH** 69/69, 3/3 funcs |
 | 22 | ID_VW.C | not started |
 | 23 | ID_VW_A.ASM | **MATCH** 3206/3206, 13/13 funcs (+6 TLINK para-align pad bytes before far data) |
