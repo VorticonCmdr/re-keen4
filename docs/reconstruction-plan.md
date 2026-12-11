@@ -1,0 +1,113 @@
+# Plan: byte-exact source reconstruction of KEEN4.EXE
+
+## Goal
+
+C and assembly source that, built with the original tools, produces an EXE
+identical to the original, checked in two steps:
+
+1. The linked EXE equals the **unpacked** original (header, relocation table, image).
+2. Packing that EXE with LZEXE 0.91 gives the shipped file
+   (SHA-256 `2e4617f1…756c43`).
+
+Step 1 is the real target. Step 2 should follow for free, since LZEXE is deterministic.
+
+## Phase 0: Reference target
+
+- Extend `tools/unlz91.py` to rebuild a complete, runnable EXE: MZ header plus the
+  relocation table (LZEXE stores it compressed after the unpacker stub).
+- Confirm the unpacked EXE runs in DOSBox and that re-packing it with LZEXE 0.91
+  reproduces the original bytes. This proves the reference is right before any
+  code is written against it.
+
+## Phase 1: Pin the toolchain
+
+- Obtain Borland C++ 2.0 and 3.0 (with their TASM and TLINK).
+- Compare the startup code (`c0?.obj`) and a few runtime functions from each
+  version's libraries against the image. The matching set fixes the **compiler
+  version** and the **memory model** (medium or large expected).
+- Set up a scripted build inside DOSBox so a full build and compare is one command.
+
+## Phase 2: Map the binary
+
+- **Code segments.** In the medium and large models each source module gets its own code
+  segment. The relocation table and the far-call targets give the segment
+  boundaries, which gives the module list and the **link order**.
+- **Data segment.** Record the layout: initialized data, string literals, BSS.
+  Within a module, data follows definition order, so the layout constrains the
+  order of globals in the source.
+- **Runtime library.** Identify and label all Borland library functions (signatures made
+  from the library objects). These come from the `.LIB` and need no reconstruction.
+- **Embedded data.** Find the linked-in binary blobs (graphics, map and audio headers,
+  Huffman dictionaries) and extract them so they can be linked back in as objects.
+- Record everything in a module table: segment, size, name, status.
+
+## Phase 3: Reference material
+
+- id Software released the source of sibling games built on the same engine
+  generation: **Keen Dreams**, **Catacomb 3-D** and **Wolfenstein 3D**. Their
+  `ID_*` modules (memory, caching, video, refresh, input, sound, user manager)
+  show module structure, naming, coding style, and makefile and compiler options.
+  The Keen 4 engine code will differ in detail, but these are the best guide to
+  what the original source looked like.
+- A community reconstruction of Keen 4–6 exists. Decide up front whether to
+  consult it. For an independent reconstruction, keep it closed, or use it only as
+  a final cross-check.
+
+## Phase 4: Learn the compiler
+
+- Find the compiler options: start from the options in the released sibling
+  sources, compile small test functions, and compare the idioms (stack frames,
+  register variables, switch tables, 286 instructions, alignment) with the image.
+- Keep notes on how source constructs map to output: declaration order drives
+  register allocation and stack layout, `for` against `while` shapes, signed
+  against unsigned compares, and so on. This is the knowledge that makes matching fast.
+
+## Phase 5: Matching loop
+
+Per function:
+
+1. Read the disassembly or decompilation (Ghidra).
+2. Write the C.
+3. Compile with the pinned compiler.
+4. Diff the object code against the target bytes, ignoring relocated addresses.
+5. Adjust until identical, then mark it matched.
+
+Tooling needed: a per-function diff script and a progress report (bytes and
+functions matched per module).
+
+Order of work:
+
+1. Assembly modules (close to a direct transcription).
+2. `ID_*` engine modules (closest to published reference code).
+3. Shared Keen game code (play loop, physics, objects, menus).
+4. Episode 4 specific code (actors, level-specific behavior, text).
+
+## Phase 6: Link and data layout
+
+- Reproduce the link order, the segment classes and alignment, and the order of
+  globals until all addresses match.
+- Handle padding and uninitialized areas stored in the file, which may hold
+  build-time junk and need special treatment.
+- Match the MZ header fields and the relocation table order.
+
+## Phase 7: Verify
+
+- A full build in DOSBox, then a byte compare with the unpacked reference.
+- Pack with LZEXE 0.91, then compare the hash with the shipped file.
+- Play-test as a sanity check.
+
+## Risks
+
+- **Compiler quirks.** Some functions may only match with odd source shapes;
+  budget time for a stubborn tail.
+- **Mixed options.** Individual modules may have been built with different
+  options or by hand-tuned assembly.
+- **Tool availability.** The exact compiler and TASM and TLINK builds matter;
+  a patch-level difference can change output.
+
+## Legal note
+
+The reconstructed game code remains the copyright of its original owners. The
+MIT license in this repository covers only the original tools and notes here.
+Game data and game code are kept out of the repository unless that is decided
+otherwise.

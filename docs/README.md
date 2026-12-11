@@ -9,6 +9,7 @@ The game files themselves live in `game/` and are not part of this repository.
 
 - [Game files](game-files.md): what is in the release and how to identify it
 - [KEEN4.EXE analysis](exe-analysis.md): EXE packing (LZEXE 0.91) and compiler (Borland C++)
+- [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
 
 ## Tools
 
