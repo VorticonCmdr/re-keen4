@@ -73,6 +73,8 @@ extern  boolean         compatability;
 extern  word            cfg_c64f, cfg_c651, cfg_c6c5, cfg_cc8f, cfg_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  char            *cj_buttonnames[], *cj_buttonlabels[];	/* joystick button tables (Stage 5) */
 extern  word            cj_buttonmap[];
+extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
+extern  word            cfg_c6cb;
 
 //      Global variables
 		boolean         ingame,abortgame,loadedgame;
@@ -1056,6 +1058,40 @@ USL_CJButtons(char *prompt,char *s2,int numbuttons)
 	USL_DrawString(prompt);
 	USL_DrawString(s2);
 	VW_UpdateScreen();
+}
+
+static boolean
+USL_CJGetButton(int numbuttons,char *name)
+{
+	register word	buttons,b;
+	word	i;
+
+	USL_CJButtons("PRESS BUTTON FOR ",name,numbuttons);
+poll:
+	if (cfg_a5c7 == 1)
+	{
+		cfg_c6cb = 0;
+		if (cfg_a5c7 == 1)
+			cfg_a5c7 = 0;
+		return(false);
+	}
+	buttons = IN_GetJoyButtonsDB(2);
+	if (!buttons)
+		goto poll;
+	b = 0;
+	for (i = 0;i < 4;i++)
+		if (buttons & (1 << i))
+			b += i + 1;
+	if (!b)
+		goto poll;
+	if (b >= 5)
+		goto poll;
+	b--;
+	for (i = 0;i < numbuttons;i++)
+		if (cj_buttonmap[i] == b)
+			goto poll;
+	cj_buttonmap[numbuttons] = b;
+	return(true);
 }
 
 static void
