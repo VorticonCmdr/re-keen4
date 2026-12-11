@@ -72,7 +72,7 @@ module ends on an odd address TLINK inserts one pad byte:
 | 13 | ID_CA.C | MATCH 100% - 7052/7052 bytes, 37/37 funcs |
 | 16 | ID_RF.C | content complete; 18/33 objdiff-exact, rest blocked only by RFL_NewRow switch-table 1-byte align pad (Stage 6 link) |
 | 22 | ID_VW.C | MATCH 100% - 4113/4113 bytes, 46/46 funcs |
-| 14 | ID_IN.C | WIP scaffold; compiles; INL_KeyService + IN_ReadControl are Keen-4-custom; per-function reconstruction pending |
+| 14 | ID_IN.C | WIP scaffold; compiles; 0/23 (cascaded). INL_KeyService is Keen-4-custom, 453 bytes (14B4D..iret@14D11): ISR prologue sets ds=DGROUP; standard scancode read/ack(ports 60/61); e0->special, e1->Paused; then a **Keen-4 per-player key-scan loop** (14BD4..14C46) — `for(si=0;si<4;si++)` gated by `[0xcc85]`, matching CurCode against 4 config keys `[0x3bc2],[0x3bc3],[0x3bcc],[0x3bcd]` and setting `[bx-0x3387]`/`[bx-0x338f]` arrays; special->SpecialNames; else capslock(0x3a) toggle + shift/ascii/caps via FAR name tables (fardata 1FB6/1FBE/1FC6 = ASCIINames/ShiftNames/SpecialNames); INL_KeyHook; EOI. Then static INL_GetMouseDelta(int33 ax=0xB)@14D12, INL_GetMouseButtons(int33 ax=3)@14D2A (both grouped into objdiff "(segment start)" region with the ISR). Blocked on: reconstructing the ISR C to the exact instruction stream, and the far name-table layout (Stage 5). |
 | 15 | ID_MM.C | **MATCH** 3945/3945 bytes, 20/20 funcs (enabled in modules.txt) |
 | 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |
 | 19 | ID_US_1.C | not started |
