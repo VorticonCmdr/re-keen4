@@ -53,6 +53,8 @@
 #define	G_P_SHIFT			4		// global >> ?? = pixels
 #define P_T_SHIFT			4		// pixels >> ?? = tile
 
+#define DEMOTICS		3
+
 #define	PORTTILESWIDE		21      // all drawing takes place inside a
 #define	PORTTILESHIGH		14		// non displayed port of this size
 
@@ -132,6 +134,7 @@ void RF_RemoveSprite (void **user);
 
 void RF_Refresh (void);
 void RF_ForceRefresh (void);
+void RF_SetScrollBlock (int x, int y, boolean horizontal);
 void RF_SetRefreshHook (void (*func) (void) );
 
 

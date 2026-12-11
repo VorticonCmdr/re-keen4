@@ -1,13 +1,14 @@
-/* Keen 4 reconstruction - ID_RF.C (module 16) - WORK IN PROGRESS (2/22 funcs: RF_Startup,
- * RF_Shutdown). Keen Dreams base. Keen 4 heavily customizes the refresh:
- * RF_Startup drops the compatability/ParmStrings block (removed above). Confirmed
- * Keen 4 refresh constants: SCREENWIDTH=64, PORTTILESWIDE=21, PORTTILESHIGH=14,
- * MAPBORDER*TILEGLOBAL=0x200. screenstart[] is initialized at runtime in Keen 4
- * (a static array in the siblings), so RF_NewMap and neighbours are restructured
- * and need per-function reconstruction. Not in modules.txt.
+/* Keen 4 reconstruction - ID_RF.C (module 16) - WORK IN PROGRESS (13/33 funcs).
+ * Re-based on Catacomb 3-D ID_RF.C (it has RF_FixOfs and the richer function set
+ * Keen 4 uses; Keen Dreams lacked them). Keen-4 deltas: RF_Startup drops the
+ * compatability/ParmStrings scan; screenstart[] is initialized at runtime in
+ * RF_FixOfs (static array in the siblings) and its else branch also zeroes the
+ * pan vars. Remaining diffs (RF_NewMap, RF_MarkTileGraphics, RFL_CheckForAnimTile,
+ * RFL_AnimateTiles) depend on the Keen 4 tinf[] tile-info offsets (SPEED base in
+ * ID_CA.H still a placeholder). Not in modules.txt.
  */
-/* Keen Dreams Source Code
- * Copyright (C) 2014 Javier M. Chavez
+/* Catacomb 3-D Source Code
+ * Copyright (C) 1993-2014 Flat Rock Software
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,7 +17,7 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along
@@ -78,11 +79,13 @@ unsigned	SX_T_SHIFT;		// screen x >> ?? = tile EGA = 1, CGA = 2;
 
 #define	EGAPORTSCREENWIDE	42
 #define	CGAPORTSCREENWIDE	84
-#define	PORTSCREENHIGH  224
+#define	PORTSCREENHIGH		224
 
 #define	UPDATESCREENSIZE	(UPDATEWIDE*PORTTILESHIGH+2)
 #define	UPDATESPARESIZE		(UPDATEWIDE*2+4)
 #define UPDATESIZE			(UPDATESCREENSIZE+2*UPDATESPARESIZE)
+
+#define MAXSCROLLEDGES	6
 
 /*
 =============================================================================
@@ -160,7 +163,6 @@ unsigned	originxtile,originytile;
 unsigned	originxscreen,originyscreen;
 unsigned	originmap;
 unsigned	originxmin,originxmax,originymin,originymax;
-unsigned	originxtile,originytile;
 
 unsigned	masterofs;
 
@@ -189,24 +191,20 @@ byte		*updateptr,*baseupdateptr,						// current start of update window
 =============================================================================
 */
 
-static		char	scratch[20],str[20];
+static		char	scratch[20],str[80];
 
 tiletype	allanims[MAXANIMTYPES];
 unsigned	numanimchains;
 
 void 		(*refreshvector) (void);
 
-unsigned	screenstart[3] =
-	{0,SCREENSPACE,SCREENSPACE*2};
+unsigned	screenstart[3];		// Keen 4: initialized at runtime in RF_FixOfs
 
 unsigned	xpanmask;			// prevent panning to odd pixels
 
 unsigned	screenpage;			// screen currently being displayed
 unsigned	otherpage;
 
-#if GRMODE == EGAGR
-unsigned	tilecache[NUMTILE16];
-#endif
 
 spritelisttype	spritearray[MAXSPRITES],*prioritystart[PRIORITIES],
 				*spritefreeptr;
@@ -216,6 +214,9 @@ animtiletype	animarray[MAXANIMTILES],*animhead,*animfreeptr;
 int				animfreespot;
 
 eraseblocktype	eraselist[2][MAXSPRITES],*eraselistptr[2];
+
+int		hscrollblocks,vscrollblocks;
+int		hscrolledge[MAXSCROLLEDGES],vscrolledge[MAXSCROLLEDGES];
 
 /*
 =============================================================================
@@ -229,7 +230,9 @@ void RFL_NewTile (unsigned updateoffset);
 void RFL_MaskForegroundTiles (void);
 void RFL_UpdateTiles (void);
 
+void RFL_BoundScroll (int x, int y);
 void RFL_CalcOriginStuff (long x, long y);
+void RFL_ClearScrollBlocks (void);
 void RFL_InitSpriteList (void);
 void RFL_InitAnimList (void);
 void RFL_CheckForAnimTile (unsigned x, unsigned y);
@@ -331,6 +334,45 @@ void RF_Shutdown (void)
 
 //===========================================================================
 
+
+/*
+=====================
+=
+= RF_FixOfs
+=
+= Sets bufferofs,displayofs, and masterofs to regular values, for the
+= occasions when you have moved them around manually
+=
+=====================
+*/
+
+void RF_FixOfs (void)
+{
+	screenstart[0] = 0;			// Keen 4: set page offsets at runtime
+	screenstart[1] = SCREENSPACE;
+	screenstart[2] = SCREENSPACE*2;
+
+	if (grmode == EGAGR)
+	{
+		screenpage = 0;
+		otherpage = 1;
+		panx = pany = pansx = pansy = panadjust = 0;
+		displayofs = screenstart[screenpage];
+		bufferofs = screenstart[otherpage];
+		masterofs = screenstart[2];
+		VW_SetScreen (displayofs,0);
+	}
+	else
+	{
+		panx = pany = pansx = pansy = panadjust = 0;
+		bufferofs = 0;
+		masterofs = 0x8000;
+	}
+}
+
+
+//===========================================================================
+
 /*
 =====================
 =
@@ -355,6 +397,8 @@ void RF_NewMap (void)
 //
 // make a lookup table for the maps left edge
 //
+	if (mapheight > MAXMAPHEIGHT)
+		Quit ("RF_NewMap: Map too tall!");
 	spot = 0;
 	for (i=0;i<mapheight;i++)
 	{
@@ -369,7 +413,6 @@ void RF_NewMap (void)
 	for (y=0;y<PORTTILESHIGH;y++)
 		for (x=0;x<UPDATEWIDE;x++)
 			*table++ = mapbwidthtable[y]+x*2;
-
 
 //
 // the y max value clips off the bottom half of a tile so a map that is
@@ -387,6 +430,11 @@ void RF_NewMap (void)
 //
 	RFL_InitSpriteList ();
 	RFL_InitAnimList ();
+	RFL_ClearScrollBlocks ();
+	RF_SetScrollBlock (0,MAPBORDER-1,true);
+	RF_SetScrollBlock (0,mapheight-MAPBORDER,true);
+	RF_SetScrollBlock (MAPBORDER-1,0,false);
+	RF_SetScrollBlock (mapwidth-MAPBORDER,0,false);
 
 
 	lasttimecount = TimeCount;		// setup for adaptive timing
@@ -414,9 +462,10 @@ void RF_NewMap (void)
 void RF_MarkTileGraphics (void)
 {
 	unsigned	size;
-	int			tile,next,anims;
+	int			tile,next,anims,change;
 	unsigned	far	*start,far *end,far *info;
 	unsigned	i,tilehigh;
+	char		str[80],str2[10];
 
 	memset (allanims,0,sizeof(allanims));
 	numanimchains = 0;
@@ -439,31 +488,47 @@ void RF_MarkTileGraphics (void)
 			{
 				// this tile will animated
 
-				for (i=0;i<numanimchains;i++)
-					if (allanims[i].current == tile)
+				if (tinf[SPEED+tile])
+				{
+					if (!tinf[ANIM+tile])
 					{
-						*info = (unsigned)&allanims[i];
-						goto nextback;
+						strcpy (str,"RF_MarkTileGraphics: Background anim of 0:");
+						itoa (tile,str2,10);
+						strcat (str,str2);
+						Quit (str);
 					}
+					for (i=0;i<numanimchains;i++)
+						if (allanims[i].current == tile)
+						{
+							*info = (unsigned)&allanims[i];
+							goto nextback;
+						}
 
-				// new chain of animating tiles
+					// new chain of animating tiles
 
-				if (i>=MAXANIMTYPES)
-					Quit ("RF_MarkTileGraphics: Too many unique animated tiles!");
-				allanims[i].current = tile;
-				allanims[i].count = tinf[SPEED+tile];
-
-				*info = (unsigned)&allanims[i];
-				numanimchains++;
+					if (i>=MAXANIMTYPES)
+						Quit ("RF_MarkTileGraphics: Too many unique animated tiles!");
+					allanims[i].current = tile;
+					allanims[i].count = tinf[SPEED+tile];
+					*info = (unsigned)&allanims[i];
+					numanimchains++;
+				}
 
 				anims = 0;
-				next = tile+(signed char)(tinf[ANIM+tile]);
-				while (next != tile)
+				change = (signed char)(tinf[ANIM+tile]);
+				next = tile+change;
+				while (change && next != tile)
 				{
 					CA_MarkGrChunk(STARTTILE16+next);
-					next += (signed char)(tinf[ANIM+next]);
+					change = (signed char)(tinf[ANIM+next]);
+					next += change;
 					if (++anims > 20)
-						Quit ("MarkTileGraphics: Unending animation!");
+					{
+						strcpy (str,"RF_MarkTileGraphics: Unending background animation:");
+						itoa (next,str2,10);
+						strcat (str,str2);
+						Quit (str);
+					}
 				}
 
 			}
@@ -488,32 +553,49 @@ nextback:
 			{
 				// this tile will animated
 
-				tilehigh = tile | 0x8000;	// foreground tiles have high bit
-				for (i=0;i<numanimchains;i++)
-					if (allanims[i].current == tilehigh)
+				if (tinf[MSPEED+tile])
+				{
+					if (!tinf[MANIM+tile])
 					{
-						*info = (unsigned)&allanims[i];
-						goto nextfront;
+						strcpy (str,"RF_MarkTileGraphics: Foreground anim of 0:");
+						itoa (tile,str2,10);
+						strcat (str,str2);
+						Quit (str);
 					}
+					tilehigh = tile | 0x8000;	// foreground tiles have high bit
+					for (i=0;i<numanimchains;i++)
+						if (allanims[i].current == tilehigh)
+						{
+							*info = (unsigned)&allanims[i];
+							goto nextfront;
+						}
 
-				// new chain of animating tiles
+					// new chain of animating tiles
 
-				if (i>=MAXANIMTYPES)
-					Quit ("RF_MarkTileGraphics: Too many unique animated tiles!");
-				allanims[i].current = tilehigh;
-				allanims[i].count = tinf[MSPEED+tile];
+					if (i>=MAXANIMTYPES)
+						Quit ("RF_MarkTileGraphics: Too many unique animated tiles!");
+					allanims[i].current = tilehigh;
+					allanims[i].count = tinf[MSPEED+tile];
 
-				*info = (unsigned)&allanims[i];
-				numanimchains++;
+					*info = (unsigned)&allanims[i];
+					numanimchains++;
+				}
 
 				anims = 0;
-				next = tile+(signed char)(tinf[MANIM+tile]);
-				while (next != tile)
+				change = (signed char)(tinf[MANIM+tile]);
+				next = tile+change;
+				while (change && next != tile)
 				{
 					CA_MarkGrChunk(STARTTILE16M+next);
-					next += (signed char)(tinf[MANIM+next]);
+					change = (signed char)(tinf[MANIM+next]);
+					next += change;
 					if (++anims > 20)
-						Quit ("MarkTileGraphics: Unending animation!");
+					{
+						strcpy (str,"RF_MarkTileGraphics: Unending foreground animation:");
+						itoa (next,str2,10);
+						strcat (str,str2);
+						Quit (str);
+					}
 				}
 
 			}
@@ -577,7 +659,7 @@ void RFL_CheckForAnimTile (unsigned x, unsigned y)
 //
 	map = mapsegs[0]+offset;
 	tile = *map;
-	if (tinf[ANIM+tile])
+	if (tinf[ANIM+tile] && tinf[SPEED+tile])
 	{
 		if (!animfreeptr)
 			Quit ("RF_CheckForAnimTile: No free spots in tilearray!");
@@ -602,7 +684,7 @@ void RFL_CheckForAnimTile (unsigned x, unsigned y)
 //
 	map = mapsegs[1]+offset;
 	tile = *map;
-	if (tinf[MANIM+tile])
+	if (tinf[MANIM+tile] && tinf[MSPEED+tile])
 	{
 		if (!animfreeptr)
 			Quit ("RF_CheckForAnimTile: No free spots in tilearray!");
@@ -690,6 +772,37 @@ void RFL_RemoveAnimsOnY (unsigned y)
 /*
 ====================
 =
+= RFL_RemoveAnimsInBlock
+=
+====================
+*/
+
+void RFL_RemoveAnimsInBlock (unsigned x, unsigned y, unsigned width, unsigned height)
+{
+	animtiletype *current,*next;
+
+	current = animhead;
+	while (current)
+	{
+		if (current->x - x < width && current->y - y < height)
+		{
+			*(void **)current->prevptr = current->nexttile;
+			if (current->nexttile)
+				current->nexttile->prevptr = current->prevptr;
+			next = current->nexttile;
+			current->nexttile = animfreeptr;
+			animfreeptr = current;
+			current = next;
+		}
+		else
+			current = current->nexttile;
+	}
+}
+
+
+/*
+====================
+=
 = RFL_AnimateTiles
 =
 ====================
@@ -748,11 +861,6 @@ void RFL_AnimateTiles (void)
 
 			*(current->mapplane) = tile & 0x7fff; 		// change in map
 
-#if GRMODE == EGAGR
-			if (tile<0x8000)		// background
-				tilecache[tile] = 0;
-#endif
-
 			x = current->x-originxtile;
 			y = current->y-originytile;
 
@@ -810,16 +918,6 @@ void RFL_InitSpriteList (void)
 
 void RFL_CalcOriginStuff (long x, long y)
 {
-	if (x<originxmin)
-	  x=originxmin;
-	else if (x>originxmax)
-	  x=originxmax;
-
-	if (y<originymin)
-	  y=originymin;
-	else if (y>originymax)
-	  y=originymax;
-
 	originxglobal = x;
 	originyglobal = y;
 	originxtile = originxglobal>>G_T_SHIFT;
@@ -844,6 +942,115 @@ void RFL_CalcOriginStuff (long x, long y)
 
 }
 
+
+/*
+=================
+=
+= RFL_ClearScrollBlocks
+=
+=================
+*/
+
+void RFL_ClearScrollBlocks (void)
+{
+	hscrollblocks = vscrollblocks = 0;
+}
+
+
+/*
+=================
+=
+= RF_SetScrollBlock
+=
+= Sets a horizontal or vertical scroll block
+= a horizontal block is ----, meaning it blocks up/down movement
+=
+=================
+*/
+
+void RF_SetScrollBlock (int x, int y, boolean horizontal)
+{
+	if (horizontal)
+	{
+		hscrolledge[hscrollblocks] = y;
+		if (hscrollblocks++ == MAXSCROLLEDGES)
+			Quit ("RF_SetScrollBlock: Too many horizontal scroll blocks");
+	}
+	else
+	{
+		vscrolledge[vscrollblocks] = x;
+		if (vscrollblocks++ == MAXSCROLLEDGES)
+			Quit ("RF_SetScrollBlock: Too many vertical scroll blocks");
+	}
+}
+
+
+/*
+=================
+=
+= RFL_BoundScroll
+=
+= Bound a given x/y movement to scroll blocks
+=
+=================
+*/
+
+void RFL_BoundScroll (int x, int y)
+{
+	int	check,newxtile,newytile;
+
+	originxglobal += x;
+	originyglobal += y;
+
+	newxtile= originxglobal >> G_T_SHIFT;
+	newytile = originyglobal >> G_T_SHIFT;
+
+	if (x>0)
+	{
+		newxtile+=SCREENTILESWIDE;
+		for (check=0;check<vscrollblocks;check++)
+			if (vscrolledge[check] == newxtile)
+			{
+				originxglobal = originxglobal&0xff00;
+				break;
+			}
+	}
+	else if (x<0)
+	{
+		for (check=0;check<vscrollblocks;check++)
+			if (vscrolledge[check] == newxtile)
+			{
+				originxglobal = (originxglobal&0xff00)+0x100;
+				break;
+			}
+	}
+
+
+	if (y>0)
+	{
+		newytile+=SCREENTILESHIGH;
+		for (check=0;check<hscrollblocks;check++)
+			if (hscrolledge[check] == newytile)
+			{
+				originyglobal = originyglobal&0xff00;
+				break;
+			}
+	}
+	else if (y<0)
+	{
+		for (check=0;check<hscrollblocks;check++)
+			if (hscrolledge[check] == newytile)
+			{
+				originyglobal = (originyglobal&0xff00)+0x100;
+				break;
+			}
+	}
+
+
+	RFL_CalcOriginStuff (originxglobal, originyglobal);
+}
+
+
 //===========================================================================
 
 /*
@@ -860,6 +1067,7 @@ void RF_SetRefreshHook (void (*func) (void) )
 }
 
 
+//===========================================================================
 
 /*
 =================
@@ -948,7 +1156,336 @@ void RF_ForceRefresh (void)
 	RF_Refresh ();
 }
 
+//===========================================================================
 
+/*
+=====================
+=
+= RF_MapToMap
+=
+= Copies a block of tiles (all three planes) from one point
+= in the map to another, accounting for animating tiles
+=
+=====================
+*/
+
+void RF_MapToMap (unsigned srcx, unsigned srcy,
+				  unsigned destx, unsigned desty,
+				  unsigned width, unsigned height)
+{
+	int			x,y;
+	unsigned	source,destofs,xspot,yspot;
+	unsigned	linedelta,p0,p1,p2,updatespot;
+	unsigned	far *source0, far *source1, far *source2;
+	unsigned	far *dest0, far *dest1, far *dest2;
+	boolean		changed;
+
+	RFL_RemoveAnimsInBlock (destx,desty,width,height);
+
+	source = mapbwidthtable[srcy]/2 + srcx;
+
+	source0 = mapsegs[0]+source;
+	source1 = mapsegs[1]+source;
+	source2 = mapsegs[2]+source;
+
+	destofs = mapbwidthtable[desty]/2 + destx;
+	destofs -= source;
+
+	linedelta = mapwidth - width;
+
+	for (y=0;y<height;y++,source0+=linedelta,source1+=linedelta,source2+=linedelta)
+		for (x=0;x<width;x++,source0++,source1++,source2++)
+		{
+			p0 = *source0;
+			p1 = *source1;
+			p2 = *source2;
+
+			dest0 = source0 + destofs;
+			dest1 = source1 + destofs;
+			dest2 = source2 + destofs;
+
+//
+// only make a new tile if it is different
+//
+			if (p0 != *dest0 || p1 != *dest1 || p2 != *dest2)
+			{
+				*dest0 = p0;
+				*dest1 = p1;
+				*dest2 = p2;
+				changed = true;
+			}
+			else
+				changed = false;
+
+//
+// if tile is on the view port
+//
+			xspot = destx+x-originxtile;
+			yspot = desty+y-originytile;
+			if (yspot < PORTTILESHIGH && xspot < PORTTILESWIDE)
+			{
+				if (changed)
+				{
+					updatespot = uwidthtable[yspot]+xspot;
+					RFL_NewTile(updatespot);
+				}
+				RFL_CheckForAnimTile (destx+x,desty+y);
+			}
+		}
+}
+
+//===========================================================================
+
+
+/*
+=====================
+=
+= RF_MemToMap
+=
+= Copies a string of tiles from main memory to the map,
+= accounting for animating tiles
+=
+=====================
+*/
+
+void RF_MemToMap (unsigned far *source, unsigned plane,
+				  unsigned destx, unsigned desty,
+				  unsigned width, unsigned height)
+{
+	int			x,y;
+	unsigned	xspot,yspot;
+	unsigned	linedelta,updatespot;
+	unsigned	far *dest,old,new;
+	boolean		changed;
+
+	RFL_RemoveAnimsInBlock (destx,desty,width,height);
+
+	dest = mapsegs[plane] + mapbwidthtable[desty]/2 + destx;
+
+	linedelta = mapwidth - width;
+
+	for (y=0;y<height;y++,dest+=linedelta)
+		for (x=0;x<width;x++)
+		{
+			old = *dest;
+			new = *source++;
+			if (old != new)
+			{
+				*dest = new;
+				changed = true;
+			}
+			else
+				changed = false;
+
+			dest++;
+			xspot = destx+x-originxtile;
+			yspot = desty+y-originytile;
+			if (yspot < PORTTILESHIGH && xspot < PORTTILESWIDE)
+			{
+				if (changed)
+				{
+					updatespot = uwidthtable[yspot]+xspot;
+					RFL_NewTile(updatespot);
+				}
+				RFL_CheckForAnimTile (destx+x,desty+y);
+			}
+		}
+}
+
+//===========================================================================
+
+
+/*
+=====================
+=
+= RFL_BoundNewOrigin
+=
+= Copies a string of tiles from main memory to the map,
+= accounting for animating tiles
+=
+=====================
+*/
+
+void RFL_BoundNewOrigin (unsigned orgx,unsigned orgy)
+{
+	int	check,edge;
+
+//
+// calculate new origin related globals
+//
+	if (orgx<originxmin)
+	  orgx=originxmin;
+	else if (orgx>originxmax)
+	  orgx=originxmax;
+
+	if (orgy<originymin)
+	  orgy=originymin;
+	else if (orgy>originymax)
+	  orgy=originymax;
+
+	originxtile = orgx>>G_T_SHIFT;
+	originytile = orgy>>G_T_SHIFT;
+
+	for (check=0;check<vscrollblocks;check++)
+	{
+		edge = vscrolledge[check];
+		if (edge>=originxtile && edge <=originxtile+10)
+		{
+			orgx = (edge+1)*TILEGLOBAL;
+			break;
+		}
+		if (edge>=originxtile+11 && edge <=originxtile+20)
+		{
+			orgx = (edge-20)*TILEGLOBAL;
+			break;
+		}
+	}
+
+	for (check=0;check<hscrollblocks;check++)
+	{
+		edge = hscrolledge[check];
+		if (edge>=originytile && edge <=originytile+6)
+		{
+			orgy = (edge+1)*TILEGLOBAL;
+			break;
+		}
+		if (edge>=originytile+7 && edge <=originytile+13)
+		{
+			orgy = (edge-13)*TILEGLOBAL;
+			break;
+		}
+	}
+
+
+	RFL_CalcOriginStuff (orgx,orgy);
+}
+
+
+//===========================================================================
+
+/*
+=====================
+=
+= RF_ClearBlock
+=
+= Posts erase blocks to clear a certain area of the screen to the master
+= screen, to erase text or something draw directly to the screen
+=
+= Parameters in pixels, but erasure is byte bounded
+=
+=====================
+*/
+
+void RF_ClearBlock (int	x, int y, int width, int height)
+{
+	eraseblocktype block;
+
+#if GRMODE == EGAGR
+	block.screenx = x/8+originxscreen;
+	block.screeny = y+originyscreen;
+	block.width = (width+(x&7)+7)/8;
+	block.height = height;
+	memcpy (eraselistptr[0]++,&block,sizeof(block));
+	memcpy (eraselistptr[1]++,&block,sizeof(block));
+#endif
+
+#if GRMODE == CGAGR
+	block.screenx = x/4+originxscreen;
+	block.screeny = y+originyscreen;
+	block.width = (width+(x&3)+3)/4;
+	block.height = height;
+	memcpy (eraselistptr[0]++,&block,sizeof(block));
+#endif
+
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= RF_RedrawBlock
+=
+= Causes a number of tiles to be redrawn to the master screen and updated
+=
+= Parameters in pixels, but erasure is tile bounded
+=
+=====================
+*/
+
+void RF_RedrawBlock (int x, int y, int width, int height)
+{
+	int	xx,yy,xl,xh,yl,yh;
+
+	xl=(x+panx)/16;
+	xh=(x+panx+width+15)/16;
+	yl=(y+pany)/16;
+	yh=(y+pany+height+15)/16;
+	for (yy=yl;yy<=yh;yy++)
+		for (xx=xl;xx<=xh;xx++)
+			RFL_NewTile (yy*UPDATEWIDE+xx);
+}
+
+
+//===========================================================================
+
+/*
+=====================
+=
+= RF_CalcTics
+=
+=====================
+*/
+
+void RF_CalcTics (void)
+{
+	long	newtime,oldtimecount;
+
+//
+// calculate tics since last refresh for adaptive timing
+//
+	if (lasttimecount > TimeCount)
+		TimeCount = lasttimecount;		// if the game was paused a LONG time
+
+	if (DemoMode)					// demo recording and playback needs
+	{								// to be constant
+//
+// take DEMOTICS or more tics, and modify Timecount to reflect time taken
+//
+		oldtimecount = lasttimecount;
+		while (TimeCount<oldtimecount+DEMOTICS*2)
+		;
+		lasttimecount = oldtimecount + DEMOTICS;
+		TimeCount = lasttimecount + DEMOTICS;
+		tics = DEMOTICS;
+	}
+	else
+	{
+//
+// non demo, so report actual time
+//
+		do
+		{
+			newtime = TimeCount;
+			tics = newtime-lasttimecount;
+		} while (tics<MINTICS);
+		lasttimecount = newtime;
+
+#ifdef PROFILE
+			strcpy (scratch,"\tTics:");
+			itoa (tics,str,10);
+			strcat (scratch,str);
+			strcat (scratch,"\n");
+			write (profilehandle,scratch,strlen(scratch));
+#endif
+
+		if (tics>MAXTICS)
+		{
+			TimeCount -= (tics-MAXTICS);
+			tics = MAXTICS;
+		}
+	}
+}
 
 /*
 =============================================================================
@@ -960,6 +1497,39 @@ void RF_ForceRefresh (void)
 
 #if GRMODE == EGAGR
 
+/*
+=====================
+=
+= RF_FindFreeBuffer
+=
+= Finds the start of unused, non visable buffer space
+=
+=====================
+*/
+
+unsigned RF_FindFreeBuffer (void)
+{
+	unsigned	spot,i,j;
+	boolean		ok;
+
+	for (i=0;i<3;i++)
+	{
+		spot = screenstart[i]+SCREENSPACE;
+		ok = true;
+		for (j=0;j<3;j++)
+			if (spot == screenstart[j])
+			{
+				ok = false;
+				break;
+			}
+		if (ok)
+			return spot;
+	}
+
+	return 0;	// never get here...
+}
+
+//===========================================================================
 
 /*
 =====================
@@ -975,11 +1545,7 @@ void RF_NewPosition (unsigned x, unsigned y)
 	byte	*page0ptr,*page1ptr;
 	unsigned 	updatenum;
 
-//
-// calculate new origin related globals
-//
-	RFL_CalcOriginStuff (x,y);
-
+	RFL_BoundNewOrigin (x,y);
 //
 // clear out all animating tiles
 //
@@ -988,10 +1554,9 @@ void RF_NewPosition (unsigned x, unsigned y)
 //
 // set up the new update arrays at base position
 //
-	memset (tilecache,0,sizeof(tilecache));		// old cache is invalid
-
 	updatestart[0] = baseupdatestart[0];
 	updatestart[1] = baseupdatestart[1];
+	updateptr = updatestart[otherpage];
 
 	page0ptr = updatestart[0]+PORTTILESWIDE;	// used to stick "0"s after rows
 	page1ptr = updatestart[1]+PORTTILESWIDE;
@@ -1017,41 +1582,6 @@ void RF_NewPosition (unsigned x, unsigned y)
 
 //===========================================================================
 
-/*
-=================
-=
-= RFL_OldRow EGA
-=
-= Uncache the trailing row of tiles
-=
-=================
-*/
-
-void	RFL_OldRow (unsigned updatespot,unsigned count,unsigned step)
-{
-
-asm	mov	si,[updatespot]			// pointer inside each map plane
-asm	mov	cx,[count]				// number of tiles to clear
-asm	mov	dx,[step]				// move to next tile
-asm	mov	es,[WORD PTR mapsegs]			// background plane
-asm	mov	ds,[WORD PTR mapsegs+2]			// foreground plane
-
-clearcache:
-asm	mov	bx,[si]
-asm	or	bx,bx
-asm	jnz	blockok					// if a foreground tile, block wasn't cached
-asm	mov	bx,[es:si]
-asm	shl	bx,1
-asm	mov	[WORD PTR ss:tilecache+bx],0  //tile is no longer in master screen cache
-blockok:
-asm	add	si,dx
-asm	loop	clearcache
-
-asm	mov	ax,ss
-asm	mov	ds,ax
-
-}
-
 
 /*
 =====================
@@ -1073,16 +1603,15 @@ void RF_Scroll (int x, int y)
 	int			oldxt,oldyt,move,yy;
 	unsigned	updatespot;
 	byte		*update0,*update1;
-	unsigned	oldpanx,oldpanadjust,oldoriginmap,oldscreen,newscreen,screencopy;
+	unsigned	oldpanx,oldpanadjust,oldscreen,newscreen,screencopy;
 	int			screenmove;
 
 	oldxt = originxtile;
 	oldyt = originytile;
-	oldoriginmap = originmap;
 	oldpanadjust = panadjust;
 	oldpanx = panx;
 
-	RFL_CalcOriginStuff ((long)originxglobal + x,(long)originyglobal + y);
+	RFL_BoundScroll (x,y);
 
 	deltax = originxtile - oldxt;
 	absdx = abs(deltax);
@@ -1153,14 +1682,11 @@ void RF_Scroll (int x, int y)
 		if (deltax==1)
 		{
 			RFL_NewRow (1);			// new right row
-			RFL_OldRow (oldoriginmap,PORTTILESHIGH,mapbyteswide);
 			RFL_RemoveAnimsOnX (originxtile-1);
 		}
 		else
 		{
 			RFL_NewRow (3);			// new left row
-			RFL_OldRow (oldoriginmap+(PORTTILESWIDE-1)*2,PORTTILESHIGH
-			,mapbyteswide);
 			RFL_RemoveAnimsOnX (originxtile+PORTTILESWIDE);
 		}
 
@@ -1180,17 +1706,14 @@ void RF_Scroll (int x, int y)
 	{
 		if (deltay==1)
 		{
-			RFL_NewRow (2);			// new bottom row
-			RFL_OldRow (oldoriginmap,PORTTILESWIDE,2);
 			updatespot = UPDATEWIDE*(PORTTILESHIGH-1);
+			RFL_NewRow (2);			// new bottom row
 			RFL_RemoveAnimsOnY (originytile-1);
 		}
 		else
 		{
-			RFL_NewRow (0);			// new top row
-			RFL_OldRow (oldoriginmap+mapbwidthtable[PORTTILESHIGH-1]
-			,PORTTILESWIDE,2);
 			updatespot = 0;
+			RFL_NewRow (0);			// new top row
 			RFL_RemoveAnimsOnY (originytile+PORTTILESHIGH);
 		}
 
@@ -1226,8 +1749,9 @@ void RF_PlaceSprite (void **user,unsigned globalx,unsigned globaly,
 	spritetabletype far *spr;
 	spritetype _seg	*block;
 	unsigned	shift,pixx;
+	char		str[80],str2[10];
 
-	if (!spritenumber)
+	if (!spritenumber || spritenumber == (unsigned)-1)
 	{
 		RF_RemoveSprite (user);
 		return;
@@ -1286,6 +1810,14 @@ linknewspot:
 //
 	spr = &spritetable[spritenumber-STARTSPRITES];
 	block = (spritetype _seg *)grsegs[spritenumber];
+
+	if (!block)
+	{
+		strcpy (str,"RF_PlaceSprite: Placed an uncached sprite:");
+		itoa (spritenumber,str2,10);
+		strcat (str,str2);
+		Quit (str);
+	}
 
 	globaly+=spr->orgy;
 	globalx+=spr->orgx;
@@ -1637,7 +2169,6 @@ redraw:
 void RF_Refresh (void)
 {
 	byte	*newupdate;
-	long	newtime;
 
 	updateptr = updatestart[otherpage];
 
@@ -1694,28 +2225,7 @@ asm	mov	[WORD PTR es:di],UPDATETERMINATE
 //
 // calculate tics since last refresh for adaptive timing
 //
-	if (lasttimecount > TimeCount)
-		lasttimecount = TimeCount;		// if the game was paused a LONG time
-	do
-	{
-		newtime = TimeCount;
-		tics = newtime-lasttimecount;
-	} while (tics<MINTICS);
-	lasttimecount = newtime;
-
-#ifdef PROFILE
-	strcpy (scratch,"\tTics:");
-	itoa (tics,str,10);
-	strcat (scratch,str);
-	strcat (scratch,"\n");
-	write (profilehandle,scratch,strlen(scratch));
-#endif
-
-	if (tics>MAXTICS)
-	{
-		TimeCount -= (tics-MAXTICS);
-		tics = MAXTICS;
-	}
+	RF_CalcTics ();
 }
 
 #endif		// GRMODE == EGAGR
@@ -1745,10 +2255,7 @@ void RF_NewPosition (unsigned x, unsigned y)
 	byte	*spotptr;
 	unsigned 	updatenum;
 
-//
-// calculate new origin related globals
-//
-	RFL_CalcOriginStuff (x,y);
+	RFL_BoundNewOrigin (x,y);
 
 //
 // clear out all animating tiles
@@ -1806,7 +2313,7 @@ void RF_Scroll (int x, int y)
 	oldxt = originxtile;
 	oldyt = originytile;
 
-	RFL_CalcOriginStuff ((long)originxglobal + x,(long)originyglobal + y);
+	RFL_BoundScroll (x,y);
 
 	deltax = originxtile - oldxt;
 	absdx = abs(deltax);
@@ -1915,8 +2422,9 @@ void RF_PlaceSprite (void **user,unsigned globalx,unsigned globaly,
 	spritetabletype far *spr;
 	spritetype _seg	*block;
 	unsigned	shift,pixx;
+	char		str[80],str2[10];
 
-	if (!spritenumber)
+	if (!spritenumber || spritenumber == (unsigned)-1)
 	{
 		RF_RemoveSprite (user);
 		return;
@@ -1971,6 +2479,15 @@ linknewspot:
 //
 	spr = &spritetable[spritenumber-STARTSPRITES];
 	block = (spritetype _seg *)grsegs[spritenumber];
+
+	if (!block)
+	{
+		strcpy (str,"RF_PlaceSprite: Placed an uncached sprite!");
+		itoa (spritenumber,str2,10);
+		strcat (str,str2);
+		Quit (str);
+	}
+
 
 	globaly+=spr->orgy;
 	globalx+=spr->orgx;
@@ -2295,7 +2812,7 @@ redraw:
 
 void RF_Refresh (void)
 {
-	long newtime;
+	long newtime,oldtimecount;
 
 	RFL_AnimateTiles ();
 
@@ -2327,29 +2844,7 @@ void RF_Refresh (void)
 //
 // calculate tics since last refresh for adaptive timing
 //
-	if (lasttimecount > TimeCount)
-		lasttimecount = TimeCount;		// if the game was paused a LONG time
-	do
-	{
-		newtime = TimeCount;
-		tics = newtime-lasttimecount;
-	} while (tics<MINTICS);
-	lasttimecount = newtime;
-
-#ifdef PROFILE
-	itoa (tics,str,10);
-	strcat (str,"\t");
-	ltoa (TimeCount,str2,10);
-	strcat (str,str2);
-	strcat (str,"\t");
-	ltoa (LocalTime,str2,10);
-	strcat (str,str2);
-	strcat (str,"\n");
-	write (profile,str,strlen(str));
-#endif
-	if (tics>MAXTICS)
-		tics = MAXTICS;
-
+	RFL_CalcTics ();
 }
 
 #endif		// GRMODE == CGAGR
