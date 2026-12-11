@@ -101,7 +101,14 @@ Original tasks:
   register allocation and stack layout, `for` against `while` shapes, signed
   against unsigned compares, and so on. This is the knowledge that makes matching fast.
 
-## Phase 5: Matching loop
+## Phase 5: Matching loop (tools ready, 2026-12-11)
+
+**Status:** the tools are done and validated ([workflow](workflow.md)): `objdiff.py` compares an
+object file per function against the image, with side-by-side disassembly, and
+`progress.py` reports per module. BC 3.1's own `rand.c` was matched byte for byte to
+test them. Writing the game's source is the user's part.
+
+Original tasks:
 
 Per function:
 
@@ -121,7 +128,15 @@ Order of work:
 3. Shared Keen game code (play loop, physics, objects, menus).
 4. Episode 4 specific code (actors, level-specific behavior, text).
 
-## Phase 6: Link and data layout
+## Phase 6: Link and data layout (tools ready, settings partly known)
+
+**Status:** `build.sh` links in DOSBox in `modules.txt` order. Settled by test: TLINK
+`/i` (gives the original min alloc 0 and BSS in the file); far-to-near rewrites
+happen on their own; the TLINK 5.1 header layout; reverse order of uninitialized
+globals. Open until there is source: `/P` and segment packing, the TASM options,
+and the order of data in DGROUP.
+
+Original tasks:
 
 - Reproduce the link order, the segment classes and alignment, and the order of
   globals until all addresses match.
@@ -129,7 +144,12 @@ Order of work:
   build-time junk and need special treatment.
 - Match the MZ header fields and the relocation table order.
 
-## Phase 7: Verify
+## Phase 7: Verify (tool ready)
+
+**Status:** `verify.py` checks the image, the header values and the relocation set,
+and packs to the shipped file's bytes. Tested on the reference and on a damaged copy.
+
+Original tasks:
 
 - A full build in DOSBox, then a byte compare with the unpacked reference.
 - Pack with LZEXE 0.91, then compare the hash with the shipped file.

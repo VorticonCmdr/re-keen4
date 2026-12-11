@@ -13,6 +13,7 @@ The game files themselves live in `game/` and are not part of this repository.
 - [Binary map](binary-map.md): code modules, far data, resource headers, DGROUP layout
 - [References](references.md): official sibling sources and their build settings
 - [Compiler options](compiler-options.md): which BCC options produced the code, with evidence
+- [Matching workflow](workflow.md): compile, compare, link and verify (phases 5–7)
 - [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
 
 ## Tools
@@ -26,6 +27,10 @@ The game files themselves live in `game/` and are not part of this repository.
 - [`tools/omf.py`](../tools/omf.py): reads OMF object files and libraries
 - [`tools/libmatch.py`](../tools/libmatch.py): finds library modules in the program image
 - [`tools/segmap.py`](../tools/segmap.py): maps code modules and far data from the relocation table
+- [`tools/objdiff.py`](../tools/objdiff.py): compares a compiled object with the image, function by function
+- [`tools/build.sh`](../tools/build.sh): compiles and links `src/` in DOSBox, then verifies
+- [`tools/progress.py`](../tools/progress.py): matching progress per module
+- [`tools/verify.py`](../tools/verify.py): checks a rebuilt EXE against the original and the shipped file
 - [`tools/dos.sh`](../tools/dos.sh): runs DOS commands (BC 3.1) in a headless DOSBox
 
 Generated files go in `work/`, which git ignores.

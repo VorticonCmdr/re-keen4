@@ -1,0 +1,58 @@
+#!/bin/sh
+# Build KEEN4.EXE from the reconstructed sources and verify it (phases 5-7).
+#
+# Usage: tools/build.sh [--no-verify]
+#
+# Reads src/modules.txt: one line per module in link order,
+#   ADDRESS  FILE  [extra options]
+# where ADDRESS is the module start from docs/binary-map.md (hex, used by
+# tools/progress.py), FILE is a .C or .ASM file in src/, and extra options
+# are added to the BCC or TASM command line for that file. Lines starting
+# with # are ignored.
+#
+# Compiler and linker settings come from the environment (defaults below,
+# from docs/compiler-options.md and the phase 6 TLINK tests):
+#   BCC_OPTS  default: -c -mm -G -O -K -f-
+#   TASM_OPTS default: /MX /ZI /O
+#   TLINK_OPTS default: /c /i /x
+# Objects go to build/, the EXE to build/KEEN4.EXE.
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+LIST=src/modules.txt
+[ -f "$LIST" ] || { echo "missing $LIST" >&2; exit 2; }
+BCC_OPTS=${BCC_OPTS:--c -mm -G -O -K -f-}
+TASM_OPTS=${TASM_OPTS:-/MX /ZI /O}
+TLINK_OPTS=${TLINK_OPTS:-/c /i /x}
+LIB='C:\WORK\TC\BC31\LIB'
+INC='C:\WORK\TC\BC31\INCLUDE'
+mkdir -p build
+rm -f build/*.OBJ build/KEEN4.EXE build/*.LOG
+
+objs=""
+set --
+while read -r addr file extra; do
+    case "$addr" in ''|\#*) continue ;; esac
+    base=$(basename "$file" | sed 's/\.[^.]*$//' | tr '[:lower:]' '[:upper:]')
+    case "$file" in
+        *.[Cc]) set -- "$@" "bcc $BCC_OPTS $extra -I$INC -I..\\SRC -o..\\BUILD\\$base.OBJ $file >> ..\\BUILD\\COMPILE.LOG" ;;
+        *.[Aa][Ss][Mm]) set -- "$@" "tasm $TASM_OPTS $extra $file, ..\\BUILD\\$base.OBJ >> ..\\BUILD\\COMPILE.LOG" ;;
+        *) echo "unknown file type: $file" >&2; exit 2 ;;
+    esac
+    objs="$objs ${base}.OBJ"
+done < "$LIST"
+tools/dos.sh -d src "$@"
+
+# response file for TLINK: startup first, then the modules in list order
+{
+    printf '%s\\C0M.OBJ' "$LIB"
+    for o in $objs; do printf ' +\r\n%s' "$o"; done
+    printf '\r\nKEEN4.EXE\r\nKEEN4.MAP\r\n%s\\CM.LIB\r\n' "$LIB"
+} > build/KEEN4.RSP
+tools/dos.sh -d build "tlink $TLINK_OPTS @KEEN4.RSP > LINK.LOG"
+
+tr -d '\r' < build/COMPILE.LOG | grep -iE 'error|warning' || true
+tr -d '\r' < build/LINK.LOG | grep -v '^Turbo Link' | grep -v '^$' || true
+[ -f build/KEEN4.EXE ] || { echo "link failed, see build/LINK.LOG" >&2; exit 1; }
+[ "$1" = "--no-verify" ] && exit 0
+python3 -I tools/verify.py build/KEEN4.EXE

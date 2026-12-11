@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Compare a compiled object file against the original program image.
+
+Usage: objdiff.py IMAGE OBJ ADDRESS [--seg NAME] [-v] [--context N]
+
+  IMAGE    raw load image (work/keen4.bin from tools/roundtrip.sh)
+  OBJ      object file compiled with BCC 3.1
+  ADDRESS  linear image address where the object's code segment starts
+           (a module start from docs/binary-map.md, hex)
+  --seg    code segment to compare (default: the first CODE segment)
+  -v       print every function, not just the ones that differ
+  --context N  instructions of side-by-side disassembly at a difference (default 8)
+
+Each public symbol in the segment marks the start of a function. A function
+matches when every byte agrees, where fixup bytes are wildcards and far
+calls/jumps the linker turned into near ones (90 0E E8 / 90 90 E9) count as
+equal. Exit status 0 if the whole segment matches.
+
+Disassembly needs capstone (set OBJDIFF_PYTHON or run with a Python that has it);
+without it, differences are shown as hex.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import omf  # noqa: E402
+
+try:
+    import capstone
+    MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
+except ImportError:          # pragma: no cover
+    MD = None
+
+
+def byte_ok(seg, img, base, i):
+    """True if byte i of seg agrees with the image at base + i."""
+    if seg.mask[i] or not seg.defined[i]:
+        return True
+    b = seg.data[i]
+    if img[base + i] == b:
+        return True
+    far = seg.mask[i + 1:i + 5] == b'\1\1\1\1'
+    if far and b == 0x9A and img[base + i:base + i + 3] == b'\x90\x0e\xe8':
+        return True
+    if far and b == 0xEA and img[base + i:base + i + 3] == b'\x90\x90\xe9':
+        return True
+    return False
+
+
+def first_diff(seg, img, base, lo, hi):
+    for i in range(lo, hi):
+        if base + i >= len(img) or not byte_ok(seg, img, base, i):
+            return i
+    return None
+
+
+def disasm(code, addr, n):
+    if MD is None:
+        return [f'{addr:05X}  {code[:16].hex()}']
+    out = []
+    for ins in MD.disasm(code, addr):
+        out.append(f'{ins.address:05X}  {ins.bytes.hex():<14} {ins.mnemonic} {ins.op_str}')
+        if len(out) >= n:
+            break
+    return out
+
+
+def show(seg, img, base, func_lo, at, n):
+    """Side-by-side disassembly from a few bytes before the difference."""
+    start = max(func_lo, at - 6)
+    # resync on an instruction boundary from the function start
+    if MD is not None:
+        p = func_lo
+        for ins in MD.disasm(bytes(seg.data[func_lo:at + 1]), func_lo):
+            if ins.address + ins.size > at:
+                break
+            p = ins.address + ins.size
+            if at - p < 8:
+                start = min(start, p)
+        start = max(func_lo, min(start, p))
+    mine = disasm(bytes(seg.data[start:start + 64]), start, n)
+    orig = disasm(img[base + start:base + start + 64], start, n)
+    w = max(len(x) for x in mine + ['']) + 2
+    print(f'      {"compiled (segment offset)":<{w}}original (segment offset)')
+    for a, b in zip(mine + [''] * n, orig + [''] * n):
+        if not a and not b:
+            break
+        mark = '  ' if a.split('  ')[1:2] == b.split('  ')[1:2] else '! '
+        print(f'    {mark}{a:<{w}}{b}')
+
+
+def main(argv):
+    args = [a for a in argv[1:]]
+    verbose = '-v' in args
+    if verbose:
+        args.remove('-v')
+    segname = None
+    if '--seg' in args:
+        k = args.index('--seg')
+        segname = args[k + 1]
+        del args[k:k + 2]
+    ctx = 8
+    if '--context' in args:
+        k = args.index('--context')
+        ctx = int(args[k + 1])
+        del args[k:k + 2]
+    if len(args) != 3:
+        sys.exit(__doc__)
+    img = open(args[0], 'rb').read()
+    mod = omf.read(args[1])[0]
+    base = int(args[2], 16)
+    segs = [s for s in mod.segs[1:] if s.cls.upper() == 'CODE' and s.length]
+    if segname:
+        segs = [s for s in segs if s.name == segname]
+    if not segs:
+        sys.exit('no code segment found')
+    seg = segs[0]
+
+    funcs = sorted((off, name) for name, (sname, off, _) in mod.publics.items()
+                   if sname == seg.name)
+    if not funcs or funcs[0][0] != 0:
+        funcs.insert(0, (0, '(segment start)'))
+    bounds = [f[0] for f in funcs] + [seg.length]
+
+    matched = 0
+    bad = 0
+    for (lo, name), hi in zip(funcs, bounds[1:]):
+        d = first_diff(seg, img, base, lo, hi)
+        if d is None:
+            matched += hi - lo
+            if verbose:
+                print(f'  MATCH  {base + lo:05X}  {hi - lo:5}  {name}')
+            continue
+        bad += 1
+        print(f'  DIFF   {base + lo:05X}  {hi - lo:5}  {name}  (first difference at +{d - lo:#x})')
+        show(seg, img, base, lo, d, ctx)
+    total = seg.length
+    print(f'{mod.name} {seg.name}: {matched}/{total} bytes in matching functions, '
+          f'{len(funcs) - bad}/{len(funcs)} functions match')
+    sys.exit(0 if bad == 0 else 1)
+
+
+if __name__ == '__main__':
+    main(sys.argv)
