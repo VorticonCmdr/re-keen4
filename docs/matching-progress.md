@@ -87,3 +87,15 @@ module ends on an odd address TLINK inserts one pad byte:
 VW_MemToScreen VW_ScreenToMem VWL_UpdateScreenBlocks WaitVBLSync(priv)
 VW_SetScreen VW_DrawPropString VW_WaitVBL VW_VideoID`. The far-data block at
 `1F210` begins after 6 bytes of TLINK paragraph padding.
+
+## Next target: ID_VW.C (22) + ID_RF.C (16), coupled
+
+ID_VW.C (Catacomb-3D base) compiles except for refresh symbols that live in a
+refresh header I have not built yet: SCREENXDIV/SCREENXMASK/STATUS_REGISTER_1
+(ID_VW.H EGA block) and PORTTILESWIDE/PORTTILESHIGH/UPDATEWIDE/UPDATEHIGH +
+globals updateptr/baseupdateptr/uwidthtable/blockstarts/updatemapofs (a
+src/ID_RF.H I still need to create). Keen 4's viewport differs from Catacomb 3-D
+(SCREENWIDTH=64, not 40/128), so these are Keen-4-specific and must be derived
+from the image while matching ID_RF.C/ID_VW.C together. Build src/ID_RF.H first,
+then match the two modules as a unit (same method as ID_CA: derive the viewport
+constants from the functions that use them).
