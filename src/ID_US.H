@@ -42,7 +42,7 @@
 #define	MaxHelpLines	500
 
 #define	MaxHighName	57
-#define	MaxScores	7
+#define	MaxScores	8	/* Keen 4: Scores read is 0x200=8*64 */
 typedef	struct
 		{
 			char	name[MaxHighName + 1];
@@ -50,7 +50,7 @@ typedef	struct
 			word	completed;
 		} HighScore;
 
-#define	MaxGameName		32
+#define	MaxGameName		33	/* Keen 4: sizeof(SaveGame)=0x2a=42 */
 #define	MaxSaveGames	6
 typedef	struct
 		{

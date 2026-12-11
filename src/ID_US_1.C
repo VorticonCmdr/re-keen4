@@ -58,12 +58,12 @@
 
 //      Special imports
 extern  boolean         showscorebox;
-#ifdef  KEEN
 extern  boolean         oldshooting;
 extern  ScanCode        firescan;
-#else
-		ScanCode        firescan;
-#endif
+//      Keen 4 config fields (addresses are DGROUP fixups; names are placeholders
+//      pending the Stage 5 data map - only the read sizes/order must match the image)
+extern  word            cfg_7a96, cfg_c651, cfg_c6c5, cfg_c6bb, cfg_e886, cfg_e884, cfg_e882, cfg_e880;
+extern  byte            cfg_cc87[8];
 
 //      Global variables
 		char            *abortprogram;
@@ -73,7 +73,7 @@ extern  ScanCode        firescan;
 		word            WindowX,WindowY,WindowW,WindowH;
 
 //      Internal variables
-#define ConfigVersion   1
+#define ConfigVersion   4	/* Keen 4: image cmp version,4 */
 
 static  char            *ParmStrings[] = {"TEDLEVEL","NOWAIT"},
 					*ParmStrings2[] = {"COMP","NOCOMP"};
@@ -234,6 +234,7 @@ static void
 USL_ReadConfig(void)
 {
 	boolean         gotit;
+	word            cfgfire;
 	char            sig[sizeof(EXTENSION)];
 	word            version;
 	int                     file;
@@ -257,10 +258,13 @@ USL_ReadConfig(void)
 		read(file,&(KbdDefs[0]),sizeof(KbdDefs[0]));
 		read(file,&showscorebox,sizeof(showscorebox));
 		read(file,&compatability,sizeof(compatability));
-#ifdef KEEN
 		read(file,&oldshooting,sizeof(oldshooting));
+		read(file,&cfgfire,sizeof(cfgfire));
+		read(file,&cfg_7a96,sizeof(cfg_7a96));
+		read(file,&cfg_c651,sizeof(cfg_c651));
 		read(file,&firescan,sizeof(firescan));
-#endif
+		read(file,&cfg_c6c5,sizeof(cfg_c6c5));
+		read(file,&cfg_cc87,sizeof(cfg_cc87));
 		close(file);
 
 		HighScoresDirty = false;
@@ -273,15 +277,13 @@ rcfailed:
 		sm = smm_Off;
 		ctl = ctrl_Keyboard;
 		showscorebox = true;
-#ifdef KEEN
-		oldshooting = false;
-#endif
+		cfg_c651 = 0;
 
 		gotit = false;
 		HighScoresDirty = true;
 	}
 
-	SD_Default(gotit,sd,sm);
+	SD_Default(gotit ? (cfgfire == cfg_c6bb) : 0,sd,sm);
 	IN_Default(gotit,ctl);
 }
 
@@ -307,20 +309,17 @@ USL_WriteConfig(void)
 		write(file,Scores,sizeof(HighScore) * MaxScores);
 		write(file,&SoundMode,sizeof(SoundMode));
 		write(file,&MusicMode,sizeof(MusicMode));
-		if      // Hack
-		(
-			(Controls[0] == ctrl_Joystick1)
-		||      (Controls[0] == ctrl_Joystick2)
-		)
-			Controls[0] = ctrl_Keyboard;
 		write(file,&(Controls[0]),sizeof(Controls[0]));
 		write(file,&(KbdDefs[0]),sizeof(KbdDefs[0]));
 		write(file,&showscorebox,sizeof(showscorebox));
 		write(file,&compatability,sizeof(compatability));
-#ifdef KEEN
 		write(file,&oldshooting,sizeof(oldshooting));
+		write(file,&cfg_c6bb,sizeof(cfg_c6bb));
+		write(file,&cfg_7a96,sizeof(cfg_7a96));
+		write(file,&cfg_c651,sizeof(cfg_c651));
 		write(file,&firescan,sizeof(firescan));
-#endif
+		write(file,&cfg_c6c5,sizeof(cfg_c6c5));
+		write(file,&cfg_cc87,sizeof(cfg_cc87));
 		close(file);
 	}
 }
@@ -339,9 +338,6 @@ USL_CheckSavedGames(void)
 	word            i;
 	int                     file;
 	SaveGame        *game;
-
-	USL_SaveGame = 0;
-	USL_LoadGame = 0;
 
 	for (i = 0,game = Games;i < MaxSaveGames;i++,game++)
 	{
@@ -415,7 +411,11 @@ US_Startup(void)
 void
 US_Setup(void)
 {
-	USL_CheckSavedGames();  // Check which saved games are present
+	cfg_e886 = 0;		/* Keen 4: zero four consecutive word globals (names TBD, Stage 5) */
+	cfg_e884 = 0;
+	cfg_e882 = 0;
+	cfg_e880 = 0;
+	USL_CheckSavedGames();
 }
 
 ///////////////////////////////////////////////////////////////////////////
