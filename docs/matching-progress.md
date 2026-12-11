@@ -71,7 +71,7 @@ module ends on an odd address TLINK inserts one pad byte:
 | 17 | ID_RF_A.ASM | **MATCH** 1252/1252, 4/4 funcs |
 | 13 | ID_CA.C | MATCH 100% - 7052/7052 bytes, 37/37 funcs |
 | 16 | ID_RF.C | WIP 2/22 funcs (RF_Startup, RF_Shutdown); Keen-4-custom refresh |
-| 22 | ID_VW.C | WIP 4/42 funcs; Keen-4-custom VW_Startup (parm switch) + refresh |
+| 22 | ID_VW.C | WIP 12/47 funcs; Catacomb-3D base (palette/fades match); order diverges after |
 | 14 | ID_IN.C | WIP scaffold; compiles; INL_KeyService + IN_ReadControl are Keen-4-custom; per-function reconstruction pending |
 | 15 | ID_MM.C | **MATCH** 3945/3945 bytes, 20/20 funcs (enabled in modules.txt) |
 | 18 | ID_SD.C | **MATCH** 3024/3024 bytes, 17/17 funcs (enabled in modules.txt) |

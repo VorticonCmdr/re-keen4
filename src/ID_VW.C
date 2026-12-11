@@ -1,12 +1,17 @@
-/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (4/42 funcs: VW_Startup,
- * VW_Shutdown, VW_SetScreenMode, VW_ColorBorder). Keen Dreams base
- * (SCREENWIDTH=64 matches Keen Dreams, MAXSHIFTS=4 matches Catacomb 3-D). Keen 4
- * customizes VW_Startup (checks US_CheckParm return against multiple ParmStrings
- * entries -> several screen modes, not just one). Needs per-function
- * reconstruction. Not in modules.txt.
+/* Keen 4 reconstruction - ID_VW.C (module 22) - WORK IN PROGRESS (12/47 funcs).
+ * Based on the Catacomb 3-D ID_VW.C: Keen 4's palette/fade system matches it
+ * exactly (VW_SetPalette + colors[7][17], the EGA fades), and it has the richer
+ * function set (47 funcs) Keen 4 needs. Keen-4 deltas applied: VW_Startup scans
+ * all parms with if/else-if (ParmStrings[0]->EGAcard, [1]->compatability);
+ * VW_SetScreenMode drops screenseg=0xb000 in the TEXTGR case. Matched block is
+ * startup + palette + fades. After that Keen 4's function ORDER/SET diverges
+ * from Catacomb 3-D (e.g. image 1D87D is a write-mode-2 screen clear, not
+ * VW_SetSplitScreen), so the rest needs order-mapping + per-function work.
+ * EGA draw constants (SCREENXDIV/MASK, STATUS_REGISTER_1) are in ID_VW.H.
+ * Not in modules.txt.
  */
-/* Keen Dreams Source Code
- * Copyright (C) 2014 Javier M. Chavez
+/* Catacomb 3-D Source Code
+ * Copyright (C) 1993-2014 Flat Rock Software
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,7 +20,7 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along
@@ -39,16 +44,6 @@
 
 #define PIXTOBLOCK		4		// 16 pixels to an update block
 
-#if GRMODE == EGAGR
-#define SCREENXMASK		(~7)
-#define SCREENXPLUS		(7)
-#define SCREENXDIV		(8)
-#endif
-
-#if GRMODE == CGAGR
-#define SCREENXMASK		(~3)
-#define SCREENXDIV		(4)
-#endif
 /*
 =============================================================================
 
@@ -71,11 +66,15 @@ unsigned	screenseg;		// normally 0xa000 / 0xb800
 unsigned	linewidth;
 unsigned	ylookup[VIRTUALHEIGHT];
 
+unsigned	fontnumber;		// 0 based font number for drawing
+
 boolean		screenfaded;
 
 pictabletype	_seg *pictable;
 pictabletype	_seg *picmtable;
 spritetabletype _seg *spritetable;
+
+int			bordercolor;
 
 /*
 =============================================================================
@@ -98,8 +97,6 @@ int			cursorvisible;
 int			cursornumber,cursorwidth,cursorheight,cursorx,cursory;
 memptr		cursorsave;
 unsigned	cursorspot;
-
-extern	unsigned	bufferwidth,bufferheight;	// used by font drawing stuff
 
 //===========================================================================
 
@@ -241,6 +238,23 @@ void VW_ColorBorder (int color)
 	bordercolor = color;
 }
 
+void VW_SetPalette(byte *palette)
+{
+	byte	p;
+	word	i;
+
+	for (i = 0;i < 15;i++)
+	{
+		p = palette[i];
+		colors[0][i] = 0;
+		colors[1][i] = (p > 0x10)? (p & 0x0f) : 0;
+		colors[2][i] = (p > 0x10)? p : 0;
+		colors[3][i] = p;
+		colors[4][i] = (p > 0x10)? 0x1f : p;
+		colors[5][i] = 0x1f;
+	}
+}
+
 void VW_SetDefaultColors(void)
 {
 #if GRMODE == EGAGR
@@ -328,6 +342,37 @@ void VW_FadeDown(void)
 }
 
 
+/*
+========================
+=
+= VW_SetAtrReg
+=
+= Sets an attribute (pallete / border) register
+= Does NOT vsync!
+=
+========================
+*/
+
+void VW_SetAtrReg (int reg, int value)
+{
+  asm	cli
+  asm	mov	dx,STATUS_REGISTER_1
+  asm	in	al,dx
+  asm	mov	dx,ATR_INDEX
+
+  asm	mov	al,BYTE PTR [reg]
+  asm	out	dx,al
+  asm	mov	al,BYTE PTR [value]
+  asm	out	dx,al
+  asm	mov	dx,0x3da
+  asm	in	al,dx
+  asm	mov	dx,ATR_INDEX
+  asm	mov	al,0x20
+  asm	out	dx,al
+  asm	sti
+}
+
+
 
 //===========================================================================
 
@@ -368,6 +413,33 @@ asm	out	dx,ax
 	ylookup[i]=offset;
 	offset += width;
   }
+}
+
+
+//===========================================================================
+
+/*
+====================
+=
+= VW_SetSplitScreen
+=
+====================
+*/
+
+void VW_SetSplitScreen (int linenum)
+{
+	VW_WaitVBL (1);
+	if (videocard==VGAcard)
+		linenum=linenum*2-1;
+	outportb (CRTC_INDEX,CRTC_LINECOMPARE);
+	outportb (CRTC_INDEX+1,linenum % 256);
+	outportb (CRTC_INDEX,CRTC_OVERFLOW);
+	outportb (CRTC_INDEX+1, 1+16*(linenum/256));
+	if (videocard==VGAcard)
+	{
+		outportb (CRTC_INDEX,CRTC_MAXSCANLINE);
+		outportb (CRTC_INDEX+1,inportb(CRTC_INDEX+1) & (255-64));
+	}
 }
 
 //===========================================================================
@@ -427,6 +499,7 @@ void VW_DrawPic(unsigned x, unsigned y, unsigned chunknum)
 	VW_MemToScreen(source,dest,width,height);
 }
 
+
 #endif
 
 #if NUMPICM>0
@@ -449,11 +522,42 @@ void VW_DrawMPic(unsigned x, unsigned y, unsigned chunknum)
 
 	source = grsegs[chunknum];
 	dest = ylookup[y]+x+bufferofs;
-	width = pictable[picnum].width;
-	height = pictable[picnum].height;
+	width = picmtable[picnum].width;
+	height = picmtable[picnum].height;
 
 	VW_MaskBlock(source,0,dest,width,height,width*height);
 }
+
+void VW_ClipDrawMPic(unsigned x, int y, unsigned chunknum)
+{
+	int	picnum = chunknum - STARTPICM;
+	memptr source;
+	unsigned dest,width,ofs,plane;
+	int		height;
+
+	source = grsegs[chunknum];
+	width = picmtable[picnum].width;
+	height = picmtable[picnum].height;
+	plane = width*height;
+
+	ofs = 0;
+	if (y<0)
+	{
+		ofs= -y*width;
+		height+=y;
+		y=0;
+	}
+	else if (y+height>216)
+	{
+		height-=(y-216);
+	}
+	dest = ylookup[y]+x+bufferofs;
+	if (height<1)
+		return;
+
+	VW_MaskBlock(source,ofs,dest,width,height,plane);
+}
+
 
 #endif
 
@@ -825,17 +929,17 @@ VWL_MeasureString (char far *string, word *width, word *height, fontstruct _seg 
 {
 	*height = font->height;
 	for (*width = 0;*string;string++)
-		*width += font->width[*string];		// proportional width
+		*width += font->width[*((byte far *)string)];	// proportional width
 }
 
 void	VW_MeasurePropString (char far *string, word *width, word *height)
 {
-	VWL_MeasureString(string,width,height,(fontstruct _seg *)grsegs[STARTFONT]);
+	VWL_MeasureString(string,width,height,(fontstruct _seg *)grsegs[STARTFONT+fontnumber]);
 }
 
 void	VW_MeasureMPropString  (char far *string, word *width, word *height)
 {
-	VWL_MeasureString(string,width,height,(fontstruct _seg *)grsegs[STARTFONTM]);
+	VWL_MeasureString(string,width,height,(fontstruct _seg *)grsegs[STARTFONTM+fontnumber]);
 }
 
 
@@ -1031,9 +1135,16 @@ void VW_HideCursor (void)
 =
 ====================
 */
+#define MAXCURSORX	(319-24)
+#define MAXCURSORY	(199-24)
 
 void VW_MoveCursor (int x, int y)
 {
+	if (x>MAXCURSORX)
+		x=MAXCURSORX;
+	if (y>MAXCURSORY)
+		y=MAXCURSORY;			// catacombs hack to keep cursor on screen
+
 	cursorx = x;
 	cursory = y;
 }
@@ -1052,21 +1163,41 @@ void VW_MoveCursor (int x, int y)
 
 void VW_SetCursor (int spritenum)
 {
-	if (cursornumber)
-	{
-		MM_SetLock (&grsegs[cursornumber],false);
-		MM_FreePtr (&cursorsave);
-	}
+	VW_FreeCursor ();
 
 	cursornumber = spritenum;
 
 	CA_CacheGrChunk (spritenum);
-	MM_SetLock (&grsegs[cursornumber],true);
+	MM_SetLock (&grsegs[spritenum],true);
 
 	cursorwidth = spritetable[spritenum-STARTSPRITES].width+1;
 	cursorheight = spritetable[spritenum-STARTSPRITES].height;
 
 	MM_GetPtr (&cursorsave,cursorwidth*cursorheight*5);
+	MM_SetLock (&cursorsave,true);
+}
+
+
+/*
+====================
+=
+= VW_FreeCursor
+=
+= Frees the memory used by the cursor and its background save
+=
+====================
+*/
+
+void VW_FreeCursor (void)
+{
+	if (cursornumber)
+	{
+		MM_SetLock (&grsegs[cursornumber],false);
+		MM_SetPurge (&grsegs[cursornumber],3);
+		MM_SetLock (&cursorsave,false);
+		MM_FreePtr (&cursorsave);
+		cursornumber = 0;
+	}
 }
 
 
@@ -1109,7 +1240,7 @@ void VW_FixRefreshBuffer (void)
 {
 #if GRMODE == EGAGR
 	VW_ScreenToScreen (displayofs,bufferofs,PORTTILESWIDE*4*CHARWIDTH,
-		PORTTILESHIGH*16);
+		(PORTTILESHIGH-1)*16);
 #endif
 }
 
@@ -1201,6 +1332,14 @@ void VW_UpdateScreen (void)
 
 #if GRMODE == EGAGR
 	VWL_UpdateScreenBlocks();
+
+asm	mov	ax,ds
+asm	mov	es,ax
+asm	mov	di,[updateptr]		// cat3d patch
+asm	xor	ax,ax				// clear out the update matrix
+asm	mov	cx,UPDATEWIDE*UPDATEHIGH/2
+asm	rep	stosw
+	*(unsigned *)(updateptr + UPDATEWIDE*PORTTILESHIGH) = UPDATETERMINATE;
 
 asm	cli
 asm	mov	cx,[displayofs]
@@ -1329,7 +1468,6 @@ void VWB_DrawPropString	 (char far *string)
 	x = px+pansx;
 	y = py+pansy;
 	VW_DrawPropString (string);
-//	VW_MarkUpdateBlock(0,0,320,200);
 	VW_MarkUpdateBlock(x,y,x+bufferwidth*8-1,y+bufferheight-1);
 }
 #endif

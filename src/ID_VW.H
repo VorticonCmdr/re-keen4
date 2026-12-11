@@ -70,6 +70,11 @@
 
 #define	MAXSHIFTS		4		// Keen 4 (CAL_CacheSprite MAXSHIFTS*6 = 0x18)
 
+#define SCREENXMASK		(~7)		// EGA planar draw constants (Catacomb-3D style)
+#define SCREENXPLUS		(7)
+#define SCREENXDIV		(8)
+#define STATUS_REGISTER_1	0x3da
+
 #define WHITE			15			// graphics mode independant colors
 #define BLACK			0
 #define FIRSTCOLOR		1
@@ -181,6 +186,7 @@ typedef enum {CGAgr,EGAgr,VGAgr} grtype;
 extern	cardtype	videocard;		// set by VW_Startup
 extern	grtype		grmode;			// CGAgr, EGAgr, VGAgr
 
+extern	unsigned	bufferwidth,bufferheight,screenspot;	// used by font drawing stuff
 extern	unsigned	bufferofs;		// hidden port to draw to before displaying
 extern	unsigned	displayofs;		// origin of port on visable screen
 extern	unsigned	panx,pany;		// panning adjustments inside port in pixels
@@ -315,6 +321,7 @@ void VW_ShowCursor (void);
 void VW_HideCursor (void);
 void VW_MoveCursor (int x, int y);
 void VW_SetCursor (int spritenum);
+void VW_FreeCursor (void);
 
 //
 // mode independant routines

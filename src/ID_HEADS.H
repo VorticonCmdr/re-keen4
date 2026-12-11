@@ -44,6 +44,5 @@ extern void     Quit(char *error);
 extern int      US_CheckParm(char *parm,char **strings);
 extern int      _argc;
 extern char     **_argv;
-extern int      PrintX,PrintY;
 
 #endif
