@@ -34,6 +34,24 @@ register reloads) is **on** — validated by byte-matching module 18's
 `SDL_SetTimer0`/`SDL_SetIntsPerSec` against the Catacomb3D source. Port I/O
 inlines to `out`/`in` only with `<dos.h>` included.
 
+## Engine C modules are Galaxy-era (Stage 3 caveat)
+
+Keen 4 (Dec 1991) uses the **Galaxy** generation of the `ID_*` engine. The two
+usable C siblings are *older* (Catacomb 3-D) or a *different* later branch
+(Wolfenstein 3-D), so a sibling port matches only the functions Galaxy left
+unchanged; the rest need per-function reconstruction against the image. For
+`ID_SD.C` this is clear: Keen 4 has 13 public + ~24 static functions, drops
+`SDL_InitDelay`/`SDL_Delay` and the SoundBlaster/SoundSource paths, and reorders.
+The shared header environment is in place: `ID_TYPES.H`, `ID_SD.H`,
+`ID_HEADS.H`. `src/ID_SD.C` is a sibling-derived scaffold (compiles with the
+confirmed flags; `SDL_SetTimer0/SetIntsPerSec/TimingService/PCPlaySound` match).
+It is **not** yet in `modules.txt` pending full reconstruction.
+
+Method per C module: start from the closest sibling function, compile, objdiff
+against the image at the module base, and reshape the C (declaration order,
+loop form, register hints, trimming Galaxy-absent code) until each function
+matches. Game modules 1–12 have no sibling and are reconstructed from the image.
+
 ## Segment alignment
 
 TASM `MODEL MEDIUM` code segments are **word-aligned**. When the previous
@@ -51,7 +69,7 @@ module ends on an odd address TLINK inserts one pad byte:
 | 15 | ID_MM.C | not started |
 | 16 | ID_RF.C | not started |
 | 17 | ID_RF_A.ASM | **MATCH** 1252/1252, 4/4 funcs |
-| 18 | ID_SD.C | not started |
+| 18 | ID_SD.C | scaffolded; compiles with confirmed flags; PC-timer core funcs match; full reconstruction pending |
 | 19 | ID_US_1.C | not started |
 | 20 | ID_US_2.C | not started |
 | 21 | ID_US_A.ASM | **MATCH** 69/69, 3/3 funcs |
