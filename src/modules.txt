@@ -1,0 +1,30 @@
+# Keen 4 link order: 12 game modules, then ID_* engine modules alphabetically.
+# Columns: ADDRESS (linear module start, hex)   FILE   [extra options]
+# Lines beginning with # are skipped by build.sh / progress.py.
+# Uncomment each module as its source is written and matched.
+#
+# --- game logic modules 1-12 (filenames TBD, Stage 4) ---
+#3D60   K4_MOD01.C
+#4461   K4_MOD02.C
+#61B6   K4_MOD03.C
+#7159   K4_MOD04.C
+#96CC   K4_MOD05.C
+#A335   K4_MOD06.C
+#BD7E   K4_MOD07.C
+#DE5B   K4_MOD08.C
+#EE55   K4_MOD09.C
+#FFD6   K4_MOD10.C
+#10D58  K4_MOD11.C
+#11F80  K4_MOD12.C
+# --- ID_* engine modules 13-23 (alphabetical by prefix) ---
+#12FC1  ID_CA.C
+#14B4D  ID_IN.C
+#15B2F  ID_MM.C
+#16A98  ID_RF.C
+#1879D  ID_RF_A.ASM
+#18C82  ID_SD.C
+#19852  ID_US_1.C
+#1ADAB  ID_US_2.C
+1D52E   ID_US_A.ASM
+#1D573  ID_VW.C
+#1E584  ID_VW_AE.ASM
