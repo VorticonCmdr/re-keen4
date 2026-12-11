@@ -10,6 +10,7 @@ The game files themselves live in `game/` and are not part of this repository.
 - [Game files](game-files.md): what is in the release and how to identify it
 - [KEEN4.EXE analysis](exe-analysis.md): EXE packing (LZEXE 0.91), the unpacked reference, compiler (Borland C++)
 - [Toolchain](toolchain.md): Borland C++ 3.1, medium model, how the tools are installed and run
+- [Binary map](binary-map.md): code modules, far data, resource headers, DGROUP layout
 - [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
 
 ## Tools
@@ -22,6 +23,7 @@ The game files themselves live in `game/` and are not part of this repository.
 - [`tools/cajoin.py`](../tools/cajoin.py): joins Borland installer split archives (`.CA1`, `.CA2`, ...)
 - [`tools/omf.py`](../tools/omf.py): reads OMF object files and libraries
 - [`tools/libmatch.py`](../tools/libmatch.py): finds library modules in the program image
+- [`tools/segmap.py`](../tools/segmap.py): maps code modules and far data from the relocation table
 - [`tools/dos.sh`](../tools/dos.sh): runs DOS commands (BC 3.1) in a headless DOSBox
 
 Generated files go in `work/`, which git ignores.

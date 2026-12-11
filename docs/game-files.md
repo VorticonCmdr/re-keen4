@@ -12,7 +12,8 @@ The copy studied is described by its `file_id.diz` as:
 | `AUDIO.CK4`    | Sound effects and music                              |
 
 The graphics, map and audio headers that index the `.CK4` files are not in separate
-files. They are stored inside `KEEN4.EXE`. *(To be confirmed.)*
+files. They are linked into `KEEN4.EXE` as far data, and the two Huffman dictionaries
+sit in DGROUP. Locations are in [binary-map](binary-map.md#far-data-1f2102f350).
 
 ## Identifying the executable
 

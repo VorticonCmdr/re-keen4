@@ -44,7 +44,16 @@ Original tasks:
   version** and the **memory model** (medium or large expected).
 - Set up a scripted build inside DOSBox so a full build and compare is one command.
 
-## Phase 2: Map the binary
+## Phase 2: Map the binary (largely done, 2026-12-11)
+
+**Result** ([binary-map](binary-map.md)): 23 game code modules plus `_TEXT`, with
+starts and sizes. That fixes the link order as the order of the modules in the image.
+The runtime library is fully labeled. Also found: the far data blocks, the graphics,
+map and audio headers, the two Huffman dictionaries, and the DGROUP layout
+(initialized data, BSS, stack). Still open: module names, and splitting
+DGROUP's initialized data among the modules.
+
+Original tasks:
 
 - **Code segments.** In the medium and large models each source module gets its own code
   segment. The relocation table and the far-call targets give the segment
