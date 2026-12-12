@@ -559,6 +559,36 @@ int Func792A(void)
 	return 0;
 }
 
+// ---- @07DAE cheat-code detector support ---------------------------------
+extern int	g_c6c9[];			// Keyboard[] scancode flags @0xc6c9
+extern char	g_5c5[];			// "Cheat Option!"
+extern void	mod16_0D44(void);		// mod16:0D44
+
+//===========================================================================
+// @07DAE - detect the cheat-code key combo; if held, grant the cheat option.
+//===========================================================================
+void Func7DAE(void)
+{
+	register int	si;
+
+	for (si = 0x1e; si <= 0x2c; si++)
+	{
+		if (si == 0x30 || si == 0x1e || si == 0x14)
+			continue;
+		if (g_c6c9[si] != 0)
+			return;
+	}
+	mod19_1046(0x14, 7);
+	g_a5b7 += 2;
+	mod19_0EB1(g_5c5);
+	mod22_0A84();
+	mod14_0EED();
+	mod16_0D44();
+	g_7ada = 0x63;
+	g_7aec++;
+	g_7ae2[0] = g_7ae2[1] = g_7ae2[2] = g_7ae2[3] = 1;
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 //===========================================================================
