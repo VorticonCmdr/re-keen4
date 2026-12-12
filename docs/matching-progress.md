@@ -204,3 +204,22 @@ Remaining Module-1 funcs (prologues at 3DFB, 3F83, 407D, 409D, 411F, 4401):
   the isolated/leaf modules (e.g. module 5: 2 exposed funcs) or build the game data environment
   (K4_DEF.H types + globals) before module 1's init tail. Module 1's two leaf funcs
   (MeasureMultiline, ShutdownId) matched because they only call already-done engine modules.
+
+### K4_MOD05.C (module 5, SCRIPT/DEMO TEXT INTERPRETER) - IN PROGRESS: 5/13 functions
+
+Module 5 identified: a script interpreter that parses a text command stream via a global far
+pointer `scan` [0xc933] and executes drawing/timing commands. Self-contained leaf (calls only
+engine modules + CM.LIB atol/toupper). Matching byte-exact (286 b):
+- **ScanToEOL** @96CC: `while(*scan++ != '\n');`
+- **ScanNumber** @96DF: skip to a digit run, `atol` it (buf[80] - even-aligned).
+- **ScanThree** @9745 / **ScanFour** @9763: read 3/4 numbers into scv0..3 ([0xc929..0xc92f]).
+- **ScanPicCommand** @9788: draw pic at (scv3&~7,scv2), hold scv0 tics (`TimeCount=0;
+  while(scv0>TimeCount)` - int>longword sign-extends via cdq then unsigned compare).
+
+**NEXT: @97EA (658 b) = the main interpreter** - `toupper(c); switch(c-'B')` via near jump table
+`jmp word cs:[bx+0x331]` with many letter-command cases (coords, color [0x6025], pics via
+mod22:0C62/0DBC). A big switch-pad function. Then @9A7C, @9A9E, @9B52, @9D33, @9D61, @9E5C,
+@A065 remain. VW far-call names in ScanPicCommand are placeholders (masked) pending Stage 6.
+
+**Session tally (Stage 4):** 7 game-module functions byte-exact across 2 modules (K4_MOD01 2/8,
+K4_MOD05 5/13); approach + layout rules proven. Neither module enabled in modules.txt yet.
