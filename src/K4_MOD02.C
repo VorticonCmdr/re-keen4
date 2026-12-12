@@ -573,15 +573,19 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 		prev = -xc;
 		mask = 0;
 		bitacc = 0;
-		do
+		while (1)
 		{
-			si = *list++;
-			dx = offt[si];
-			if (dx > prev)
-				goto and_phase;
-			si = *list++;
-			dx = offt[si];
-		} while (dx <= prev);
+			do
+			{
+				si = *list++;
+				dx = offt[si];
+				if (dx > prev)
+					goto and_phase;
+				si = *list++;
+				dx = offt[si];
+			} while (dx <= prev);
+			break;
+		}
 		goto or_phase;
 	}
 	else
@@ -660,5 +664,6 @@ term:
 		n = (bitacc >> 3) - 1;
 		while (n--)
 			*dest++ = 0;
+		bitacc &= 7;
 	}
 }

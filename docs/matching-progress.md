@@ -1225,3 +1225,16 @@ divergence (40 -> 61 bytes).  REMAINING: the `seg6[si] &= di` write is an ES-SWI
 BEFORE `mov es,cx` (register-sourced ES deferred); every C form tried (array,
 pointer, explicit, far-ptr temp) emits `mov es,cx` first.  Likely a scheduler
 micro-detail not expressible in C with these flags; left at 61/98.  Module 4: 23/24.
+
+## K4_MOD02.C COMPLETE & ENABLED (8/8, 2598 b)
+RenderMaskedRow @04CCE MATCHED - two idiom-(u) dead-backedge loops + a tail fix:
+- The `if(xc<0)` scan loop needed `while(1){ do{...}while(dx<=prev); break; } goto or_phase;`
+  The do-while gives the non-inverted `jle top; jmp or_phase`; the enclosing while(1)
+  exited by a STRUCTURED `break` (not `goto`) keeps the dead `jmp top` back-edge that
+  Borland would otherwise delete.  A `for(;;)`+`goto` exit collapses the back-edge; a
+  bare `while(1){...;if(c)continue;goto}` inverts to `jg or_phase`.  Same shape fixed the
+  recurring and_phase->or_read artifact, carrying +0x84 -> +0x1af in one go.
+- Tail: the term `if(bitacc>7){...}` block needed a final `bitacc &= 7;` (address-taken via
+  the asm block, so not elided); adding it also produced the trailing dead epilogue.
+Enabled set now 11 modules, 51189 bytes, 100%.  Game modules done: 1,2,3,5.  Module 4 is
+23/24 (only @0775F's ES-switch scheduling left).
