@@ -143,3 +143,21 @@ Harness: `scratchpad/chkdata.py <OBJ> <dgroup_off>` extracts the OBJ `_DATA`
 segment, masks relocation (pointer) slots, and compares against
 `keen4.bin[0x2F350+off]`. Next: the const tables at `0x1EF`–`0x243` and the
 string block from `0x244` (both land as more module-1 globals are declared).
+
+## Correction: main-init far writes are grneeded marking (not DGROUP tables)
+
+`@3DFB` does `es = 0x2A88; or byte es:[chunk], dl` for chunks 3, 0x209, 0x20a,
+0x7a, 0x7b (the `[0x7b6e]` lock-flag bit).  es points at the **far** segment
+`0x2A88`, confirming `2A880 = grneeded` (1 byte/graphics-chunk, Stage-5 far BSS).
+These are NOT the DGROUP const tables at `0x1EF`–`0x243`; the offsets are chunk
+numbers into grneeded.
+
+So the DGROUP const tables (`0x1EF` colour/map, `0x200` word lookup, `0x209`/
+`0x21A` EGA plane tables, `0x22A`/`0x233` pixel masks) are **not referenced by
+any direct `[off]` load in the visible module-1 code (0x3D60–0x4461)** — they are
+reached via a stored near pointer or by a module-1 function not yet
+reconstructed.  Placing them byte-exact in `_DATA` is therefore gated on
+identifying that accessor (Stage-4/Stage-5 entanglement): a plain `static` array
+only lands in `_DATA` when referenced, and its position follows token order.
+Next: trace which near pointer global is initialized to `0x1EF`/`0x209` (grep the
+image for `mov word [ptr], 0x1ef` / `0x209`), which names the accessor.
