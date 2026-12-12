@@ -563,18 +563,19 @@ void Func0C548(obj *o)
 //===========================================================================
 void Func0C5B2(obj *o)
 {
+	register obj	*si = o;
 	unsigned far	*fp;
-	unsigned	di;
+	register unsigned di;
 
-	fp = (unsigned far *)MK_FP(g_a86d, 0) + (g_c9a7[o->f32] >> 1) + o->f2c;
+	fp = (unsigned far *)MK_FP(g_a86d, (g_c9a7[si->f32] >> 1) << 1) + si->f2c;
 	di = *fp;
-	o->fc = ((di & 0xff) << 8) - 0x100 + 0xf;
-	o->fa = (di >> 8) << 8;
-	o->f20 = 1;
-	o->f6 = 0;
-	mod6_120A(o, o->f1c->t1c);
-	o->f6 = 1;
-	mod4_1897(o);
+	si->fc = ((di & 0xff) << 8) - 0x100 + 0xf;
+	si->fa = (di >> 8) << 8;
+	si->f20 = 1;
+	si->f6 = 0;
+	mod6_120A(si, si->f1c->t1c);
+	si->f6 = 1;
+	mod4_1897(si);
 }
 
 //===========================================================================
