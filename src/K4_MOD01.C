@@ -43,3 +43,26 @@ void USL_MeasureMultiline(char *str,word *width,word *height)
 		}
 	}
 }
+
+//===========================================================================
+
+/*
+==========================
+=
+= ShutdownId
+=
+= Shuts down all ID_?? managers
+=
+==========================
+*/
+
+void ShutdownId(void)
+{
+	US_Shutdown();
+	SD_Shutdown();
+	IN_Shutdown();
+	RF_Shutdown();
+	VW_Shutdown();
+	CA_Shutdown();
+	MM_Shutdown();
+}
