@@ -428,3 +428,33 @@ void Func11307(obj *o)
 	}
 	mod16_1629(&o->f46, o->fa, o->fc + o->f3e, o->f1e, 0, 0);
 }
+
+//===========================================================================
+// @11362 - knockback: shove o opposite its facing on the matching contact,
+//          randomize its stun timer, then fall (Func11307).
+//===========================================================================
+void Func11362(obj *o)
+{
+	if (o->fe == 1 && o->f3c != 0)
+	{
+		o->fa -= o->f12;
+		o->fe = 0xffff;
+		o->f8 = mod21_0038() >> 5;
+		mod6_120A(o, (int)o->f1c);
+	}
+	else if (o->fe == -1 && o->f38 != 0)
+	{
+		o->fa -= o->f12;
+		o->fe = 1;
+		o->f8 = mod21_0038() >> 5;
+		mod6_120A(o, (int)o->f1c);
+	}
+	else if (o->f36 == 0)
+	{
+		o->fa -= o->f12 * 2;
+		o->fe = -o->fe;
+		o->f8 = mod21_0038() >> 5;
+		mod6_120A(o, (int)o->f1c);
+	}
+	Func11307(o);
+}
