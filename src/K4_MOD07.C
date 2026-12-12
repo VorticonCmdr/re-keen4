@@ -92,6 +92,8 @@ extern int	mod6_1260(obj *ob);		// mod6:1260
 extern void	mod6_1296(obj *ob);		// mod6:1296
 extern int	g_a5ca;				// [0xa5ca] (low word, int view)
 extern long	g_time;				// [0xa5ca] 32-bit tic counter
+extern long	g_cb39;				// [0xcb39] 32-bit stuck-timer
+extern int	g_a852;				// [0xa852] pole/ride tile value
 extern obj	*g_7af0;			// [0x7af0]
 extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
 int		abs(int v);
@@ -115,4 +117,33 @@ void Func0BD7E(int x, int y, int facing)
 	g_a858->fe = facing;
 	g_a858->f10 = 1;
 	mod6_118C(g_a858, 0x98c);
+}
+
+//===========================================================================
+// @0BDC2 - try to grab a pole/climbable the player overlaps: if enough time
+//          has passed and the aligned tile has the climb property, snap on.
+//===========================================================================
+int Func0BDC2(obj *o)
+{
+	unsigned far	*fp;
+
+	if (g_time < g_cb39)
+		g_cb39 = 0;
+	else if (g_time - g_cb39 < 0x13)
+		return 0;
+	if (g_a852 == -1)
+		fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[(o->f24 + 0x60) >> 8] >> 1) << 1);
+	else
+		fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f32 + 1] >> 1) << 1);
+	fp += o->f34;
+	if ((((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp] & 0x7f) == 1)
+	{
+		o->fa = ((o->f34 - 1) << 8) + 0x80;
+		g_c9a5 = 0;
+		g_c9a3 = g_a852 << 5;
+		o->f6 = 0;
+		o->f1c = (objtype *)0xef0;
+		return 1;
+	}
+	return 0;
 }
