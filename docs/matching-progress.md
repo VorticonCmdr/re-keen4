@@ -840,3 +840,25 @@ mod5_0B2D, mod2_1BE4, mod1_031D, Func6093 (same-module @0x6093).
   places the block first. Use the inverted-condition goto to push the taken block
   out of line before the trailing jump.
 Total enabled: 12 modules, 41163 bytes, 100%.
+
+## K4_MOD02.C RenderMaskedRow @04CCF WIP 132/442 b (module disabled)
+Masked EGA sprite-row scaler. Discoveries this session:
+- Inline-asm fast fills: the or_phase/and_phase byte+run flush is hand asm
+  (les di,dest; mov al,mask; stosb; mov cx,bitacc; shr cx,1 x3; dec cx;
+  xor al,al / mov al,0ffh; mov mask,al; rep stosb; and bitacc,7; mov dest,di).
+  The term flush is plain C (*dest++=mask; while(n--) *dest++=0). Presence of any
+  asm disables register-var alloc for most locals -> all-memory 0x10 frame.
+- bitacc must be `word` (unsigned): `if(bitacc>7)` emits cmp+jbe, shr not sar.
+- Zero prologue coalescing: `mask = bitacc = 0;` (chained) -> xor ax,ax + two
+  stores, matching; two separate `=0` stmts give immediates (wrong here).
+- REGISTER-ALLOC KEY: image keeps the list element in SI and offt value in DX.
+  Borland has one reg-var slot (DI is reserved by the asm `les di`). Declaring
+  BOTH `register int si; register int dx;` (si first) wins SI for si; dx can't get
+  DI so it falls to DX scratch. Single `register int si` loses SI to the more-used
+  dx (swap). This both-register trick is the fix.
+- do-while for the xc<0 skip loop gives the non-inverted `jle skip` (a while(1)+
+  continue inverts to `jg or_phase`).
+REMAINING (long tail): Borland emits dead loop-back `jmp skip`/`jmp or_read`
+(idiom u) that the do-while omits; recurs in the and_phase->or_read loop. Then
+module 2 still has ~14 unwritten functions and needs Stage-5 data before enable.
+Enabled set unchanged: 13 modules, 48591 b, 100%.

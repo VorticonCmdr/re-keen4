@@ -549,20 +549,23 @@ void BuildScaleTables(void)
 //=============================================================================
 void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 {
-	byte far	*dest;		/* [bp-4]/[bp-2] */
+	byte far	*dest;		/* [bp-2:seg][bp-4:off] */
 	int		prev;		/* [bp-6]  */
 	int		rbound;		/* [bp-8]  */
-	/* WIP: fills must be inline asm (shared les di across stosb + rep stosb),
-	   which disables register-var alloc and forces the all-memory layout. */
 	int		delta;		/* [bp-0xa]*/
 	int		mask;		/* [bp-0xc]*/
-	int		bitacc;		/* [bp-0xe]*/
+	word		bitacc;		/* [bp-0xe]*/
 	int		n;		/* [bp-0x10]*/
-	int		si;
-	int		dx;
+	register int	si;		/* list element -> SI */
+	register int	dx;		/* offt value; DI asm-reserved -> DX scratch
+	   WIP 132/442 b. Solved: both-register (DI reserved by the asm fills so the
+	   lone reg-var slot goes to si=list, dx falls to DX scratch); do-while for the
+	   non-inverted 'jle skip'. Remaining: Borland emits a dead 'jmp skip' loop-back
+	   (idiom u) after the do-while exit that this form omits; same dead-jmp artifact
+	   recurs in the and_phase->or_read loop. Needs the while(1){..;if(c)continue;
+	   break;} shape with break retargeted to or_phase without an extra hop. */
 
-	bitacc = 0;
-	mask = 0;
+	mask = bitacc = 0;
 	rbound = 0x140 - xc;
 	dest = (byte far *)MK_FP(0xa000, g_a0a3 + g_a0a1 + ylook_a5d6[row]);
 	if (xc < 0)
@@ -570,15 +573,15 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 		prev = -xc;
 		mask = 0;
 		bitacc = 0;
-skip:
-		si = *list++;
-		dx = offt[si];
-		if (dx > prev)
-			goto and_phase;
-		si = *list++;
-		dx = offt[si];
-		if (dx <= prev)
-			goto skip;
+		do
+		{
+			si = *list++;
+			dx = offt[si];
+			if (dx > prev)
+				goto and_phase;
+			si = *list++;
+			dx = offt[si];
+		} while (dx <= prev);
 		goto or_phase;
 	}
 	else
@@ -598,12 +601,21 @@ or_phase:
 	bitacc += delta;
 	if (bitacc > 7)
 	{
-		*dest++ = mask;
-		mask = 0;
-		n = (bitacc >> 3) - 1;
-		while (n--)
-			*dest++ = 0;
-		bitacc &= 7;
+		asm {
+			les	di, dest
+			mov	al, byte ptr mask
+			stosb
+			mov	cx, bitacc
+			shr	cx, 1
+			shr	cx, 1
+			shr	cx, 1
+			dec	cx
+			xor	al, al
+			mov	byte ptr mask, al
+			rep	stosb
+			and	word ptr bitacc, 7
+			mov	word ptr dest, di
+		}
 	}
 	if (dx > rbound)
 		return;
@@ -618,12 +630,21 @@ and_phase:
 	bitacc += delta;
 	if (bitacc > 7)
 	{
-		*dest++ = mask;
-		mask = 0xff;
-		n = (bitacc >> 3) - 1;
-		while (n--)
-			*dest++ = 0xff;
-		bitacc &= 7;
+		asm {
+			les	di, dest
+			mov	al, byte ptr mask
+			stosb
+			mov	cx, bitacc
+			shr	cx, 1
+			shr	cx, 1
+			shr	cx, 1
+			dec	cx
+			mov	al, 0ffh
+			mov	byte ptr mask, al
+			rep	stosb
+			and	word ptr bitacc, 7
+			mov	word ptr dest, di
+		}
 	}
 	if (dx > rbound)
 		return;
@@ -639,6 +660,5 @@ term:
 		n = (bitacc >> 3) - 1;
 		while (n--)
 			*dest++ = 0;
-		bitacc &= 7;
 	}
 }
