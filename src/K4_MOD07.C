@@ -625,7 +625,11 @@ void Func0C629(obj *o)
 			{
 				inner = *fp;
 				fp++;
-				if ((pb = ((signed char far *)MK_FP(g_c923, 0))[inner + 0x3942]) == 0)
+				/* WIP: es/bx order fixed via index-first MK_FP; residual is
+				   the signed-char test -- image promotes (cbw; or ax,ax) where
+				   bcc byte-tests (or al,al).  Same byte-test variance as @0CE50;
+				   not controllable in C.  89 diffs (was 94). */
+				if ((pb = *(signed char far *)MK_FP(g_c923, inner + 0x3942)) == 0)
 					break;
 				inner += pb;
 				mod16_0F13((void far *)&inner, 1, si, di, 1, 1);
