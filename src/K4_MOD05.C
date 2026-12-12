@@ -7,6 +7,11 @@
 
 extern char far *scan;		// [0xc933] current parse pointer
 
+extern int	scv0;			// [0xc929] parsed script values
+extern int	scv1;			// [0xc92b]
+extern int	scv2;			// [0xc92d]
+extern int	scv3;			// [0xc92f]
+
 //===========================================================================
 
 /*
@@ -54,4 +59,41 @@ long ScanNumber(void)
 	} while ((c >= '0') && (c <= '9'));
 	*dst = 0;
 	return atol(buf);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= ScanThree
+=
+=====================
+*/
+
+void ScanThree(void)
+{
+	scv2 = ScanNumber();
+	scv3 = ScanNumber();
+	scv1 = ScanNumber();
+	ScanToEOL();
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= ScanFour
+=
+=====================
+*/
+
+void ScanFour(void)
+{
+	scv2 = ScanNumber();
+	scv3 = ScanNumber();
+	scv1 = ScanNumber();
+	scv0 = ScanNumber();
+	ScanToEOL();
 }
