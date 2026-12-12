@@ -94,6 +94,8 @@ extern int	g_a5ca;				// [0xa5ca] (low word, int view)
 extern long	g_time;				// [0xa5ca] 32-bit tic counter
 extern long	g_cb39;				// [0xcb39] 32-bit stuck-timer
 extern int	g_a852;				// [0xa852] pole/ride tile value
+extern int	g_c63f;				// [0xc63f]
+extern int	g_c653;				// [0xc653]
 extern obj	*g_7af0;			// [0x7af0]
 extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
 int		abs(int v);

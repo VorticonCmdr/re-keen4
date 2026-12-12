@@ -1444,3 +1444,40 @@ Enabled & 100%: game modules 1,2,3,4,5,10,11,12 (+ all ID_* engine modules).
 Natural order: finish MOD06 (unblocks helper signatures) -> MOD07 -> then Stage 5
 (DGROUP/far-data), which unblocks MOD08/MOD09 fardata refs and US_ControlPanel ->
 MOD08/09, ID_US_2 -> Stage 6 (link + verify.py RESULT: MATCH + jump-table pads).
+
+## K4_MOD07 (module 7, base 0xBD7E) — WIP
+
+Done (2/42, in address order): @0BD7E (spawn player, 68 B), @0BDC2 (pole-grab
+timer check, 229 B). Both byte-exact.
+
+### @0BDC2 idioms (resolved, matched)
+- Long-timer gate compiled from `if (g_time < g_cb39) g_cb39 = 0; else if
+  (g_time - g_cb39 < 0x13) return 0;` — the if/else-if shape (reset block as
+  fall-through, diff-check jumped-to) is what the image uses; a nested
+  `if (g_time >= g_cb39){...}else{...}` gives the wrong branch polarity.
+- `long x = 0;` writes HIGH word first then low ([cb3b] then [cb39]).
+- Repeated far-map read: compute `fp = MK_FP(seg,(g_c9a7[row]>>1)<<1)` into a
+  local, then `fp += o->f34; *fp` (the image advances the stored pointer in
+  place via `add [bp-off],ax; les bx,[bp-off]; es:[bx]`), NOT `fp[o->f34]`.
+
+### @0BEA7 (tile-property reaction, ~253 B) — BLOCKED on two bcc nuances
+Reconstruction is structurally complete (logic verified: pole props 5/6/0xf
+snap to `f34*256-0x40`; platform props 2/0x20 to `f34*256+0x60`, minus 0x100 if
+the left neighbour is also solid; sets f3e/f1c state + g_c63f/g_c653) but two
+instruction-selection details don't yet reproduce:
+1. Inline `(o->f34<<8) - 0x40` emits `add ax,0xffc0` (add-negative); the image
+   has `sub ax,0x40`. The split `d -= 0x40` emits `sub` but on the WRONG
+   register (`mov dx,ax; sub dx,0x40` vs image `sub ax,0x40; mov dx,ax`), i.e.
+   it commits `d` to its home register before the subtract. No C form tried so
+   far yields inline-compute-in-ax + `sub ax` + `mov dx,ax`. (`+ 0x60` in the
+   second case is fine — positive const uses `add` naturally.)
+2. The SECOND inline far-map read `(g_c9a7[o->f2e]>>1)<<1` allocates the shr/shl
+   temp to a different register (image keeps it in bx throughout; mine uses ax)
+   because `dx` is live holding `d` at that point. Register-allocation driven;
+   needs a structural tweak that frees the same register the image had free.
+
+@0BEA7 was removed from the file to keep resync clean; it is the next target and
+the gate on the rest of module 7 (functions must match in address order).
+These two nuances (inline `-const` selection; repeat-read reg allocation under
+pressure) are the kind to resolve with a focused scratch study, like the earlier
+multiply-reassociation `(int)`-cast finding.
