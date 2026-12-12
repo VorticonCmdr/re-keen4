@@ -1,0 +1,86 @@
+// K4_MOD12.C - Keen 4 game module 12 (actor spawn + behavior routines).
+// Reconstructed from the image (no source sibling). Stage 4.
+#include "ID_HEADS.H"
+#pragma hdrstop
+
+//===========================================================================
+// Object record (only the fields this module touches are named).
+struct obj;
+
+// Class definition record; obj->f1c points here (near ptr into DGROUP).
+typedef struct objtype {
+	char		cpad[0x14];		/* 0x00-0x13 */
+	void		(far *contact)(struct obj *, struct obj *);	/* 0x14 */
+	void		(far *think)(struct obj *);			/* 0x18 */
+} objtype;
+
+typedef struct obj {
+	int		f0;		/* 0x00 */
+	int		f2;		/* 0x02 obclass */
+	int		f4;		/* 0x04 */
+	int		f6;		/* 0x06 */
+	int		f8;		/* 0x08 */
+	unsigned	fa;		/* 0x0a x (<<8 fixed) */
+	unsigned	fc;		/* 0x0c y (<<8 fixed) */
+	int		fe;		/* 0x0e */
+	int		f10;		/* 0x10 */
+	int		f12;		/* 0x12 */
+	char		pad14[2];	/* 0x14-0x15 */
+	int		f16;		/* 0x16 */
+	int		f18;		/* 0x18 */
+	char		pad1a[2];	/* 0x1a-0x1b */
+	objtype		*f1c;		/* 0x1c class def (near ptr) */
+	int		f1e;		/* 0x1e current anim frame */
+	int		f20;		/* 0x20 */
+	unsigned	f22;		/* 0x22 */
+	unsigned	f24;		/* 0x24 */
+	unsigned	f26;		/* 0x26 */
+	unsigned	f28;		/* 0x28 */
+	char		pad2a[2];	/* 0x2a-0x2b */
+	unsigned	f2c;		/* 0x2c */
+	unsigned	f2e;		/* 0x2e */
+	unsigned	f30;		/* 0x30 */
+	unsigned	f32;		/* 0x32 */
+	char		pad34[2];	/* 0x34-0x35 */
+	int		f36;		/* 0x36 */
+	int		f38;		/* 0x38 */
+	int		f3a;		/* 0x3a */
+	int		f3c;		/* 0x3c */
+	int		f3e;		/* 0x3e */
+	int		f40;		/* 0x40 */
+	int		f42;		/* 0x42 */
+	int		f44;		/* 0x44 */
+	int		f46;		/* 0x46 */
+	struct obj	*next;		/* 0x48 */
+	struct obj	*prev;		/* 0x4a */
+} obj;					/* size 0x4c */
+
+extern obj	*g_a85a;		// @0xa85a new object (set by GetNewObj)
+extern obj	*g_a858;		// @0xa858 object list head
+
+extern int	GetNewObj(int usedummy);	// mod4:1E03 (@08F53)
+extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
+extern int	mod21_0038(void);		// mod21:0038 (random/timer)
+extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
+extern void	mod6_120A(obj *ob,int a);	// mod6:120A
+extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
+extern unsigned	g_a5ce;				// [0xa5ce] tics
+
+//===========================================================================
+// @11F80 - spawn object (class 0x31e2).
+//===========================================================================
+void Func11F80(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x1a;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 3;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xfe80;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x31e2);
+}
