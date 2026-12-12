@@ -20,7 +20,7 @@
 12FC1  ID_CA.C
 14B4D   ID_IN.C
 15B2F   ID_MM.C
-#16A98  ID_RF.C
+16A98  ID_RF.C
 # 1879D is a word-align pad byte; the segment (screenstartcs) starts at 1879E.
 1879E   ID_RF_A.ASM
 18C82   ID_SD.C
