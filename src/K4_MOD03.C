@@ -58,6 +58,7 @@ extern void	mod14_0EED(void);					// IN_Ack
 extern void	mod4_1D90(void);
 extern void	mod4_1E03(int a);
 extern int	Func6743(int a);					// @06743
+extern void	mod13_14FC(void);					// mod13:14FC
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -240,4 +241,17 @@ int Func6390(int handle)
 	g_a856->f42 = 0xffff;
 	g_a856->f44 = 0xffff;
 	return 1;
+}
+
+//=============================================================================
+// @06616 - re-init gamestate with display scale toggled around mod13:14FC
+//=============================================================================
+void Func6616(void)
+{
+	Func6213();
+	g_a868--;
+	g_7b6e >>= 1;
+	mod13_14FC();
+	g_7b6e <<= 1;
+	g_a868++;
 }
