@@ -543,3 +543,27 @@ Transcribed from the decode in one session. Fixes/idioms learned:
   (the mod0:0613 helper), divisor pushed first.
 
 K4_MOD02: 5/22 functions, 1679 bytes. Module still disabled (17 funcs to go).
+
+### @04AF1 decoded (next): EGA mask-stream builder (~220 b, 0x4AF1-0x4BCC)
+
+Two-phase run-length mask compiler. No inline asm -> si/di are register vars; dx
+is a persistent mask accumulator across the loop (watch how C maps dx - it is NOT
+a Borland register-var slot, so the accumulator may need specific structure).
+Args: word far *src [bp+6], byte far *dest [bp+0xa].
+Loop (re-entry 0x69f=0x4AFF, si/dx persist; si&=7 each phase):
+  di = *src++;
+  if (di==-1) { *dest++ = (byte)dx; *dest = 0; return; }
+  si += di;
+  if (si > 7) { *dest++ = (byte)dx; dx = 0; n = (si>>3)-1; while(n--) *dest++=0;
+                si &= 7; }
+  di = *src++;                               // 0x6f9=0x4B59 (second read)
+  if (di==-1) { *dest++ = (byte)dx; *dest = 0; return; }
+  dx |= ortable[si];                         // byte tbl @DGROUP 0x22a, [si+0x22a]
+  si += di;
+  if (si > 7) { *dest++ = (byte)dx; dx = 0xff; n = (si>>3)-1;
+                while(n--) *dest++=0xff; si &= 7; }
+  dx &= andtable[si];                        // byte tbl @DGROUP 0x232, [si+0x232]
+  // loop
+Two 8-byte DGROUP tables at 0x22a (OR masks) and 0x232 (AND masks) -> Stage 5.
+
+K4_MOD02: 5/22 functions done (1679 b). 17 to go. Module still disabled.
