@@ -95,6 +95,9 @@ extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
 extern int	g_c6ad;				// [0xc6ad]
+extern int	g_cb37;				// [0xcb37]
+extern int	g_a85c;				// [0xa85c]
+extern int	g_a86f;				// [0xa86f] map level number
 extern int	g_7aee;				// [0x7aee] demo/record mode flag
 extern void	mod6_1315(obj *ob);		// mod6:1315
 extern void	mod6_1394(obj *ob);		// mod6:1394
@@ -1110,4 +1113,43 @@ void Func0D129(obj *o)
 	g_c9a5 = o->f16 * (int)g_a5ce;
 	if (mod6_1260(o) == 0)
 		g_7af2 = 1;
+}
+
+//===========================================================================
+// @0D159 - trigger the council-member rescue cutscene: once, when idle and
+//          the lead object is in its waiting pose, freeze it, start the
+//          celebration (random pose by level), and launch it upward.
+//===========================================================================
+void Func0D159(void)
+{
+	if (g_c653 != 0)
+		return;
+	if (g_c6ab != 0)
+		return;
+	if (g_a858->f1c == (objtype *)0xcd4)
+		return;
+	/* NOTE: image keeps g_a858 cached in BX from the f1c guard through f6/f20;
+	   bcc here reloads bx before f6 (+4 B, cascades).  Logic verified. */
+	g_cb37 = 0;
+	g_c653 = 0x1e;
+	g_a85c = 1;
+	g_a858->f6 = 0;
+	g_a858->f20 = 3;
+	if (g_a86f == 0x11)
+	{
+		if (mod21_0038() < 0x80)
+			mod6_120A(g_a858, 0xd2e);
+		else
+			mod6_120A(g_a858, 0xd4c);
+	}
+	else
+	{
+		if (mod21_0038() < 0x80)
+			mod6_120A(g_a858, 0xcf2);
+		else
+			mod6_120A(g_a858, 0xd10);
+	}
+	mod18_09E5(0x17);
+	g_a858->f18 = 0xffd8;
+	g_a858->f16 = 0x10;
 }
