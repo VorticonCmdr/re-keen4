@@ -59,6 +59,11 @@ extern void	mod4_1D90(void);
 extern void	mod4_1E03(int a);
 extern int	Func6743(int a);					// @06743
 extern void	mod13_14FC(void);					// mod13:14FC
+extern void	mod8_0A63(int x, int y);				// mod8:0A63
+extern void	mod8_0A05(int x, int y);				// mod8:0A05
+extern unsigned	g_7aa0[];			// type dispatch table @0x7aa0
+extern unsigned	g_a86b, g_a86d;			// plane segments
+extern int	g_a844;				// @0xa844
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -254,4 +259,43 @@ void Func6616(void)
 	mod13_14FC();
 	g_7b6e <<= 1;
 	g_a868++;
+}
+
+//=============================================================================
+// @06634 - ScanInfoPlane: spawn objects from the map info plane
+//=============================================================================
+void Func6634(void)
+{
+	unsigned	y;		/* [bp-2] */
+	int		idx;		/* [bp-4] */
+	unsigned	val;		/* [bp-6] */
+	unsigned	hi;		/* [bp-8] */
+	word far	*info;		/* [bp-c] */
+	unsigned	x;
+	unsigned	type;
+
+	idx = 0;
+	info = (word far *)MK_FP(g_a86d, 0);
+	for (y = 0; y < g_a864; y++)
+	{
+		for (x = 0; x < g_a866; x++, info++, idx++)
+		{
+			val = *info;
+			type = val & 0xff;
+			if (type >= 1 && type <= 0x11 && g_7aa0[type])
+			{
+				hi = val >> 8;
+				*info = 0;
+				if (hi == 0xd0)
+					*(word far *)MK_FP(g_a86b, idx * 2) = 0;
+				else if (hi == 0xf0)
+				{
+					if (g_a844 == type)
+						mod8_0A63(x, y);
+					else
+						mod8_0A05(x, y);
+				}
+			}
+		}
+	}
 }
