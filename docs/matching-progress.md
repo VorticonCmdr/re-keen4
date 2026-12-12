@@ -466,3 +466,59 @@ This emits the exact image bytes (-y in ax, g_a0b5*2 in dx). A pure-C form that
 yields both -y-first AND shl was not found; the asm is a pragmatic byte-exact
 match (likely C in the original, but Borland's SU ordering won't reproduce it).
 K4_MOD02 now 3/22. Next: @0472A (ScaleSprite, ~276 b).
+
+### @0483E decoded (next): the view-render loop (~690 b, 0x483E-0x4AF0)
+
+Largest function in module 2. Mixed C + inline-asm (asm present -> all C locals
+are [bp-x], no register vars). KEY: `mod0:0613` is Borland's signed long-divide
+helper F_LDIV (the disasm labels it "mod 0:0613" only because it is linked at
+segment 0). Call form: push divisor-long first (deeper), compute product in
+dx:ax, push dx:ax (dividend, on top), lcall F_LDIV, result low word in ax. So
+the source idiom is `(int)((long)a * b / c)` -> F_LXMUL then F_LDIV.
+
+STRUCTURE:
+- Prologue sub sp,0x26 (locals [bp-2]..[bp-0x26] = 18 words), push si,di.
+- EGA GC setup via inline asm: cli; outw(0x3ce,0x0005); sti; cli;
+  outw(0x3ce,0x0004); sti;  (GC mode=0, read-map=0) then more GC/SC writes
+  inside the loop (0x3c4 SC map-mask 0x0202 per plane).
+- es=[0xa0f1]; g_a0d7 = es:[2] + 0xc8;  es=[0xa0f3]; [bp-0x10]=0x78 - es:[2];
+  [bp-0xe]=0x140; [bp-0x12]=[bp-0x10]-0x140; [bp-0xa]=abs([bp-0x12]) (cdq;xor;sub).
+- g_74e4=0; g_a0a3=0.
+- Change-check: if (g_a5c1==g_a5cc && g_a5bf==g_a5ca) early-exit path (je 0x447);
+  else g_a5cc=g_a5c1; g_a5ca=g_a5bf.
+- for ([bp-8]=0; [bp-8] <= [bp-0xa]; [bp-8] += g_a5ce) { ... } (cond at 0x674=
+  0x4AD4, checked first via jmp; `ja` exits).
+  Body:
+  * [bp-2] = (long)g_a0d7 * ([bp-0xa]-[bp-8]) / [bp-0xa];      (F_LXMUL+F_LDIV)
+  * push cs; call @04461-relative near (0x12a target = 0x458A? verify) ...
+    actually call 0x12a is a same-module near call - resolve target at transcribe.
+  * [bp-4] = [bp-0xe] + ((long)[bp-0x12]*[bp-8]/[bp-0xa]); [bp-4]+=([bp-2]&7);
+  * [bp-6] = ((([bp-4]+0x800)/8)+0xff00)  (idiv 8, signed); 
+  * [bp-0x14]=([bp-4]+0x800)&7; [bp-0x16]=yscale_a0dd[[bp-0x14]];  ([bx-0x5f23])
+  * [bp-0x18]=0; [bp-0xc]=g_a0a3 + [bp-2]/8 (idiv 8).
+  * Clip: if ([bp-6] <= 0) ... (jle 0x53b); else compute [bp-0x1a]=([bp-6]+1-sgn)>>1
+    (sar), test [bp-6]&1, dec [bp-0xc] etc. Three clip cases around 0x52b/0x55f/
+    0x581 producing [bp-0x1a],[bp-0x1c],[bp-0x1e] (top-skip, middle, bottom-skip
+    counts) and [bp-0x20],[bp-0x22] (src/dst strides), using g_a0db.
+  * asm blit: cli; outw(0x3c4,0x0202); sti; di=[bp-0xc]; es=[0xa830];
+    si=[bp-0x18]; g_a0d9=si; ds=[bp-0x16]; dx=0xc8; plane loop L(0x5bf):
+      xor ax,ax; cx=[bp-0x1a]; rep stosw; cx=[bp-0x1c]; rep movsw; xor ax,ax;
+      cx=[bp-0x1e]; rep stosw; test dx,1; jne -> si=ss:[g_a0d9] else si+=[bp-0x20];
+      g_a0d9=si; di+=[bp-0x22]; dec dx; jne L. then ds=ss.
+  * [bp-2]&7 push; (idiv 8)+g_a0a3 push; lcall mod23:07DE (VW blit/draw).
+  * g_74e4 ^= 1; if(g_74e4) g_a0a3=0x7c; else g_a0a3=0;
+  * [bp-0x24]=g_a5c1; [bp-0x26]=g_a5bf; g_a5ce=[bp-0x26]-g_a5ca;
+    if (g_a5ce >= 2) { g_a5cc=[bp-0x24]; g_a5ca=dx; lcall mod14:0F51; if(ax){
+      if(g_a5c7!=0x3b) g_a5c7=0x39; } if(g_a5c7!=0) break-to-0x68b }
+  * loop increment [bp-8]+=g_a5ce; cond.
+- Epilogue: g_a0a1 = [bp-2]/8 (idiv 8); pop di,si; mov sp,bp; pop bp; retf.
+
+Locals: [bp-2]=xfrac, [bp-4]=, [bp-6]=height?, [bp-8]=loop i, [bp-0xa]=limit,
+[bp-0xc]=destoff, [bp-0xe]=0x140, [bp-0x10],[bp-0x12], [bp-0x14]=yfrac idx,
+[bp-0x16]=yscale seg, [bp-0x18]=srcoff, [bp-0x1a..0x1e]=plane counts,
+[bp-0x20],[bp-0x22]=strides, [bp-0x24],[bp-0x26]=temp.
+New globals: g_a0d7,g_a0d9,g_a0db,g_a0a1,g_a0f1,g_a0f3,g_a5bf,g_a5c1,g_a5ca,
+g_a5cc,g_a5ce; yscale_a0dd[] (@0xa0dd, [bx-0x5f23]). F_LDIV extern; mod23_07DE,
+mod14_0F51. The near `call 0x12a` target must be resolved (same-module func).
+
+Big single-pass transcription next (all-or-nothing per objdiff). Module 2: 4/22.
