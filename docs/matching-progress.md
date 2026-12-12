@@ -1069,3 +1069,18 @@ Computes refresh window bounds from an object's position (obj offsets 0xa/0xc/
   Unsigned also uses `sub ax,4` for `-4` where signed uses `add ax,0xfffc`.
   (The 0-clamps stay signed ints so `if(x<0)` isn't optimized away.)
 Module 4: 13/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).
+
+## @08AC5 MATCHED (scroll-to-object, 330 b)
+Follows an object with the refresh window (H+V deltas, clamp +/-255), shares
+@089E7's bounds tail. Idioms:
+- SI/DI ASSIGNMENT: to get pointer->SI and the int delta->DI, declare the int
+  register FIRST and a `register obj *p = o` SECOND (first register decl -> DI,
+  second -> SI, per Func7159). Plain param auto->SI but the delta then spills to
+  stack; marking the param register puts it in DI (wrong). The p=o copy still
+  compiles to a single `mov si,[bp+6]`.
+- The >= branch adds a sprite-width margin: `o->f26 + 0x10 - (base+0xc00)`.
+- SIGNED clamp constant: `di <= 0xff00` compiles UNSIGNED (ja) because 0xff00 is
+  int 65280 (unsigned); the image uses SIGNED jg, so write `di <= -256`
+  (= 0xff00 as a signed int). The SET `di = 0xff01` is fine (truncates to -255).
+- early `if (g_a85c != 0) return;` and `if (di==0 && tmp==0) return;` -> jmp epilogue.
+Module 4: 14/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).

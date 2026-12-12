@@ -51,8 +51,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const palette = PALETTE_PRESETS[paletteId];
 
   const previews = useMemo(() => {
-    // Find largest dramatic title/story pics & Keen sprites
-    const titlePic = archive.ega.getPicImageData(87, palette) ?? archive.ega.getPicImageData(0, palette);
+    // Pic #97 (chunk 103) is the 320x200 Keen 4 EGA Title Screen
+    const titlePic = archive.ega.getPicImageData(97, palette) ?? archive.ega.getPicImageData(0, palette);
     const keenSprites = [0, 1, 2, 10, 18, 25]
       .map((i) => archive.ega.getSpriteImageData(i, palette))
       .filter((x): x is ImageData => x !== null)

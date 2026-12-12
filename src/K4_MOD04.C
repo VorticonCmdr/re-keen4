@@ -1095,6 +1095,61 @@ void Func89E7(obj *o)
 		g_a87d = 0;
 }
 
+// ---- @08AC5 scroll-to-object support -------------------------------------
+extern int	g_a85c;
+extern unsigned	g_c7d5, g_c7d3;				// scroll pixel origins
+extern void	mod16_13C5(int a, int b);		// mod16:13C5 RF_Scroll
+
+//===========================================================================
+// @08AC5 - scroll the refresh window to follow an object (clamped +/-255).
+//===========================================================================
+void Func8AC5(obj *o)
+{
+	int		tmp;	/* [bp-2] */
+	register int	di;	/* -> DI (first register declared) */
+	register obj	*p = o;	/* -> SI (second register declared) */
+
+	if (g_a85c != 0)
+		return;
+	if (((unsigned *)p)[0x11] < g_c7d5 + 0x900)
+		di = ((unsigned *)p)[0x11] - (g_c7d5 + 0x900);
+	else if (((unsigned *)p)[0x13] > g_c7d5 + 0xc00)
+		di = ((unsigned *)p)[0x13] + 0x10 - (g_c7d5 + 0xc00);
+	else
+		di = 0;
+	if (((unsigned *)p)[0x12] < g_c7d3 + 0x500)
+		tmp = ((unsigned *)p)[0x12] - (g_c7d3 + 0x500);
+	else if (((unsigned *)p)[0x14] > g_c7d3 + 0x700)
+		tmp = ((unsigned *)p)[0x14] - (g_c7d3 + 0x700);
+	else
+		tmp = 0;
+	if (di == 0 && tmp == 0)
+		return;
+	if (di >= 0x100)
+		di = 0xff;
+	else if (di <= -256)
+		di = 0xff01;
+	if (tmp >= 0x100)
+		tmp = 0xff;
+	else if (tmp <= -256)
+		tmp = 0xff01;
+	mod16_13C5(di, tmp);
+	g_c6a7 = g_c7d1 + 0x15 - 1;
+	g_c6a5 = g_c7cf + 0xe - 1;
+	g_a883 = g_c7d1 - 4;
+	if (g_a883 < 0)
+		g_a883 = 0;
+	g_a881 = g_c6a7 + 4;
+	if (g_a881 < 0)
+		g_a881 = 0;
+	g_a87f = g_c7cf - 4;
+	if (g_a87f < 0)
+		g_a87f = 0;
+	g_a87d = g_c6a5 + 4;
+	if (g_a87d < 0)
+		g_a87d = 0;
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 // Positioned here to keep OBJ function order == image order (8833 < 9034).
