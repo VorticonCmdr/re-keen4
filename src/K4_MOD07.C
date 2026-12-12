@@ -1563,6 +1563,139 @@ draw:
 }
 
 //===========================================================================
+// @0D9B0 - council-member movement master think (825 B): facing/pose
+//          housekeeping, turn/step animation (f3a), contact dispatch (f36),
+//          then the walk/fall-edge scan.  When moving (f36==0) it snaps to the
+//          tile grid and, by direction (g_a850 -1/left or 1/right), probes the
+//          four blocking planes of the leading tile plus the two planes of the
+//          tile one row below to decide whether to step down; on success it
+//          sets facing/velocity and starts walk 0x12ec.  Redraws via mod16:1629.
+//          WIP: the per-plane far-char probes hit the byte-promote blocker
+//          (image promotes mov al;mov ah,0;or ax,ax, bcc byte-compares) -- see
+//          docs/matching-progress.md.  Prefix through the move setup is exact.
+//===========================================================================
+void Func0D9B0(obj *si)
+{
+	unsigned far	*fp;
+	unsigned	rowtmp;
+	unsigned	snapy;
+	int		row;
+	unsigned	di;
+
+	if ((si->f38 != 0 && si->fe == -1) || (si->f3c != 0 && si->fe == 1))
+		si->f16 = 0;
+	if (si->f3a != 0)
+	{
+		if (si->f3a == 0x11)
+		{
+			si->fc -= 0x20;
+			si->f24 -= 0x20;
+			si->f16 = 0;
+			si->fa = (unsigned)(si->f34 << 8) - 0x20;
+		}
+		else if (g_c6ad == 0)
+		{
+			mod18_09E5(0xf);
+			if (si->f3a > 1)
+			{
+				si->f18 += 0x10;
+				if (si->f18 < 0)
+					si->f18 = 0;
+			}
+			else
+				si->f18 = 0;
+			g_cb3d = 0;
+		}
+	}
+	if (si->f36 != 0)
+	{
+		si->f14 = 0;
+		if ((si->f36 & 0xfff8) == 8)
+		{
+			Func0D159();
+			goto draw;
+		}
+		if (si->f36 == 0x19 && g_cb3d != 0)
+			goto draw;
+		si->f3e = si->f40 = 0;
+		if (si->f1c == (objtype *)0x11de)
+			mod6_120A(si, 0xd6a);
+		else if (si->f1c == (objtype *)0x1238)
+			mod6_120A(si, 0xda6);
+		else if (g_a850 != 0)
+			mod6_120A(si, 0x1094);
+		else
+			mod6_120A(si, 0x98c);
+		mod18_09E5(3);
+		goto draw;
+	}
+	if (si->f14 <= 0)
+		goto draw;
+	rowtmp = si->f24 - si->f14;
+	snapy = ((si->f24 - 0x40) & 0xff00) + 0x40;
+	row = (snapy >> 8) - 1;
+	if (rowtmp >= snapy)
+		goto draw;
+	if (si->f24 < snapy)
+		goto draw;
+	if (g_a850 == -1)
+	{
+		fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[row] >> 1) << 1) + si->f2c;
+		if (si->f38 != 0)
+			fp -= 1;
+		di = *fp;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x1716])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x2dde])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0xbb2])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x227a])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[fp[g_a866] + 0x1716] == 0)
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[fp[g_a866] + 0xbb2] == 0)
+			goto draw;
+		si->fe = -1;
+		si->f6 = 0;
+		si->fa = (si->fa & 0xff00) + 0x80;
+		si->fc = snapy - 0x40;
+		si->f14 = 0;
+		si->f18 = 0;
+		mod6_120A(si, 0x12ec);
+		goto draw;
+	}
+	else if (g_a850 == 1)
+	{
+		fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[row] >> 1) << 1) + si->f30;
+		if (si->f3c != 0)
+			fp += 1;
+		di = *fp;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x1716])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x2dde])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0xbb2])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0x227a])
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[fp[g_a866] + 0x2dde] == 0)
+			goto draw;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[fp[g_a866] + 0xbb2] == 0)
+			goto draw;
+		si->fe = 1;
+		si->f6 = 0;
+		si->fa = (si->fa & 0xff00) + 0x100;
+		si->fc = snapy - 0x40;
+		si->f14 = 0;
+		si->f18 = 0;
+		mod6_120A(si, 0x12ec);
+	}
+draw:
+	mod16_1629(&si->f46, si->fa, si->fc, si->f1e, 0, si->f20);
+}
+
+//===========================================================================
 // @0DCE9 - council-member walk think: apply facing/pose housekeeping, run the
 //          turn/step animation (f3a), and on contact states (f36) either hand
 //          off to the rescue trigger or start the hop-back bounce.  Redraws.
