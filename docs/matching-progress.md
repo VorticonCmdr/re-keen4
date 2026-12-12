@@ -1238,3 +1238,12 @@ RenderMaskedRow @04CCE MATCHED - two idiom-(u) dead-backedge loops + a tail fix:
   the asm block, so not elided); adding it also produced the trailing dead epilogue.
 Enabled set now 11 modules, 51189 bytes, 100%.  Game modules done: 1,2,3,5.  Module 4 is
 23/24 (only @0775F's ES-switch scheduling left).
+
+## K4_MOD10.C STARTED (module 10: actor spawn/behavior, ~44 funcs, DISABLED WIP)
+Beachhead: @0FFD6 MATCHED (46 b) - spawn helper: GetNewObj(0); new->f0=1; f2=2;
+fa=x; fc=y; f1c=(objtype*)0x1dfc.  Confirms the module's shape (small obj-struct
+routines; class ptrs are near DGROUP immediates like 0x1dfc/0x1ece, Stage-5 symbols).
+@10004 (contact/think behavior, indirect-called) is WIP 4/90: phantom SI save
+(SI push/pop never written, o in DI, g_a858 in BX) - register-reservation family
+of @0775F, not reproducible from C.  Module 10 has several such; not a quick-complete
+target.  Module stays disabled until all ~44 match.
