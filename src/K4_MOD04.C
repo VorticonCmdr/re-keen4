@@ -207,3 +207,65 @@ void Func72B7(void)
 	while (si == saved_si);
 	}
 }
+
+// ---- DebugMemory-dump / page visualizer (@0763C) support ----------------
+extern int	bioskey(int cmd);		// CM.LIB _bioskey
+extern unsigned char g_a5c7;			// last scancode @0xa5c7
+extern unsigned	g_a832, g_a834;			// EGA base offsets
+extern void	mod14_08B6(void), mod14_0876(void);	// IN_ClearKeysDown / IN_Ack-ish
+extern void	mod18_09E5(int page), mod18_0AF1(void), mod18_0993(void);
+extern void	mod22_00E7(int x), mod22_02DD(int x), mod22_008E(void);
+extern void	mod23_07DE(int a, int b);
+extern void	mod23_0499(int a, int b, int c, int d);
+extern void	mod19_05D6(void);
+extern void	mod16_012D(void);
+extern void	mod13_097F(void);
+extern void	mod15_06EB(void);
+extern void	mod0_057D(int a);
+
+//===========================================================================
+// @0763C DebugVideo - full-screen EGA page dump, wait ESC (debug).
+//===========================================================================
+void Func763C(void)
+{
+	register int	si;
+	register unsigned di;
+
+	mod14_08B6();
+	while (!g_a5c7)
+		;
+	if (g_a5c7 != 0x1c)
+	{
+		mod14_08B6();
+		return;
+	}
+	mod18_09E5(2);
+	mod18_0AF1();
+	di = g_a834 + g_a832;
+	mod22_00E7(0xf);
+	mod22_02DD(0x28);
+	mod23_07DE(0, 0);
+	if (di < 0xce00)
+	{
+		for (si = 0; si < 0xc8; si++)
+			mod23_0499(di + (si << 6), si * 0x28, 0x28, 1);
+	}
+	else
+	{
+		for (si = 0xc7; si >= 0; si--)
+			mod23_0499(di + (si << 6), si * 0x28, 0x28, 1);
+	}
+	mod14_0876();
+	mod18_09E5(0x11);
+	mod18_0AF1();
+	mod19_05D6();
+	mod18_0993();
+	mod14_0876();
+	mod16_012D();
+	mod13_097F();
+	mod15_06EB();
+	while (((bioskey(0) >> 8) & 0xff) != 1)
+		;
+	mod22_008E();
+	mod0_057D(0);
+}
