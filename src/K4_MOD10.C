@@ -20,11 +20,14 @@ typedef struct obj {
 	int		f4;		/* 0x04 */
 	int		f6;		/* 0x06 */
 	char		pad8[2];	/* 0x08-0x09 */
-	int		fa;		/* 0x0a tile x */
-	int		fc;		/* 0x0c tile y */
-	char		pad0e[0x0e];	/* 0x0e-0x1b */
+	int		fa;		/* 0x0a x (<<8 fixed) */
+	int		fc;		/* 0x0c y (<<8 fixed) */
+	char		pad0e[2];	/* 0x0e-0x0f */
+	int		f10;		/* 0x10 */
+	char		pad12[0x0a];	/* 0x12-0x1b */
 	objtype		*f1c;		/* 0x1c class def (near ptr) */
-	char		pad1e[4];	/* 0x1e-0x21 */
+	int		f1e;		/* 0x1e current anim frame */
+	int		f20;		/* 0x20 */
 	unsigned	f22;		/* 0x22 */
 	unsigned	f24;		/* 0x24 */
 	unsigned	f26;		/* 0x26 */
@@ -49,6 +52,8 @@ extern obj	*g_a858;		// @0xa858 object list head
 
 extern int	GetNewObj(int usedummy);	// mod4:1E03 (@08F53)
 extern void	rf_0D63(int a,int b,int c,int d,int e,int f);	// mod16:0D63
+extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
+extern int	g_1fa0[];			// [0x1fa0] anim-base table
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -66,21 +71,103 @@ void Func0FFD6(int tilex, int tiley)
 //===========================================================================
 // @10004 - if object o overlaps the main object's tile window, mark it
 // (f1c=0x1ece); otherwise hand it to rf_0D63.
-// WIP 4/90: image reserves SI (push/pop, never written) and holds o in DI, with
-// g_a858 in BX - a phantom SI save (same register-reservation family as @0775F).
-// A register var forces o->DI but then occupies SI (image keeps it in BX); no C
-// form reproduces the untouched SI save.  Also B/D compares want field-left
-// (cmp mem,ax; ja) vs mine (cmp ax,mem; jb).  Deferred.
+// WIP (right SIZE, 93 b, so later funcs align; body not byte-exact yet): the
+// image holds o in DI, reserves SI (Borland pairs si+di saves) but leaves SI
+// UNWRITTEN, and keeps the compare base (g_a858) in BX.  The `register obj *m`
+// below forces o->DI at the correct size, but materialises m in SI where the
+// image uses BX - a phantom-SI quirk (same register-reservation family as
+// @0775F).  Also B/D compares want field-left (cmp mem,ax; ja).  Deferred.
 //===========================================================================
 void Func10004(obj *o)
 {
-	if (g_a858->f30 < o->fa
-		|| g_a858->f2c > o->fa + 5
-		|| g_a858->f2e < o->fc
-		|| g_a858->f32 > o->fc + 4)
+	register obj *m = g_a858;
+
+	if (m->f30 < o->fa
+		|| m->f2c > o->fa + 5
+		|| m->f2e < o->fc
+		|| m->f32 > o->fc + 4)
 	{
 		rf_0D63(8, 0x3c, o->fa, o->fc, 6, 4);
 		return;
 	}
 	o->f1c = (objtype *)0x1ece;
+}
+
+//===========================================================================
+// @10061-@10151 - draw sprite helpers (rf_0D63 with a per-actor chunk).
+//===========================================================================
+void Func10061(obj *o)
+{
+	rf_0D63(0x0e, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func10089(obj *o)
+{
+	rf_0D63(0x14, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func100B1(obj *o)
+{
+	rf_0D63(0x1a, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func100D9(obj *o)
+{
+	rf_0D63(0x14, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func10101(obj *o)
+{
+	rf_0D63(0x0e, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func10129(obj *o)
+{
+	rf_0D63(0x08, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+void Func10151(obj *o)
+{
+	rf_0D63(0x02, 0x3c, o->fa, o->fc, 6, 4);
+}
+
+//===========================================================================
+// @10179 - spawn animated object (class 0x1eec), anim frame from g_1fa0[anim].
+//===========================================================================
+void Func10179(int x, int y, int anim)
+{
+	GetNewObj(0);
+	g_a85a->f6 = 0;
+	g_a85a->f20 = 2;
+	g_a85a->f0 = 4;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	g_a85a->f10 = 0xffff;
+	g_a85a->f3e = anim;
+	g_a85a->f40 = g_a85a->f1e = g_1fa0[anim];
+	g_a85a->f42 = g_a85a->f40 + 2;
+	mod6_118C(g_a85a, 0x1eec);
+}
+
+//===========================================================================
+// @101E2 - spawn object (class 0x1f46).
+//===========================================================================
+void Func101E2(int x, int y)
+{
+	GetNewObj(1);
+	g_a85a->f6 = 0;
+	g_a85a->f20 = 3;
+	g_a85a->f0 = 1;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	mod6_118C(g_a85a, 0x1f46);
+}
+
+//===========================================================================
+// @10224 - advance anim frame, wrapping f1e back to f40 at f42.
+//===========================================================================
+void Func10224(obj *o)
+{
+	if (++o->f1e == o->f42)
+		o->f1e = o->f40;
 }
