@@ -1272,3 +1272,16 @@ All 44 actor spawn/behavior/contact functions matched.  Key reusable findings:
   g_1fa0[] indexed by anim id.  Many mod6:* helpers set think/contact behavior.
 Enabled set now 12 modules, 54647 bytes, 100%.  Game modules done: 1,2,3,5,10.
 Module 4 still 23/24 (@0775F); 6-9,11,12 unstarted; ID_US_2 pending.
+
+## K4_MOD04.C COMPLETE & ENABLED (24/24, 9587 b) - ES-scheduling idiom
+The lone holdout @0775F (plane-table merge) is now byte-exact.  The final nuance
+was the order of `mov es,cx` vs the offset compute in a far RMW `seg6[si] &= di`:
+- the image computes the BX offset FIRST, then loads ES from the register;
+- `((int far*)MK_FP(seg,0))[idx]` and `*(... + idx)` both emit ES FIRST (no match);
+- folding the index into MK_FP's OFFSET as a byte count forces offset-first:
+      *(int far *)MK_FP(seg6, si << 1) &= di;    // -> mov bx,si; shl bx,1; mov es,cx; and
+  This is the "ES-switch" idiom: when a far store must switch ES from a register
+  AND the image evaluates the offset before the segment, put the (byte) offset in
+  the MK_FP offset slot instead of indexing the cast pointer.
+Enabled set now 13 modules, 64234 bytes, 100%.  Game modules done: 1,2,3,4,5,10.
+Remaining: game 6-9,11,12; ID_US_2 (PlayPong, ControlPanel); Stage 5; Stage 6.

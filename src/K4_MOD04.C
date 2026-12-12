@@ -303,11 +303,12 @@ extern unsigned	g_89a5[];			// table of segment values @0x89a5
 
 //===========================================================================
 // @0775F - merge two plane/mask tables (seg a into seg b area), debug.
-// WIP: 40/98 b match.  Register alloc SOLVED by using NO register keyword
-// (Borland -O auto: counter->DX, masked->SI, seg6->CX, value->DI == image).
-// Remaining diff is pure ES-vs-BX scheduling in the far derefs: image loads
-// ES first on the seg8 READ and BX first on the seg6 RMWs; this build does the
-// opposite.  Not steerable via ptr-var or folded-offset forms (both tried).
+// MATCHES 98/98.  Register alloc: no register keyword (Borland -O auto gives
+// counter->DX, masked->SI, seg6->CX, value->DI == image).  The ES-scheduling
+// nuance on the seg6[si] RMW (image computes the BX offset BEFORE `mov es,cx`)
+// is produced by folding the index into MK_FP's OFFSET as a byte count
+// (MK_FP(seg6, si<<1)): that evaluates the offset into BX first, then loads ES.
+// The `+ idx` array/pointer forms emit ES first and do NOT match.
 //===========================================================================
 void Func775F(int p6, int p8)
 {
@@ -319,12 +320,9 @@ void Func775F(int p6, int p8)
 	for (i = 0; i < 0x40; i++)
 	{
 		si = i & 0xf;
-		/* pointer-add deref *(p+idx) schedules the ES load BEFORE the
-		 * index (es-first); array index p[idx] schedules it after. The
-		 * image loads ES before BX here, so the pointer form is used. */
 		save = *((int far *)MK_FP(seg8, 0) + i + 0x10);
 		di = ((int far *)MK_FP(seg8, 0))[si];
-		((int far *)MK_FP(seg6, 0))[si] &= di;
+		*(int far *)MK_FP(seg6, si << 1) &= di;
 		((int far *)MK_FP(seg6, 0))[i + 0x10] &= di;
 		((int far *)MK_FP(seg6, 0))[i + 0x10] |= save;
 	}
