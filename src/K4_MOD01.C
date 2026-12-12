@@ -47,6 +47,13 @@ extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
 extern long	g_memstat[];				// [0xa08d] four free-mem longs
 extern unsigned	g_a073;					// [0xa073] saved text-screen seg
 
+// --- DemoLoop (@411F) ---
+extern char	*SkillStrings[];			// DGROUP 0xAE = {easy,normal,hard,""}
+extern int	g_7b5c,g_7aea,g_474a,g_7af2,g_7b60;
+extern void	mod3_0063(void),mod3_0D8F(void),mod13_0B0A(void);
+extern void	mod2_19B3(void),mod2_0FCC(void),mod2_18A1(void),mod2_1D35(void);
+extern void	mod2_1A1A(int x);
+
 //===========================================================================
 
 /*
@@ -259,4 +266,84 @@ void MemError(void)
 	movedata(screen,7,0xb800,0,0xfa0);
 	gotoxy(1,0x18);
 	mod0_057D(1);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= DemoLoop  (@411F) - attract-mode state machine (title/demo cycling);
+=   also handles the TED5 /LAUNCH level pre-pass.
+=
+=====================
+*/
+
+void DemoLoop(void)
+{
+	register int	di;
+	register int	si;
+			int	parm;
+
+	if (g_7b5e)
+	{
+		mod3_0063();
+		mod13_0B0A();
+		g_7aea = g_7b5c;
+		g_474a = 2;
+		for (si=1; si<_argc; si++)
+		{
+			if ((parm = US_CheckParm(_argv[si],SkillStrings)) == 0xffff)
+				continue;
+			g_474a = parm+1;
+			break;
+		}
+		mod3_0D8F();
+		RunTED();
+	}
+
+	di = 0;
+	g_7af2 = 0;
+	for (;;)
+	{
+		switch (di++)
+		{
+		case 0:
+			if (g_7b60)
+				mod2_19B3();
+			else
+				mod2_0FCC();
+			break;
+		case 1:
+			mod2_1A1A(0);
+			break;
+		case 2:
+			mod2_18A1();
+			break;
+		case 3:
+			mod2_1A1A(1);
+			break;
+		case 4:
+			mod2_1D35();
+			break;
+		case 5:
+			mod2_1A1A(2);
+			break;
+		case 6:
+			di = 0;
+			mod2_1A1A(3);
+			break;
+		}
+
+		while (g_7af2==5 || g_7af2==6)
+		{
+			mod3_0D8F();
+			mod2_1D35();
+			if (g_7af2==5 || g_7af2==6)
+				continue;
+			mod2_19B3();
+			if (g_7af2==5 || g_7af2==6)
+				continue;
+		}
+	}
 }
