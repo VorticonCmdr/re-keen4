@@ -1304,3 +1304,14 @@ The big map-scan think @11FEB (433 b) matched.  Five reusable idioms:
 4. UNSIGNED loop counter -> jb (not jl) on the `k < width` test.
 5. `if (++o->f3e == 2)` keeps the incremented value in AX for the compare;
    `o->f3e++; if (o->f3e == 2)` re-reads memory (no match).
+
+## K4_MOD12 branch-layout & abs idioms (@12406 / @1246A)
+- abs(x) inlines to `cwd; xor ax,dx; sub ax,dx` under -O (no call); use it directly.
+- CROSS-GUARD bx REUSE: when a later `g_a858->fa` compare must reuse the bx=g_a858
+  left by a preceding `abs(.. - g_a858->fa)`, keep them in the SAME block: nest the
+  body inside `if (guard) { ... }` rather than using an early `if (guard) return;`
+  (the early-return boundary makes Borland reload bx).
+- OR-REVERT LAYOUT: to put the small "revert" arm FIRST (fall-through) and the big
+  arm JUMPED-TO (matching `jg revert; je other; fall revert`), write it as
+      if (A > k || x != y) { revert } else { body }
+  not  if (A <= k && x == y) { body } else { revert }  (which lays body first).

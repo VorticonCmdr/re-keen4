@@ -73,6 +73,9 @@ extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern char	g_1424[];			// DGROUP data @0x1424
+extern void	mod7_13E9(void);		// mod7:13E9
+extern int	g_c9a3;				// [0xc9a3]
+int		abs(int v);
 
 //===========================================================================
 // @11F80 - spawn object (class 0x31e2).
@@ -277,4 +280,83 @@ void Func123B9(int x, int y)
 	g_a85a->fc = (y << 8) + 0xff30;
 	g_a85a->f10 = g_a85a->fe = 1;
 	mod6_118C(g_a85a, 0x343a);
+}
+
+//===========================================================================
+// @12406 - face the player when close (horizontal chase turn).
+//===========================================================================
+void Func12406(obj *o)
+{
+	if (abs(o->f28 - g_a858->f28) > 0x500)
+		return;
+	if (abs(o->fa - g_a858->fa) > 0x300)
+	{
+		if (g_a858->fa < o->fa)
+		{
+			if (g_a858->fe == -1)
+			{
+				o->fe = 0xffff;
+				o->f1c = (objtype *)0x3458;
+			}
+		}
+		else
+		{
+			if (g_a858->fe == 1)
+			{
+				o->fe = 1;
+				o->f1c = (objtype *)0x3458;
+			}
+		}
+	}
+}
+
+//===========================================================================
+// @1246A - lunge at the player if aligned, else revert.
+//===========================================================================
+void Func1246A(obj *o)
+{
+	if (abs(o->f28 - g_a858->f28) > 0x500 || o->fe != g_a858->fe)
+	{
+		o->f1c = (objtype *)0x343a;
+	}
+	else
+	{
+		if (abs(o->fa - g_a858->fa) >= 0x400)
+			return;
+		o->f16 = o->fe * 0x14;
+		o->f18 = 0xffd8;
+		g_c9a3 = o->f18 * g_a5ce;
+		o->f1c = (objtype *)0x350c;
+	}
+}
+
+//===========================================================================
+// @124CB - contact: convert a class-3 object to class 0x21.
+//===========================================================================
+void Func124CB(obj *a, obj *b)
+{
+	if (b->f0 == 3)
+	{
+		a->f3e = 0;
+		a->f40 = 0;
+		a->f42 = 0;
+		a->f44 = a->f0;
+		a->f0 = 0x21;
+		mod8_0D45(b);
+		mod6_120A(a, 0x3584);
+		a->f18 -= 0x10;
+	}
+}
+
+//===========================================================================
+// @12511 - contact: stun a class-2, else run the face-player check.
+//===========================================================================
+void Func12511(obj *a, obj *b)
+{
+	if (b->f0 == 2)
+	{
+		mod7_13E9();
+		return;
+	}
+	Func124CB(a, b);
 }
