@@ -638,3 +638,58 @@ void Func12A19(int x, int y)
 	g_a85a->f10 = g_a85a->fe = 1;
 	mod6_118C(g_a85a, 0x3764);
 }
+
+//===========================================================================
+// @12A68 - face & accelerate toward the player (variant of @12683).
+//===========================================================================
+void Func12A68(obj *o)
+{
+	if (o->f3e == 0)
+	{
+		if (o->fa < g_a858->fa)
+			o->fe = 1;
+		else
+			o->fe = 0xffff;
+	}
+	mod6_149F(o, o->fe, 0xa);
+	if (o->fc < g_a858->fc)
+		mod6_1517(o, 1, 0xa);
+	else
+		mod6_1517(o, 0xffff, 0xa);
+}
+
+//===========================================================================
+// @12AD1 - spawn object (class 0x37a0); remember spawn row in f3e.
+//===========================================================================
+void Func12AD1(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x17;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->f6 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = g_a85a->f3e = y << 8;
+	g_a85a->f10 = g_a85a->fe = 1;
+	mod6_118C(g_a85a, 0x37a0);
+}
+
+//===========================================================================
+// @12B23 - vertical patrol around f3e; face & attack player when level.
+//===========================================================================
+void Func12B23(obj *o)
+{
+	mod6_1517(o, o->f10, 8);
+	if ((int)(o->f3e - o->fc) > 0x20)
+		o->f10 = 1;
+	if ((int)(o->fc - o->f3e) > 0x20)
+		o->f10 = 0xffff;
+	if (g_a858->f24 < o->f28 && g_a858->f28 > o->f24)
+	{
+		if (g_a858->fa < o->fa)
+			o->fe = 0xffff;
+		else
+			o->fe = 1;
+		o->f1c = (objtype *)0x37be;
+	}
+}
