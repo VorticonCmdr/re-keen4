@@ -542,3 +542,103 @@ void BuildScaleTables(void)
 		*dest++ = 0xffff;
 	}
 }
+
+
+//=============================================================================
+// @04CCF RenderMaskedRow - draw one masked sprite row to screen with clip
+//=============================================================================
+void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
+{
+	byte far	*dest;		/* [bp-4]/[bp-2] */
+	int		prev;		/* [bp-6]  */
+	int		rbound;		/* [bp-8]  */
+	/* WIP: fills must be inline asm (shared les di across stosb + rep stosb),
+	   which disables register-var alloc and forces the all-memory layout. */
+	int		delta;		/* [bp-0xa]*/
+	int		mask;		/* [bp-0xc]*/
+	int		bitacc;		/* [bp-0xe]*/
+	int		n;		/* [bp-0x10]*/
+	int		si;
+	int		dx;
+
+	bitacc = 0;
+	mask = 0;
+	rbound = 0x140 - xc;
+	dest = (byte far *)MK_FP(0xa000, g_a0a3 + g_a0a1 + ylook_a5d6[row]);
+	if (xc < 0)
+	{
+		prev = -xc;
+		mask = 0;
+		bitacc = 0;
+skip:
+		si = *list++;
+		dx = offt[si];
+		if (dx > prev)
+			goto and_phase;
+		si = *list++;
+		dx = offt[si];
+		if (dx <= prev)
+			goto skip;
+		goto or_phase;
+	}
+	else
+	{
+		mask = 0;
+		bitacc = xc & 7;
+		dest += xc >> 3;
+		prev = 0;
+		list++;
+	}
+or_read:
+	si = *list++;
+	dx = offt[si];
+or_phase:
+	delta = dx - prev;
+	prev = dx;
+	bitacc += delta;
+	if (bitacc > 7)
+	{
+		*dest++ = mask;
+		mask = 0;
+		n = (bitacc >> 3) - 1;
+		while (n--)
+			*dest++ = 0;
+		bitacc &= 7;
+	}
+	if (dx > rbound)
+		return;
+	si = *list++;
+	if (si == -1)
+		goto term;
+	dx = offt[si];
+and_phase:
+	delta = dx - prev;
+	prev = dx;
+	mask |= g_22a[bitacc];
+	bitacc += delta;
+	if (bitacc > 7)
+	{
+		*dest++ = mask;
+		mask = 0xff;
+		n = (bitacc >> 3) - 1;
+		while (n--)
+			*dest++ = 0xff;
+		bitacc &= 7;
+	}
+	if (dx > rbound)
+		return;
+	mask &= g_232[bitacc];
+	goto or_read;
+term:
+	delta = 0x140 - prev;
+	bitacc += delta;
+	if (bitacc > 7)
+	{
+		*dest++ = mask;
+		mask = 0;
+		n = (bitacc >> 3) - 1;
+		while (n--)
+			*dest++ = 0;
+		bitacc &= 7;
+	}
+}

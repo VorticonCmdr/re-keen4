@@ -656,3 +656,24 @@ Two retf (04E82 term path, 04E88 the `return` early-exits). Goto-structured in C
 push cs;call CacheLayoutGraphics-area).
 
 K4_MOD02: 7/22 (2157 b). 15 to go.
+
+### @04CCF WIP finding: in-loop fills are INLINE ASM
+
+Transcribed the full goto structure (compiles, but not matching). The blocker is
+register allocation: the image keeps ALL persistent locals (bitacc, mask, prev,
+rbound, delta, n) in MEMORY with sub sp,0x10, using SI/DX/DI only as short-lived
+scratch. Pure C (even with volatile) lets -O promote bitacc/mask into registers
+(sub sp,0xe).
+ROOT CAUSE: the two in-loop fills share ONE `les di,[bp-4]` across the mask-byte
+`stosb` AND the zero/0xff `rep stosb` (04DA0, 04E06). That shared-di stosb+rep
+pattern is inline asm; inline asm disables register-var allocation, which is
+exactly why the image's layout is all-memory. The terminator fill (04E4C) is C
+(`les bx; es:[bx]=0; inc [bp-4]` manual while-loop) - NOT asm.
+FIX NEXT TURN: write the two in-loop fills as inline asm (les di,dest; mov al,
+mask; stosb; mov cx,bitacc; shr cx,1 x3; dec cx; xor al,al/mov al,0xff;
+mov mask,al; rep stosb; and bitacc,7; mov FP_OFF(dest),di). Keep si/dx as
+compiler scratch (do NOT name them as locals, or inline them) so they do not
+take memory slots; keep the terminator fill as the C while-loop. Target frame
+sub sp,0x10 (8 words: dest[2],prev,rbound,delta,mask,bitacc,n).
+
+K4_MOD02: 7/22 byte-exact (2157 b); @04CCF WIP in tree (module disabled).
