@@ -1417,3 +1417,30 @@ still needs the cast to emit `imul`; the rule is specific to the two-factor
 
 **Enabled set now: 17 modules, 73,041 bytes, 100%** (game modules 1,2,3,4,5,10,
 11,12 + ID_CA,IN,MM,RF,RF_A,SD,US_1,US_A,VW,VW_A — minus none; US_2 still out).
+
+## Remaining game modules — difficulty survey (end of this session)
+
+Enabled & 100%: game modules 1,2,3,4,5,10,11,12 (+ all ID_* engine modules).
+17 modules total, 73,041 bytes, 100%.  Remaining:
+
+- **K4_MOD06** (0xA335, 39 funcs) — STARTED (2/39: @0A335 MoveV, @0A35D MoveH).
+  No fardata relocs, no asm blits.  BUT @0A385 and @0A4CF are the slope/collision
+  core ("ClipToWalls"): ~330 B each, far-ptr tilemap locals
+  `MK_FP(g_a86b,(g_c9a7[row]>>1)<<1)`, tile-property reads from the g_c923 info
+  segment at table offsets 0x2dde / 0x1716 / 0x227a / 0xbb2 and the slope-height
+  table [bx+0x79c], with symmetric fe==1 / fe==-1 halves.  Hardest cluster in the
+  engine.  Module 6 holds all the mod6_* helpers other modules call (118C spawn,
+  120A animate-draw, 1260, 1296, 1695, 13FE, 1517, 1701, 149F ...), so finishing
+  it validates those extern signatures.
+- **K4_MOD07** (0xBD7E, 42 funcs) — not started.  No fardata relocs / asm blits;
+  behavior-heavy like mod11.  Likely the most tractable large module.
+- **K4_MOD08** (0xDE5B, 17 funcs) — HARDER: fardata segment relocs (e.g. seg
+  0x2A88) and a hand-unrolled `movsb` blit (@0DED0, ds/es juggling) that is almost
+  certainly inline `asm`.  Partly Stage-5-entangled (far-data seg:off layout).
+- **K4_MOD09** (0xEE55, 11 funcs) — 17 fardata relocs; Stage-5-entangled.
+- **ID_US_2** (0x1ADAB) — USL_PlayPong (self-contained, large) + US_ControlPanel
+  (Stage-5 card-table blocked).
+
+Natural order: finish MOD06 (unblocks helper signatures) -> MOD07 -> then Stage 5
+(DGROUP/far-data), which unblocks MOD08/MOD09 fardata refs and US_ControlPanel ->
+MOD08/09, ID_US_2 -> Stage 6 (link + verify.py RESULT: MATCH + jump-table pads).
