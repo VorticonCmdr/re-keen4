@@ -29,7 +29,7 @@ typedef struct obj {
 	char		pad14[2];	/* 0x14-0x15 */
 	int		f16;		/* 0x16 */
 	int		f18;		/* 0x18 */
-	char		pad1a[2];	/* 0x1a-0x1b */
+	int		f1a;		/* 0x1a */
 	objtype		*f1c;		/* 0x1c class def (near ptr) */
 	int		f1e;		/* 0x1e current anim frame */
 	int		f20;		/* 0x20 */
@@ -457,4 +457,49 @@ void Func11362(obj *o)
 		mod6_120A(o, (int)o->f1c);
 	}
 	Func11307(o);
+}
+
+//===========================================================================
+// @11404 - spawn object (class 0x2e9a), random facing and phase.
+//===========================================================================
+void Func11404(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x10;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 2;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x2e9a);
+	g_a85a->f1a = mod21_0038() / 0x20;
+}
+
+//===========================================================================
+// @1147E - spawn object (class 0x2ef4) three tiles up.
+//===========================================================================
+void Func1147E(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x11;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y - 3) << 8;
+	mod6_118C(g_a85a, 0x2ef4);
+}
+
+//===========================================================================
+// @114C2 - face away from the player.
+//===========================================================================
+void Func114C2(obj *o)
+{
+	if (o->fa > g_a858->fa)
+		o->fe = 0xffff;
+	else
+		o->fe = 1;
 }
