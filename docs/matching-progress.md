@@ -1179,3 +1179,11 @@ PENDING: image has a 5-byte dead `pop di;pop si;mov sp,bp;pop bp;retf` between t
 v!=0 return and startit that Borland optimizes away in our build regardless of
 if/else/goto phrasing. Tail (mod18_0B56) verified byte-identical past it. Same
 class as @0775F. Module 4: 21/24 full + @0775F 40/98 + @09209 224/249; @09308 TODO.
+
+## @09209 FULLY MATCHED - dead-epilogue solved
+The 5-byte dead `pop di;pop si;mov sp,bp;pop bp;retf` is produced by writing the
+v-check as `if (v != 0) { mod22_016F(); return; } return;` - i.e. the v==0 exit as
+an explicit `return;` AFTER the if-block (not `if (v==0) return;` before it).
+Borland routes that trailing return to the shared epilogue but still emits a dead
+copy of it before the goto-label `startit`. @09209 now 249/249. Module 4: 22/24
+fully matched (only @0775F 40/98 ES/BX anomaly + @09308 unwritten remain).

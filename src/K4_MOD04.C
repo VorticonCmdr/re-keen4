@@ -1513,9 +1513,11 @@ void Func9209(unsigned level)
 		mod22_0152();
 	mod14_08B6();
 	mod14_0FA0(0xd2L, 0);
-	if (v == 0)
+	if (v != 0)
+	{
+		mod22_016F();
 		return;
-	mod22_016F();
+	}
 	return;
 startit:
 	mod18_0B56(0, g_c917[song]);
