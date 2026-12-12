@@ -1376,3 +1376,76 @@ void Func0D5AF(int tx, int ty)
 		g_a85a->f6 = 0;
 	}
 }
+
+//===========================================================================
+// @0D659 - scan the actor's tile footprint rectangle (f2c,f2e)-(f30,f32) and
+//          react to each tile's property: trigger council rescues, drop
+//          footprints, spawn rescued members, and latch pole/goal states.
+//===========================================================================
+void Func0D659(obj *si)
+{
+	unsigned		row;
+	unsigned far		*fp;
+	unsigned		stride;
+	unsigned		prop;
+	unsigned		tmp;
+	unsigned		di;
+
+	if (g_cb37 == 1)
+		g_cb37 = 0;
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[si->f2e] >> 1) << 1) + si->f2c;
+	stride = g_a866 - (si->f30 - si->f2c + 1);
+	for (row = si->f2e; row <= si->f32; row++, fp += stride)
+	{
+		for (di = si->f2c; di <= si->f30; di++, fp++)
+		{
+			if ((prop = ((unsigned char far *)MK_FP(g_c923, 0))[*fp + 0x44a6] & 0x7f) == 0)
+				continue;
+			switch (prop)
+			{
+			case 3:
+				Func0D159();
+				break;
+			case 4:
+				Func0D5AF(di, row);
+				break;
+			case 7:
+			case 8:
+			case 9:
+			case 0xa:
+				if (si->f32 != row)
+					return;
+				if (si->f36 == 0)
+					return;
+				if (si->f1c == (objtype *)0xe1e)
+					return;
+				if (g_7ae2[prop - 7] == 0)
+					return;
+				tmp = (int)(di << 8) - 0x40;
+				if (si->fa != tmp)
+				{
+					si->f3e = tmp;
+					si->f1c = (objtype *)0xe3c;
+					return;
+				}
+				g_7ae2[prop - 7]--;
+				mod6_120A(si, 0xe1e);
+				break;
+			case 0x10:
+				if (g_cb37 == 0)
+					g_cb37 = 1;
+				break;
+			case 0x15:
+			case 0x16:
+			case 0x17:
+			case 0x18:
+			case 0x19:
+			case 0x1a:
+			case 0x1b:
+			case 0x1c:
+				Func0D4E5(di, row, prop - 0x15 + 4);
+				break;
+			}
+		}
+	}
+}
