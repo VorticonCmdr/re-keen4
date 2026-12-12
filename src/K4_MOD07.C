@@ -28,7 +28,7 @@ typedef struct obj {
 	int		fe;		/* 0x0e */
 	int		f10;		/* 0x10 */
 	int		f12;		/* 0x12 */
-	char		pad14[2];	/* 0x14-0x15 */
+	int		f14;		/* 0x14 */
 	int		f16;		/* 0x16 */
 	int		f18;		/* 0x18 */
 	int		f1a;		/* 0x1a */
@@ -370,4 +370,50 @@ void Func0C20A(obj *o)
 		return;
 	o->f1c = (objtype *)0x98c;
 	Func0BFD5(o);
+}
+
+//===========================================================================
+// @0C252 - level-entry warp: when the entry event latches, verify the three
+//          tile columns under the door are walkable, then drop the player into
+//          the level at the computed offset; otherwise set the exit sprite.
+//===========================================================================
+void Func0C252(obj *o)
+{
+	unsigned far	*fp;
+	unsigned	tile;
+	int		t;
+
+	if (g_c64b != 0 && g_c649 == 0 && (o->f36 & 7) == 1)
+	{
+		g_c649 = 1;
+		fp = (unsigned far *)MK_FP(g_a86b, 0) + (g_c9a7[o->f32] >> 1) + o->f34;
+		tile = *fp;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x2dde] == 0
+			&& ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x1716] == 0
+			&& ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x227a] == 0)
+		{
+			fp += g_a866;
+			tile = *fp;
+			if (((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x2dde] == 0
+				&& ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x1716] == 0
+				&& ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x227a] == 0)
+			{
+				t = (g_a5ce >= 4 ? g_a5ce : 4) << 4;
+				if (g_7af0 != 0)
+					t += g_7af0->f14;
+				o->f28 += t;
+				g_7af0 = 0;
+				o->fc += t;
+				g_c9a3 = g_c9a5 = 0;
+				o->f1c = (objtype *)0x11a2;
+				o->f18 = o->f16 = 0;
+				mod18_09E5(0x14);
+			}
+		}
+		return;
+	}
+	if (g_a852 == 1 && g_a850 == 0
+		&& (g_c64b == 0 || g_c649 != 0)
+		&& (g_c647 == 0 || g_c645 != 0))
+		o->f1c = (objtype *)0xc98;
 }

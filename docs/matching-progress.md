@@ -1512,3 +1512,16 @@ multiply-reassociation `(int)`-cast finding.
 - Block order: the small C128 block is an early-return guard on the NEGATED
   condition (`if (a854!=8 || c64b!=0 || c647!=0 || c643!=0){...; return;}`),
   placing it before the large switch body, matching the image's short jne/je.
+
+### K4_MOD07 9/42 + @0C252 WIP (343/366, logic-complete)
+@0C1CC, @0C20A matched first-try (idioms paying off). @0C252 (level-entry warp:
+verify 3 tile columns walkable via the far-map property tables at 0x2dde/0x1716/
+0x227a, then drop the player in) is logic-complete but 9 bytes in hits a
+register-allocation mismatch: the image keeps o in SI and the tile in DI (read
+via `les`), and spills o->f32 to a stack temp [bp-6] (sub sp,8); my build puts o
+in DI and the tile on the stack (no f32 spill). `register` on the tile flips it
+toward di but drops the f32 spill (sub sp,6). The far-ptr build matches as
+`(unsigned far *)MK_FP(g_a86b,0) + (g_c9a7[o->f32]>>1) + o->f34` (xor dx; two
+dx+=). Clamp ternary `(g_a5ce >= 4 ? g_a5ce : 4) << 4` and `g_7af0->f14` struct
+access are in place. Remaining: force o->SI / tile->DI / f32-spill to match the
+image's exact register pressure (declaration-order / usage lever).
