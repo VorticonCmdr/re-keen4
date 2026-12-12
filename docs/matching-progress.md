@@ -1145,3 +1145,19 @@ NOTE: objdiff --resync mis-anchors this (and @09209/@09308) to the wrong image
 slot because @09089 (331 b) is still a gap in the OBJ; verified instead by masked
 byte-compare at image 0x91D4 (0 real diffs). Reconstructing @09089 restores the
 sequential alignment. Module 4: 20/24 bytes-correct (19 via resync + this).
+
+## @09089 MATCHED (PollControlCommands, 329 b) + @091D4 verified
+Reads IN_ReadControl (mod14_09CC(0,&g_a848)) then folds input into command-edge
+state three ways: demo playback (copy g_c6bd/bf/c1 when g_c6c5 && !g_3bd6),
+keyboard two-button mode (g_c651||g_3bd6: diagonal=c643, jump-charge timer g_a873
+clamped at 8 then +=g_a5ce), and direct device (g_c643 = g_c6c9[g_394] angle LUT).
+KEY idioms:
+- consecutive zero-stores: chained `d=c=b=a=0` reuses `xor ax; mov[m],ax` and
+  stores LEFT operand LAST (so write the chain REVERSED of desired store order);
+  separate `a=0;b=0;` statements emit `mov[m],0` immediates instead.
+- the three top-level branches must be a single if / else-if / else CHAIN: that
+  emits the dead `pop bp; retf` Borland leaves between each returning block and
+  the next (sequential ifs omit them, shifting every later function by 2 bytes).
+- `if(a873<=8) add; else c647=1;` (fall-through = the add) not `if(>8)...else`.
+Alignment restored: @091D4 now verifies via resync too. Module 4: 21/24
+(only @0775F 40/98 + @09209 stub remain; @09308 not yet written).

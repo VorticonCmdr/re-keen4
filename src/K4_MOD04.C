@@ -1373,6 +1373,82 @@ void Func9034(unsigned points)
 	}
 }
 
+// ---- @09089 PollKeyboardButtons support ----------------------------------
+extern void	mod14_09CC(int player, void *info);	// mod14:09CC IN_ReadControl
+extern int	g_a848, g_a84a, g_a852;		// ControlInfo @0xa848 (x,y,button0)
+extern int	g_a873;				// jump/charge timer @0xa873
+extern int	g_c63f, g_c641, g_c643, g_c645;	// command-edge state
+extern int	g_c647, g_c649, g_c64b, g_c651;
+extern int	g_c6bd, g_c6bf, g_c6c1;		// demo-playback recorded controls
+extern unsigned char g_394;			// angle index @0x394
+
+//===========================================================================
+// @09089 - read the player's controls and fold them into the command-edge
+// state (demo-playback copy, keyboard two-button mode, or direct device).
+//===========================================================================
+void Func9089(void)
+{
+	mod14_09CC(0, &g_a848);
+	if (g_a852 != -1)
+		g_c63f = 0;
+	if (g_c6c5 != 0 && g_3bd6 == 0)
+	{
+		g_c64b = g_c6bd;
+		g_c647 = g_c6bf;
+		g_c643 = g_c6c1;
+		if (g_c64b == 0)
+			g_c649 = 0;
+		if (g_c647 == 0)
+			g_c645 = 0;
+		if (g_c643 == 0)
+			g_c641 = 0;
+		return;
+	}
+	else if (g_c651 != 0 || g_3bd6 != 0)
+	{
+		if (g_a848 != 0 && g_a84a != 0)
+		{
+			g_c643 = 1;
+			g_c64b = g_c647 = g_c649 = g_c645 = 0;
+			return;
+		}
+		g_c643 = g_c641 = 0;
+		if (g_a848 != 0)
+			g_c64b = 1;
+		else
+			g_c64b = g_c649 = 0;
+		if (g_a84a != 0)
+		{
+			if (g_a873 <= 8)
+				g_a873 = g_a873 + g_a5ce;
+			else
+				g_c647 = 1;
+			return;
+		}
+		else
+		{
+			if (g_a873 != 0)
+				g_c647 = 1;
+			else
+				g_c647 = g_c645 = 0;
+			g_a873 = 0;
+			return;
+		}
+	}
+	else
+	{
+		g_c64b = g_a848;
+		g_c647 = g_a84a;
+		g_c643 = g_c6c9[g_394];
+		if (g_c64b == 0)
+			g_c649 = 0;
+		if (g_c647 == 0)
+			g_c645 = 0;
+		if (g_c643 == 0)
+			g_c641 = 0;
+	}
+}
+
 // ---- @091D4 StopMusic support -------------------------------------------
 extern void	mod15_0A5B(int *p, int n);	// mod15:0A5B MM_SetLock/FreePtr
 extern int	g_c917[];			// @0xc917 cached-song handles [6]
