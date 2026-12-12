@@ -33,6 +33,16 @@ extern void	ca_10F9(int chunk);	// mod13:10F9 (CA_CacheGrChunk)
 extern void	vw_030D(int page);	// mod22:030D
 extern void	vw_0A84(void);		// mod22:0A84 (VW_UpdateScreen)
 
+extern word	g_a5d2;			// [0xa5d2]
+extern int	artchunks[];		// [0x716]  selection -> chunk number
+extern unsigned	arttext[];		// [0x7b6f] chunk -> text-file segment
+extern void	ca_14AF(void);		// mod13:14AF
+extern void	ca_1601(void);		// mod13:1601
+extern void	ca_14CF(void);		// mod13:14CF
+extern void	rf_0132(void);		// mod16:0132
+extern void	vwa_07DE(unsigned a,unsigned b);	// mod23:07DE
+extern void	mm_0990(void *p);	// mod15:0990 (MM_FreePtr)
+
 extern void	Quit(char *msg);			// mod1:0223
 extern void	vw_077A(char far *s,unsigned *w,unsigned *h);	// mod22:077A = VW_MeasurePropString
 extern void	vw_0E05(char far *s);			// mod22:0E05 (draw prop string)
@@ -556,5 +566,96 @@ register	unsigned	di;
 			si -= 0x28;
 			g_c925++;
 		}
+	}
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= HelpScreens - top-level help/story driver: menu, then paged articles
+=
+=====================
+*/
+
+void HelpScreens(void)
+{
+			int		save_a834,save_a836,save_a5d2,temp;
+register	int		si,di;
+
+	save_a5d2 = g_a5d2;
+	save_a834 = g_a834;
+	save_a836 = g_a836;
+	g_a5d2 = 0;
+	asm	cli
+	asm	mov	dx,0x3c4
+	asm	mov	ax,0xf02
+	asm	out	dx,ax
+	asm	sti
+	ca_14AF();
+	ca_1601();
+	vw_030D(4);
+	rf_0132();
+	g_a836 = 0;
+	g_a834 = 0x8000;
+	vwa_07DE(g_a834,0);
+
+	for (;;)
+	{
+		di = HelpMenu();
+		vw_030D(4);
+		if (di == -1)
+		{
+			ca_14CF();
+			IN_ClearKeysDown();
+			g_a836 = save_a836;
+			g_a834 = save_a834;
+			g_a5d2 = save_a5d2;
+			vw_030D(4);
+			rf_0132();
+			return;
+		}
+		di = artchunks[di];
+		ca_10F9(di);
+		scan = (char far *)MK_FP(arttext[di],0);
+		CacheLayoutGraphics();
+		si = 1;
+		do
+		{
+			if (si)
+			{
+				si = 0;
+				PageLayout(1);
+				vwa_07DE(g_a836,0);
+				temp = g_a834;
+				g_a834 = g_a836;
+				g_a836 = temp;
+			}
+			LastScan = 0;
+			while (!LastScan)
+				;
+			switch (LastScan)
+			{
+			case 0x48:
+			case 0x49:
+			case 0x4b:
+				if (pagenum > 1)
+				{
+					BackPage();
+					BackPage();
+					si = 1;
+				}
+				break;
+			case 0x4d:
+			case 0x50:
+			case 0x51:
+				if (pagenum < numpages)
+					si = 1;
+				break;
+			}
+		} while (LastScan != 1);
+		mm_0990(&arttext[di]);
+		IN_ClearKeysDown();
 	}
 }
