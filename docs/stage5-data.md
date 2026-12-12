@@ -1,0 +1,126 @@
+# Stage 5 — DGROUP & far-data reconstruction
+
+Working notes for turning the image's data into byte-exact linkable source.
+Complements the static overview in [binary-map.md](binary-map.md); this file is
+the *actionable* layer (what C/data each module must declare, and in what order).
+
+## Addressing
+
+| View | Value |
+|------|-------|
+| DGROUP frame | `2F35` (paragraph) |
+| DGROUP linear base | `0x2F350` |
+| DGROUP offset → linear | `0x2F350 + off` |
+| BSS begins | DGROUP offset `0x74E0` (linear `0x36830`) |
+| BSS end / stack | `0xE8C8` / `SS:SP = 3DC2:0080` |
+
+So a near-data reference `[0x00AA]` in the code is DGROUP offset `0x00AA`,
+linear `0x2F3FA`. Everything below `0x74E0` is **initialized** data that must be
+emitted byte-for-byte by the source; `0x74E0`+ is zeroed BSS.
+
+**Code references to DGROUP offsets are relocation-masked** by objdiff (the
+compiler emits a fixup for every near-data symbol), so matching a module's *code*
+never requires the data offsets to be right. Stage 5 is about the *bytes of the
+data segment itself*, which the linker lays down from each module's declarations.
+
+## Layout rule (confirmed)
+
+Initialized data appears **per module, in link order, and within a module in
+source-declaration order** (strings/const tables interleaved as declared). BSS
+globals, by contrast, come out in **reverse** declaration order (noted in
+binary-map.md). Evidence: the block at `0x00AA`+ is exactly module 1's data —
+its `ParmStrings` table, then its string literals and const tables, in the order
+module 1's functions use them (`@3DFB`, the EGA-combine routine, `@407D`, `@4401`).
+
+## DGROUP head: `0x0000`–`0x00AA` — C0 `_DATA` (runtime, not ours)
+
+Matches Borland C++ 3.1's `C0M.OBJ` `_DATA` byte-for-byte:
+
+| Off | Bytes / text |
+|-----|--------------|
+| `0000` | `00 00 00 00` null-pointer guard |
+| `0004` | `"Borland C++ - Copyright 1991 Borland Intl.\0"` |
+| `002F` | `"Null pointer assignment\r\n\0"` |
+| `0048` | `"Divide error\r\n\0"` |
+| `0056` | `"Abnormal program termination\r\n\0"` |
+| `0074`–`009A` | runtime scratch (zero in image) |
+| `009A` | `c8 e8 c8 e8` — heap pointers (`= _BSSEND 0xE8C8`, twice) |
+| `009E`–`00AA` | zero |
+
+## DGROUP `0x00AA`+ — module 1 (`K4_MOD01`) initialized data
+
+### `ParmStrings` table @ `0x00AA`
+Array of near `char*` the parm-scan in `@3DFB` passes to `US_CheckParm`:
+
+```
+00AA: 00b6 00bb            -> { &"JERK", &"" }     (US_CheckParm table, ""-terminated)
+00AE: 0100 0105 010c 0111  -> { &"easy", &"normal", &"hard", &"" }  (a SECOND table)
+```
+
+Strings that back them, in order (this is the source-declaration order):
+
+| Off | String | Used by |
+|-----|--------|---------|
+| `00B6` | `"JERK"` | `@3DFB` parm-scan (sets flag `[0x7A96]` when an arg is **not** matched) |
+| `00BB` | `""` | table terminator |
+| `00BC` | `"TED5.EXE"` | (early copy) |
+| `00C5` | `"TED5.EXE"` | |
+| `00CE` | `"/LAUNCH"` | |
+| `00D6` | `"windows"` ×2 | |
+| `00E6` | `"TED5.EXE"`, `"TED5.EXE"`, `"/LAUNCH"` | `@407D` `execlp()` → run TED5 |
+| `0100` | `"easy"`,`"normal"`,`"hard"` | difficulty table @ `0x00AE` |
+| `0112` | `"EGAGRAPH.CK4"`, `"Combining EGA1.CK4 and EGA2.CK4 into EGAGRAPH.CK4..."` | EGA-combine routine |
+| `0151` | `"EGA1.CK4"`,`"EGAGRAPH.CK4"`,`"Can't rename EGA1.CK4!"`,`"EGAGRAPH.CK4"`,`"Can't open EGAGRAPH.CK4!"`,`"EGA2.CK4"`,`"Can't find EGA2.CK4!"`,`"EGA2.CK4"` | EGA-combine |
+| `01CE` | `"DEMO"`, `"JOYPAD"` | `@4401` parm checks → flags `[0x7AF4]`,`[0x7A9A]` |
+| `01DA` | `"Demo loop exited???"` | `@4401` `Quit()` |
+
+### Const tables @ `0x01EF`–`0x0243` (module 1)
+| Off | Bytes | Likely role |
+|-----|-------|-------------|
+| `01EF` | `01 02 03 04 10 06 07 1f×8 00` | 15-byte map/colour table |
+| `0200` | `0068 0069 006a 006b` | 4-word lookup |
+| `0209` | `18 18 07 01 01 01 01 11×4 13×4` | EGA plane/colour table (A) |
+| `021A` | `…13 13 13 18` | EGA plane/colour table (B) |
+| `022A` | `ff 7f 3f 1f 0f 07 03 01` | left-edge pixel masks |
+| `0233` | `80 c0 e0 f0 f8 fc fe` + `01 02 04 08 10 20 40 80` | right-edge + bit masks |
+
+### More module-1 strings
+`0244 "DEMO?.CK4"`, `024E "Game Over!"`, `0259/0279 "Not enough memory\nto load game!"` (×2),
+`0299 "DEMO"`, `029E "  Record a demo from level(0-21):"`, `02C0 "  Save as demo #(0-9):"`,
+`02D7 "EndDemoRecord:  Cannot write demo file!"`, `02FF "You didn't make it past"`,
+`0317 "Try Again"`, `0321 "Exit to Shadowlands"`, …
+
+## Far data `0x1F210`–`0x2F350` — strategy
+
+Mapped in binary-map.md. Reconstruction split:
+
+* **C-source tables** (hand-written `far` data in the game modules):
+  level-name pointers (`1F520`+), entry/dialogue texts, the scan-code→ASCII
+  tables (`1FB60`,`1FBE0`), the small far-pointer structure tables (`1FD10`–
+  `20320`). These come out of the module that declares them.
+* **Resource headers = binary includes** (NOT C source): `AUDIOHED` (`212D0`,
+  656 b), `EGAHEAD` (`21560`, 14 256 b), `MAPHEAD` (`24D10`, 23 408 b). These
+  are the shipped `*.CK4` header blobs; id's build turns them into OBJs (a
+  BINOBJ-style step) and links them. Stage 6 must reproduce that OBJ-from-binary
+  link so the bytes and the segment frames land exactly.
+* **Huffman dictionaries** (`6686`,`6A86` in DGROUP, 1 KB each) — also binary,
+  from the Huffman build.
+* **Far BSS** `2A880` (`grneeded`, 4 752 b, 1/chunk) and `2BB10` (14 400 b):
+  zero-filled `far` arrays; must land at their exact paragraph frames (the
+  linker `/i` clue — trailing zero segments are written out, not min-alloc'd).
+* **`0x20320` (4 016 b): still unidentified.** 4016 = 251×16 or 1004×4; sits
+  between the far-pointer structure tables and AUDIOHED. Candidate: a per-tile
+  or per-sprite attribute table. Open.
+
+## Open questions → next steps
+
+1. **Confirm `ParmStrings`/`US_CheckParm` semantics** (why `[0x7A96]` is set on a
+   *non*-match): a DOSBox breakpoint at `@3DFB`'s `US_CheckParm` call, or stepping
+   `mod19:05F3`, would settle it. Ghidra on the **unpacked** image (the current
+   ckeen4 project has only the LZEXE-*packed* `KEEN4.EXE`, unanalyzed) would give
+   data xrefs across the whole segment.
+2. Reconstruct module-1 data by writing `K4_MOD01.C`'s declarations in the order
+   above; the code (`@3DFB` etc.) and this data are produced by the same source.
+3. Decide the BINOBJ link recipe for the three resource headers; prototype in a
+   Stage-6 link test.
+4. Identify the `0x20320` table.
