@@ -124,3 +124,22 @@ Mapped in binary-map.md. Reconstruction split:
 3. Decide the BINOBJ link recipe for the three resource headers; prototype in a
    Stage-6 link test.
 4. Identify the `0x20320` table.
+
+## RESULT: module-1 `_DATA` matches (0xAA–0x1EE, 324 B, DIFFS=0)
+
+Defining `ParmStrings` and `SkillStrings` as `static char *[]` tables, each
+declared right before its using function (ParmStrings near the top before the
+parm-scan; SkillStrings immediately before `DemoLoop`), reproduces the image's
+string pool exactly.
+
+**Layout rule (confirmed):** bcc groups initialized pointer ARRAYS at the start
+of `_DATA` in *declaration* order (ParmStrings 0xAA, SkillStrings 0xAE — even
+though SkillStrings is defined far below), then emits STRING LITERALS in
+*reference/token* order (JERK/"" → launch strings → easy/normal/hard/"" →
+EGAGRAPH…). Match by placing each `static` table just above its caller, per the
+`work/ref/keen/*.c` sibling pattern.
+
+Harness: `scratchpad/chkdata.py <OBJ> <dgroup_off>` extracts the OBJ `_DATA`
+segment, masks relocation (pointer) slots, and compares against
+`keen4.bin[0x2F350+off]`. Next: the const tables at `0x1EF`–`0x243` and the
+string block from `0x244` (both land as more module-1 globals are declared).

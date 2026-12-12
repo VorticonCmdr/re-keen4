@@ -14,7 +14,7 @@ extern void (*MeasureRtn)(char far *string,word *width,word *height);
 // and near-data offsets are relocation-masked, so placeholder names are fine;
 // signatures (arg counts) must be right.
 
-extern char	*ParmStrings[];		// DGROUP 0xAA = { "JERK", "" }
+char		*ParmStrings[] = {"JERK",""};	// DGROUP 0xAA
 extern int	g_7a96;			// [0x7a96] flag set on an unrecognised parm
 
 extern void	us_078E(void),mm_0439(void),vw_0003(void),rf_0008(void),
@@ -48,7 +48,6 @@ extern long	g_memstat[];				// [0xa08d] four free-mem longs
 extern unsigned	g_a073;					// [0xa073] saved text-screen seg
 
 // --- DemoLoop (@411F) ---
-extern char	*SkillStrings[];			// DGROUP 0xAE = {easy,normal,hard,""}
 extern int	g_7b5c,g_7aea,g_474a,g_7af2,g_7b60;
 extern void	mod3_0063(void),mod3_0D8F(void),mod13_0B0A(void);
 extern void	mod2_19B3(void),mod2_0FCC(void),mod2_18A1(void),mod2_1D35(void);
@@ -281,6 +280,8 @@ void MemError(void)
 }
 
 //===========================================================================
+
+static char *SkillStrings[] = {"easy","normal","hard",""};	// DGROUP 0xAE
 
 /*
 =====================
