@@ -71,6 +71,21 @@ extern void	mod22_01C2(void);			// mod22:01C2
 extern void	mod16_0C3B(void (*cb)());		// mod16:0C3B (far fn ptr)
 void		Func6711(void);				// @06711 callback
 
+extern int	g_3bd6;				// @0x3bd6
+extern int	g_7aea, g_7aee;			// @0x7aea, @0x7aee
+extern int	g_a86f;				// @0xa86f
+extern int	g_a5b1;				// @0xa5b1
+extern char	g_7b0a[];			// save-name buffer @0x7b0a
+extern char	g_299[];			// string @0x299
+extern char far	*g_1958[];			// far-ptr table @0x1958
+extern void	mod21_0010(int a);			// mod21:0010
+extern void	mod13_1242(int a);			// mod13:1242
+extern void	mod16_01BB(void);			// mod16:01BB
+extern void	mod9_0005(void);			// mod9:0005
+extern void	mod16_0311(void);			// mod16:0311
+extern void	mod13_0B0A(void);			// mod13:0B0A
+extern void	mod13_182D(char *s);			// mod13:182D
+
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
 //=============================================================================
@@ -327,4 +342,48 @@ void Func6711(void)
 		mod16_0C3B(0);
 		g_a5bf = g_a5ca;
 	}
+}
+
+//=============================================================================
+// @06743 - set up / load a level (SetupGameLevel)
+//=============================================================================
+int Func6743(int si)
+{
+	if (g_3bd6)
+	{
+		mod21_0010(0);
+		g_7aee = 2;
+	}
+	else
+		mod21_0010(1);
+	mod13_1242(g_7aea);
+	mod16_01BB();
+	mod13_14FC();
+	mod9_0005();
+	if (g_a86f != 0)
+		goto load_name;
+	Func6634();
+	mod16_0311();
+	mod15_0F6D(0);
+	mod13_0B0A();
+	if (!si)
+		goto do_lock;
+	if (g_a5b1)
+	{
+		mod13_182D(0);
+		goto do_lock;
+	}
+	if (g_3bd6)
+	{
+		mod13_182D(g_299);
+		goto do_lock;
+	}
+	goto load_name;
+load_name:
+	_fstrcpy((char far *)g_7b0a, g_1958[g_a86f]);
+	mod13_182D(g_7b0a);
+do_lock:
+	mod15_0F6D(1);
+	if (g_a871 == 0 && si)
+		Func66F1();
 }
