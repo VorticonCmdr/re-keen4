@@ -10,7 +10,12 @@ typedef struct obj {
 	int		f2;		/* 0x02 obclass */
 	int		f4;		/* 0x04 */
 	int		f6;		/* 0x06 (no-clip flag) */
-	char		pad8[0x40];	/* 0x08 */
+	char		pad8[0x36];	/* 0x08 */
+	int		f3e;		/* 0x3e */
+	int		f40;		/* 0x40 */
+	int		f42;		/* 0x42 */
+	int		f44;		/* 0x44 */
+	int		f46;		/* 0x46 */
 	struct obj	*next;		/* 0x48 */
 	int		f4a;		/* 0x4a */
 } obj;					/* size 0x4c */
@@ -589,6 +594,145 @@ void Func7DAE(void)
 	g_7ae2[0] = g_7ae2[1] = g_7ae2[2] = g_7ae2[3] = 1;
 }
 
+// ---- @07E23 ServiceDebugKeys support ------------------------------------
+extern obj	*g_a856;				// secondary object ptr @0xa856
+extern int	g_c7d9, g_c701, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
+		g_a5bd, g_c6b1, g_c705, g_7a98, g_c751, g_c703, g_c6b7, g_c6bb,
+		g_c6b9;					// flags
+extern int	g_a5d0;					// view/scroll state
+extern long	g_a5bf, g_a5ca;				// scroll-pos pair (dword copy)
+extern char	g_60c[], g_613[];			// "PAUSED", "C:>"
+extern void	mod18_0B09(void), mod18_0AFE(void);
+extern void	mod18_073F(int a), mod18_07C4(int a);
+extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
+extern void	mod16_183E(int *p), mod22_00AA(int a), mod13_0B0A(void);
+extern int	CPUTS(char *s);				// CM.LIB cputs
+void		Func8833(void);				// fwd (same seg)
+void		Func91D4(void);				// fwd (same seg)
+void		Func9209(int a);			// fwd (same seg)
+
+//===========================================================================
+// @07E23 ServiceDebugKeys - main debug/function-key service dispatcher.
+//===========================================================================
+void Func7E23(void)
+{
+	if (g_c7d9)
+		return;
+	if (g_c701 || (g_c6c5 && g_c6c3))
+	{
+		Func8833();
+		mod14_08B6();
+		mod16_0D44();
+		g_a5ca = g_a5bf;
+	}
+	if (g_c6c7)				/* paused */
+	{
+		mod18_0B09();
+		mod22_0982();
+		mod19_1046(8, 3);
+		mod19_0E13(g_60c);
+		mod22_0A84();
+		mod14_0EED();
+		mod16_0D44();
+		g_c6c7 = 0;
+		mod18_0AFE();
+	}
+	if (g_a5c7 == 0x3b)
+	{
+		Func91D4();
+		mod5_09A5();
+		Func9209(g_7aea);
+		if (g_c64f)
+		{
+			g_a856->f40 = 0xffff;
+			g_a856->f3e = 0xffff;
+			g_a856->f42 = 0xffff;
+			g_a856->f44 = 0xffff;
+		}
+		mod16_0D44();
+	}
+	if (!g_7af4)
+	{
+		if ((g_a5c7 >= 0x3c && g_a5c7 <= 0x41) || g_a5c7 == 1)
+		{
+			mod22_0982();
+			Func91D4();
+			mod20_2580();
+			mod16_0132();
+			Func9209(g_7aea);
+			if (g_c64f == 0 && g_a856->f46 != 0)
+				mod16_183E(&g_a856->f46);
+			if (g_c64f)
+			{
+				g_a856->f40 = 0xffff;
+				g_a856->f3e = 0xffff;
+				g_a856->f42 = 0xffff;
+				g_a856->f44 = 0xffff;
+			}
+			mod14_08B6();
+			if (g_474a)
+				g_7af2 = 5;
+			else if (g_a5bd == 0)
+				mod16_0D44();
+			if (g_c6b1)
+			{
+				g_c6b1 = 0;
+				g_7af2 = 8;
+			}
+			if (g_a5bd)
+				g_7af2 = 6;
+			g_a5ca = g_a5bf;
+		}
+		if (g_a5c7 == 0x43)
+		{
+			mod22_008E();
+			mod18_0B09();
+			CPUTS(g_613);
+			mod14_08B6();
+			while (g_a5c7 != 1)
+				;
+			mod22_00AA(2);
+			mod22_00E7(g_a5d0);
+			mod16_0D44();
+			mod14_08B6();
+			g_a5ca = g_a5bf;
+			mod18_0AFE();
+		}
+	}
+	if (g_c729 && g_c705 && g_c6f1)
+		Func7DAE();
+	if (g_7a98 && g_c751 && Func792A())
+	{
+		mod16_0D44();
+		g_a5ca = g_a5bf;
+	}
+	if (g_7af4 && g_c703 && g_a5c7 == 0x1f)
+	{
+		if (g_c6b7)
+		{
+			mod18_073F(0);
+			mod18_07C4(0);
+		}
+		else if (g_c6bb)
+		{
+			mod18_073F(2);
+			g_c6b9 = 0;
+			mod18_07C4(1);
+		}
+		else
+		{
+			mod18_073F(1);
+			mod18_07C4(0);
+		}
+		mod13_0B0A();
+	}
+	if (g_c703 && g_a5c7 == 0x10)
+	{
+		mod14_08B6();
+		mod1_0223(0);
+	}
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 //===========================================================================
@@ -596,3 +740,9 @@ void Func9034(int which)
 {
 	(void)which;
 }
+
+// Forward-reference stubs (placeholders so Func7E23's same-segment calls
+// resolve; replaced by the real functions when reconstructed).
+void Func8833(void) { }
+void Func91D4(void) { }
+void Func9209(int a) { (void)a; }

@@ -979,3 +979,18 @@ Main debug/function-key service. Series of `if(flag){action}` blocks:
 Needs: obj struct for g_a856 (fields at 0x3e..0x46), new externs for the many
 [0xc6xx]/[0xa5xx] flags & strings (g_60c,g_613), mod18_0AFE/0B09/073F/07C4,
 mod22_008E/00AA, mod16_0132/0D44/183E, mod20_2580, mod5_09A5, mod13_0B0A, CPUTS.
+
+## @07E23 MATCHED (ServiceDebugKeys, 711 b)
+Main debug/function-key service. Two new idioms cracked:
+ - Scroll-pair save `g_a5cc=g_a5c1; g_a5ca=g_a5bf;` is actually a LONG (dword)
+   copy `g_a5ca = g_a5bf;` where g_a5bf/g_a5ca are longs (the a5c1/a5cc halves
+   are the high words). Borland long-copy loads HIGH then LOW into ax/dx and
+   stores HIGH then LOW -- matches the image's parallel load/store (2 separate
+   int assigns compile serially and do NOT match).
+ - The in-range scancode block and the 0x43 block are INDEPENDENT ifs (the
+   first body falls through to the second check), NOT if/else-if (else-if adds
+   a skip-jmp). Scancodes are mutually exclusive so both work logically.
+Also: US_CenterWindow(8,3) for PAUSED; while(g_a5c7!=1) busy-wait is a byte cmp
+(!=nonzero stays byte, unlike ==0 which word-promotes); 3 more forward stubs
+(Func8833/91D4/9209). Module 4: 8/24 fully matched (3936/4011 b) + @0775F 40/98
++ 4 placeholder stubs.
