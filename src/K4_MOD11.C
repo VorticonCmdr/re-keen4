@@ -89,8 +89,10 @@ extern int	g_c6ab;				// [0xc6ab]
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 extern int	mod6_1260(obj *ob);		// mod6:1260
-extern int	g_a5ca;				// [0xa5ca]
+extern int	g_a5ca;				// [0xa5ca] (low word, int view)
+extern long	g_time;				// [0xa5ca] 32-bit tic counter
 extern obj	*g_7af0;			// [0x7af0]
+extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
 int		abs(int v);
 
 //===========================================================================
@@ -865,6 +867,50 @@ void Func11A96(obj *o)
 					g_c9a3 += 0x100 - (t & 0xff);
 				}
 			}
+		}
+	}
+}
+
+//===========================================================================
+// @11CA8 - draw a turret: body sprite plus a directional muzzle flash that
+//          blinks on a 4-tic cadence, freeing the off-direction sprites.
+//===========================================================================
+void Func11CA8(obj *o)
+{
+	int	blink;
+
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+	blink = (int)(g_time >> 2) & 1;
+	if (o->fe == 1)
+	{
+		mod16_1629(&o->f40, o->fa - 0x10, o->fc + 0x30, blink + 0x1e5, 0, 0);
+		if (o->f42 != 0)
+			mod16_183E(&o->f42);
+	}
+	else if (o->fe == -1)
+	{
+		if (o->f40 != 0)
+			mod16_183E(&o->f40);
+		mod16_1629(&o->f42, o->fa + 0x300, o->fc + 0x50, blink + 0x1e5, 0, 1);
+	}
+	else if (o->f10 == -1)
+	{
+		mod16_1629(&o->f40, o->fa + 0x20, o->fc + 0x90, blink + 0x1e9, 0, 0);
+		mod16_1629(&o->f42, o->fa + 0x2e0, o->fc + 0x80, blink + 0x1e7, 0, 0);
+	}
+	else if (o->f10 == 1)
+	{
+		if (blink != 0)
+		{
+			mod16_1629(&o->f40, o->fa + 0x20, o->fc + 0x90, blink + 0x1e9, 0, 0);
+			mod16_1629(&o->f42, o->fa + 0x2e0, o->fc + 0x80, blink + 0x1e7, 0, 0);
+		}
+		else
+		{
+			if (o->f40 != 0)
+				mod16_183E(&o->f40);
+			if (o->f42 != 0)
+				mod16_183E(&o->f42);
 		}
 	}
 }
