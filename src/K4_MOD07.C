@@ -94,6 +94,7 @@ extern void	mod4_1EE4(int a);		// mod4:1EE4
 extern void	mod9_07DB(void);		// mod9:07DB
 extern void	mod9_0647(void);		// mod9:0647
 extern void	mod6_0B49(obj *o);		// mod6:0B49
+extern void	mod6_06A5(obj *o);		// mod6:06A5 RemoveObj
 extern int	g_7b60;				// [0x7b60]
 extern void	mod6_0D33(obj *a,obj *b);	// mod6:0D33
 extern void	mod6_0DA0(obj *a,obj *b,int c);	// mod6:0DA0
@@ -1456,5 +1457,40 @@ void Func0D659(obj *si)
 //===========================================================================
 void Func0D7EB(obj *o)
 {
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
+
+//===========================================================================
+// @0D812 - "gear" item master think: on first activation (f36==0) kick off the
+//          pickup bob; while bobbing (f36&0xfff8==8) run the rescue; on the
+//          two despawn codes (0x29/0x31) fling the item off and remove it.
+//          Always redraws afterward.
+//===========================================================================
+void Func0D812(obj *o)
+{
+	if (o->f36 == 0)
+	{
+		mod18_09E5(0x14);
+		o->f16 = o->fe << 3;
+		o->f18 = 0;
+		mod6_120A(o, 0x11a2);
+		g_cb3d = 0;
+	}
+	else if ((o->f36 & 0xfff8) == 8)
+		Func0D159();
+	else if (o->f36 == 0x29)
+	{
+		g_c9a5 = g_a5ce << 3;
+		g_c9a3 = 0;
+		o->f3e = 0;
+		mod6_06A5(o);
+	}
+	else if (o->f36 == 0x31)
+	{
+		g_c9a5 = (int)g_a5ce * -8;
+		g_c9a3 = 0;
+		o->f3e = 0;
+		mod6_06A5(o);
+	}
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
