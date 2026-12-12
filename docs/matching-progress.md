@@ -907,3 +907,11 @@ Enabled set unchanged: 13 modules, 48591 b, 100%.
   both. Revisit (maybe a surrounding-context or pragma effect) before enabling.
 Then @077C1, @0792A ... (~20 more fns in module 4).
 Enabled set unchanged: 13 modules, 48591 b, 100%.
+
+NEXT @077C1 (361 b): debug file-dump ("WORKING" window, mod22_0982/mod19_1046/
+  mod19_0E13; mod22_0A84). Loop si=0x787..0x796 writes bytes via mod13_10F9.
+  Then main loop over objects: es=[0xc923]; if g_89a5[si]!=0 skip; reads
+  es:[si+0xbb2], es:[si+0x227a], es:[si+0x1716]; builds report lines via a
+  sprintf-ish CM.LIB STRCPY + a NEAR `push cs; call Func775F(si, x+0x6b)`
+  (intra-seg far-call to our own @0775F). Register-heavy; do after @0775F's
+  allocator puzzle is cracked (same g_89a5 table + Func775F interplay).
