@@ -106,6 +106,8 @@ extern int	g_7af2;				// [0x7af2]
 extern int	g_7ade;				// [0x7ade]
 extern void	mod9_0AE4(void);		// mod9:0AE4
 extern void	mod16_0D44(void);		// mod16:0D44
+extern void	mod10_0212(int a,int b);	// mod10:0212
+extern int	g_7adc;				// [0x7adc]
 extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
@@ -1346,4 +1348,31 @@ void Func0D4E5(int tx, int ty, unsigned idx)
 	g_a85a->f40 = g_a85a->f1e = g_140c[idx];
 	mod6_118C(g_a85a, 0x1f28);
 	g_a85a->f6 = 0;
+}
+
+//===========================================================================
+// @0D5AF - foot/footprint effect at tile (tx,ty): drop the marker sprite and
+//          tick the step counter; every 100th step spawns a bonus object
+//          (g_a85a) one tile up and plays the reward fanfare.
+//===========================================================================
+void Func0D5AF(int tx, int ty)
+{
+	mod16_0F13((void far *)g_1424, 1, tx, ty, 1, 1);
+	mod18_09E5(0xa);
+	mod10_0212(tx, ty);
+	if (++g_7adc == 0x64)
+	{
+		g_7adc = 0;
+		mod18_09E5(0x11);
+		g_7aec++;
+		mod4_1E03(1);
+		g_a85a->f0 = 1;
+		g_a85a->f20 = 3;
+		g_a85a->fa = tx << 8;
+		g_a85a->fc = (ty - 1) << 8;
+		g_a85a->f10 = 0xffff;
+		g_a85a->f40 = g_a85a->f1e = 0xda;
+		mod6_118C(g_a85a, 0x1f28);
+		g_a85a->f6 = 0;
+	}
 }
