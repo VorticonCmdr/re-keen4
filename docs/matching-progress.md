@@ -1532,3 +1532,28 @@ register/plain on both, declaration order either way, register-qualified param
 the swap can't be inverted without losing the eager load.  Likely a bcc
 allocation-order quirk tied to the es:-override indexing (tile read via
 `les bx,[bp-4]; mov di,es:[bx]`); revisit with a fresh scratch isolation.
+
+### K4_MOD07 @0C39C reconstructed (logic verified, epilogue-inlining blocker)
+@0C39C (0xC39C-0xC547, 428 B) is the player master controller: a850==0 -> BFD5;
+a852 switch (case -1 BDC2/c63f/BEA7 guards, case 1 BDC2 guard); then the
+c643/c641 level-transition edge, the c64b/c649 and c647/c645 keygem/switch event
+blocks (mod18_09E5(2), f16=fe<<4, f18, cb3d), a per-direction speed table
+`lv = g_13be[o->f36 & 7] * (int)g_a5ce; g_c9a5 += lv;` (signed imul via the
+(int) cast), and the f1c==0x1094/0x10d0 walk/jump sound triggers + 0x10b2/0x10ee
+reset.  Added extern int g_13be[] (DGROUP @0x13be).
+
+VERIFIED: first 93 bytes (0x5d) byte-exact -- entire prologue (o->SI naturally,
+sub sp,2 for lv), a850 path, and the full a852 switch dispatch match.
+
+BLOCKER (same class as @0C252): bcc EPILOGUE INLINING.  The image routes every
+switch-guard return to the shared END epilogue (0xC543) via `jmp` and keeps a
+dead break-target epilogue (switch-break-dead-return); our build INLINES the
+last guard's epilogue instead (je break; pop si;mov sp,bp;pop bp;retf) and omits
+the dead copy.  Tried: separate early-returns, ||-combined short-circuit guard,
+explicit `goto done` to an end label -- bcc collapses all three to the same
+inline epilogue.  The first two guards DO jmp to END; only the last-before-break
+inlines, so it is a branch-inversion/epilogue-placement heuristic, not phrasing.
+Also: @0C252 (23 B short) shifts @0C39C so objdiff --resync can't anchor it;
+clean per-function measurement needs @0C252's size fixed first.  Both the si/di
+swap (@0C252) and this epilogue inlining are bcc internal-allocation heuristics
+to crack with a focused scratch isolation next session.

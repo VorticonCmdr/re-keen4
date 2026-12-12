@@ -76,6 +76,7 @@ extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
+extern int	g_13be[];			// DGROUP @0x13be per-direction speed table
 extern char	g_1424[];			// DGROUP data @0x1424
 extern void	mod7_13E9(void);		// mod7:13E9
 extern int	g_c9a3;				// [0xc9a3]
@@ -417,4 +418,84 @@ void Func0C252(obj *o)
 		&& (g_c64b == 0 || g_c649 != 0)
 		&& (g_c647 == 0 || g_c645 != 0))
 		p->f1c = (objtype *)0xc98;
+}
+
+//===========================================================================
+// @0C39C - player master controller: run the think handler, honour the pause
+//          state, service the keygem/switch events, apply per-frame velocity,
+//          and fire the walk/jump sound triggers by animation state.
+//===========================================================================
+void Func0C39C(obj *o)
+{
+	int		lv;
+
+	if (g_a850 == 0)
+	{
+		o->f1c = (objtype *)0x98c;
+		Func0BFD5(o);
+		return;
+	}
+	o->fe = g_a850;
+	switch (g_a852)
+	{
+	case -1:
+		if (Func0BDC2(o))
+			return;
+		if (g_c63f != 0)
+			return;
+		if (Func0BEA7(o))
+			return;
+		break;
+	case 1:
+		if (Func0BDC2(o))
+			return;
+		break;
+	}
+	if (g_c643 != 0 && g_c641 == 0)
+	{
+		g_c641 = 1;
+		if (g_a852 == -1)
+			o->f1c = (objtype *)0xda6;
+		else
+			o->f1c = (objtype *)0xd6a;
+		return;
+	}
+	if (g_c64b != 0 && g_c649 == 0)
+	{
+		g_c649 = 1;
+		mod18_09E5(2);
+		o->f16 = o->fe << 4;
+		o->f18 = 0xffd8;
+		g_c9a3 = 0;
+		g_c9a5 = 0;
+		g_cb3d = 0x12;
+		o->f1c = (objtype *)0x1166;
+	}
+	if (g_c647 != 0 && g_c645 == 0)
+	{
+		g_c645 = 1;
+		o->f1c = (objtype *)0x110c;
+		mod18_09E5(2);
+		o->f16 = o->fe << 4;
+		o->f18 = 0xffd0;
+		g_c9a5 = 0;
+		g_cb3d = 0x18;
+		return;
+	}
+	lv = g_13be[o->f36 & 7] * (int)g_a5ce;
+	g_c9a5 += lv;
+	if (o->f1c == (objtype *)0x1094 && o->f42 == 0)
+	{
+		mod18_09E5(0);
+		o->f42 = 1;
+		return;
+	}
+	if (o->f1c == (objtype *)0x10d0 && o->f42 == 0)
+	{
+		mod18_09E5(1);
+		o->f42 = 1;
+		return;
+	}
+	if (o->f1c == (objtype *)0x10b2 || o->f1c == (objtype *)0x10ee)
+		o->f42 = 0;
 }
