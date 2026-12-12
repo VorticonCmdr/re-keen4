@@ -862,3 +862,19 @@ REMAINING (long tail): Borland emits dead loop-back `jmp skip`/`jmp or_read`
 (idiom u) that the do-while omits; recurs in the and_phase->or_read loop. Then
 module 2 still has ~14 unwritten functions and needs Stage-5 data before enable.
 Enabled set unchanged: 13 modules, 48591 b, 100%.
+
+## K4_MOD04.C started (debug-keys module, 7159-96CC, ~24 fns). 2/24 done, enabled=no
+@07159 DebugObjects (132 b) DONE: walk g_a858 list, count obclass!=0 vs ==0, show
+  tally. Idiom: chained `di = total = 0` -> shared xor-ax zero init.
+@071DD DebugMemory (218 b) DONE: Total/Used/Free near-heap KB = (g_a09d+g_a095+
+  g_a099)/0x400, MM_UsedMemory()/0x400, MM_FreeMemory()/0x400 (F_LDIV helper).
+NEXT @072B7 SpriteTest (901 b, interactive): window + "Sprite Test"/"Chunk:",
+  clamp sprite idx si to [0x7c,0x208], di=shift 0..3; compute sprite far ptr
+  (ax=si; imul; add 0xf748; seg [0xc7d7]); grseg g_7b6f[si]; VWB_DrawPic
+  (mod22_0DBC); dump ~9 header fields es:[bx+0..0x10] via US_PrintSigned(0xd66)/
+  mod19_0D8E with labels 0x47f..0x491; shift pos via mod22_0E4C; VW_UpdateScreen;
+  IN_UserInput(mod14_0E2D) scancode switch: 0x48/0x49 (pgup/left?) si--, 0x4d si++,
+  0x50/0x51 di-- (wrap 3)/di++ (wrap 0), 0x4b exit; loop back to clamp (jmp 0x1d5).
+  Register si (sprite idx), di (shift). Big interactive fn -> focused pass.
+Then @0763C and the rest of module 4's ~21 fns.
+Enabled set unchanged: 13 modules, 48591 b, 100%.
