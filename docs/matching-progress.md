@@ -1121,3 +1121,11 @@ link at list tail, set new->f2=1 (active) & new->f6=1 (needtoclip), objectcount+
 is OUTSIDE the `if(lastobj)` (only `lastobj->next = new` is guarded) - matches
 KDREAMS exactly ("new->next is already NULL from memset"); nesting both defeats
 the shared bx=new the tail relies on. Module 4: 17/24 (+ @0775F 40/98, stubs 91D4,9209).
+
+## @08FCD MATCHED (RemoveObj, 102 b, first try)
+Keen-4 variant of KDREAMS RemoveObj: Quit if gone==player(g_a858); RF_RemoveSprite
+(&gone->f46); Keen-4 extra `if(gone->f0==0x21) RF_RemoveSprite(&gone->f42)` (2nd
+sprite); unlink (`if(gone==lastobj) lastobj=gone->prev; else { gone->next->prev=
+gone->prev; gone->prev->next=gone->next; }` - Keen 4 moves the fwd-link fixup INTO
+the else, unlike KDREAMS where it's unconditional); push onto objfreelist.
+`register obj *gone` param -> SI directly. Module 4: 18/24 (+ @0775F, stubs 91D4,9209).

@@ -1335,6 +1335,28 @@ int Func8F53(int usedummy)
 }
 
 //===========================================================================
+// @08FCD RemoveObj - erase the object's sprite(s), unlink it from the live
+// list, and return it to the free list.
+//===========================================================================
+void Func8FCD(register obj *gone)
+{
+	if (gone == g_a858)
+		mod1_0223("RemoveObj: Tried to remove the player!");
+	mod16_183E(&gone->f46);
+	if (gone->f0 == 0x21)
+		mod16_183E(&gone->f42);
+	if (gone == g_lastobj)
+		g_lastobj = gone->prev;
+	else
+	{
+		gone->next->prev = gone->prev;
+		gone->prev->next = gone->next;
+	}
+	gone->prev = g_objfreelist;
+	g_objfreelist = gone;
+}
+
+//===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 // Positioned here to keep OBJ function order == image order (8833 < 9034).
 //===========================================================================
