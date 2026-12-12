@@ -319,13 +319,20 @@ void Func775F(int p6, int p8)
 	for (i = 0; i < 0x40; i++)
 	{
 		si = i & 0xf;
-		save = ((int far *)MK_FP(seg8, 0))[i + 0x10];
+		/* pointer-add deref *(p+idx) schedules the ES load BEFORE the
+		 * index (es-first); array index p[idx] schedules it after. The
+		 * image loads ES before BX here, so the pointer form is used. */
+		save = *((int far *)MK_FP(seg8, 0) + i + 0x10);
 		di = ((int far *)MK_FP(seg8, 0))[si];
 		((int far *)MK_FP(seg6, 0))[si] &= di;
 		((int far *)MK_FP(seg6, 0))[i + 0x10] &= di;
 		((int far *)MK_FP(seg6, 0))[i + 0x10] |= save;
 	}
 }
+/* NOTE: @0775F is 61/98 bytes - remaining diff at the seg6[si] write is an
+ * ES-switch scheduling nuance: the image computes the BX offset before the
+ * `mov es,cx` (register-sourced ES emitted late); every C form tried emits
+ * `mov es,cx` first.  Deferred. */
 
 // ---- @077C1 WallDebug tile-property scan support ------------------------
 extern unsigned	g_c923;				// map plane segment @0xc923

@@ -1212,3 +1212,16 @@ ptr near, f22-f28 bbox, f2c-f32 tile bounds, all unsigned) + objtype class rec
   (no reload) vs a separate `if (g_c653 < 0)` which reloads.
 - far func-ptr truth test `if (o->f1c->contact)` -> `mov ax,[bx+14]; or ax,[bx+16]; je`.
 Module 4: 23/24; only @0775F (40/98 ES/BX anomaly) remains.
+
+## @0775F progress (61/98) + pointer-vs-array ES/BX scheduling idiom
+Discovered a general Borland far-deref scheduling rule:
+- `*((T far *)MK_FP(seg,0) + idx)` (pointer-add deref) emits the ES load BEFORE
+  computing the BX offset (ES-first).
+- `((T far *)MK_FP(seg,0))[idx]` (array index) emits BX BEFORE ES (BX-first) when
+  ES is loaded FRESH.
+Using the pointer form for the `save = seg8[i+0x10]` read fixed @0775F's first
+divergence (40 -> 61 bytes).  REMAINING: the `seg6[si] &= di` write is an ES-SWITCH
+(es was seg8, must become seg6, which lives in CX).  The image computes BX (si*2)
+BEFORE `mov es,cx` (register-sourced ES deferred); every C form tried (array,
+pointer, explicit, far-ptr temp) emits `mov es,cx` first.  Likely a scheduler
+micro-detail not expressible in C with these flags; left at 61/98.  Module 4: 23/24.
