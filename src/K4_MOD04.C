@@ -609,7 +609,7 @@ extern void	mod16_183E(int *p), mod22_00AA(int a), mod13_0B0A(void);
 extern int	CPUTS(char *s);				// CM.LIB cputs
 void		Func8833(void);				// fwd (same seg)
 void		Func91D4(void);				// fwd (same seg)
-void		Func9209(int a);			// fwd (same seg)
+void		Func9209(unsigned level);		// fwd (StartMusic, same seg)
 
 //===========================================================================
 // @07E23 ServiceDebugKeys - main debug/function-key service dispatcher.
@@ -1466,5 +1466,57 @@ void Func91D4(void)
 			mod15_0A5B(&g_c917[i], 3);
 }
 
-// Forward-reference stub (placeholder; real @09209 StartMusic to follow).
-void Func9209(int a) { (void)a; }
+// ---- @09209 StartMusic support ------------------------------------------
+extern void	mod15_0F6D(int lock);		// mod15:0F6D SD_MusicOn/Off lock
+extern void	mod13_09A8(int chunk);		// mod13:09A8 CA_CacheGrChunk
+extern void	mod22_0152(void), mod22_016F(void);	// mod22:0152 / 016F
+extern void	mod14_0FA0(long a, int b);	// mod14:0FA0
+extern void	mod18_0B56(int a, int song);	// mod18:0B56 SD_StartMusic
+extern int	g_c6b5, g_a871;			// music-on flag / reload-title flag
+extern int	g_396[];			// per-level song table @0x396
+
+//===========================================================================
+// @09209 StartMusic - look up the level's song, cache it, and (if flagged)
+// redraw the title, then start it playing.
+//===========================================================================
+void Func9209(unsigned level)
+{
+	int		v;	/* [bp-2] */
+	register unsigned lv = level;	/* -> SI */
+	register int	song;	/* -> DI */
+
+	if (lv >= 0x14 && lv != (unsigned)-1)
+		mod1_0223("StartMusic() - bad level number");
+	mod18_0B09();
+	if (lv == (unsigned)-1)
+		song = 5;
+	else
+		song = g_396[lv];
+	if (song == -1)
+		return;
+	if (g_c6b5 != 1)
+		return;
+	mod15_0F6D(0);
+	mod13_09A8(song + 0x9c);
+	mod15_0F6D(1);
+	if (g_a871 == 0)
+		goto startit;
+	g_a871 = 0;
+	if (g_3bd6 != 0)
+		return;
+	mod19_1046(0x14, 8);
+	g_a5b7 += 0x14;
+	mod19_0EB1("Insufficient memory");
+	mod22_0A84();
+	v = g_c7d9;
+	if (v != 0)
+		mod22_0152();
+	mod14_08B6();
+	mod14_0FA0(0xd2L, 0);
+	if (v == 0)
+		return;
+	mod22_016F();
+	return;
+startit:
+	mod18_0B56(0, g_c917[song]);
+}

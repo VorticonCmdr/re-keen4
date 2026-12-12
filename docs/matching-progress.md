@@ -1161,3 +1161,21 @@ KEY idioms:
 - `if(a873<=8) add; else c647=1;` (fall-through = the add) not `if(>8)...else`.
 Alignment restored: @091D4 now verifies via resync too. Module 4: 21/24
 (only @0775F 40/98 + @09209 stub remain; @09308 not yet written).
+
+## @09209 near-complete (StartMusic, 224/249 bytes) - 1 codegen artifact pending
+Keen-4 StartMusic: Quit on bad level (>=0x14 && !=-1); SD stop (mod18_0B09);
+song = (level==-1)?5:g_396[level]; early-return if song==-1 or g_c6b5!=1; cache
+(mod15_0F6D lock / mod13_09A8(song+0x9c) / unlock); if g_a871==0 goto startit;
+clear a871; if g_3bd6 return; else redraw title (mod19_1046(0x14,8); g_a5b7+=0x14;
+US_Print; VW/IN calls; mod14_0FA0(0xd2L,0)) then (v=g_c7d9) mod22_016F if v;
+startit: mod18_0B56(0, g_c917[song]).
+KEY idioms found:
+- SI/DI: copy the param into a 2nd register var (`register unsigned lv=level`)
+  declared AFTER the other register (`register int song`) to get level->SI, song->DI.
+- mod14_0FA0's 1st arg is a LONG (0xd2L): `xor ax;push ax;mov dx,0xd2;push ax;push dx`;
+  passing three ints instead puts 0xd2 in AX. Long-first-arg scheduling.
+- most early exits are `return` (shared epilogue), only a871==0 is `goto startit`.
+PENDING: image has a 5-byte dead `pop di;pop si;mov sp,bp;pop bp;retf` between the
+v!=0 return and startit that Borland optimizes away in our build regardless of
+if/else/goto phrasing. Tail (mod18_0B56) verified byte-identical past it. Same
+class as @0775F. Module 4: 21/24 full + @0775F 40/98 + @09209 224/249; @09308 TODO.
