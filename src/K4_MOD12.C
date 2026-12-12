@@ -12,6 +12,7 @@ typedef struct objtype {
 	char		cpad[0x14];		/* 0x00-0x13 */
 	void		(far *contact)(struct obj *, struct obj *);	/* 0x14 */
 	void		(far *think)(struct obj *);			/* 0x18 */
+	int		t1c;						/* 0x1c */
 } objtype;
 
 typedef struct obj {
@@ -78,6 +79,7 @@ extern int	g_c9a3;				// [0xc9a3]
 extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
 extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
 extern int	g_7af2;				// [0x7af2]
+extern int	g_c9a5;				// [0xc9a5]
 int		abs(int v);
 
 //===========================================================================
@@ -445,4 +447,55 @@ void Func12683(obj *o)
 		mod6_1517(o, 1, 0xa);
 	else
 		mod6_1517(o, 0xffff, 0xa);
+}
+
+//===========================================================================
+// @126EC - follower tracks its master (f44); steer toward it, snap on arrival.
+//===========================================================================
+void Func126EC(obj *o)
+{
+	int	dy;
+	int	dx;
+	obj	*m;
+
+	m = (obj *)o->f44;
+	dx = m->fc - 0x100 - o->fc;
+	if (o->fe == 1)
+		dy = m->f26 + 0x20 - o->f26;
+	else
+		dy = m->f22 - 0x20 - o->f22;
+	if (dy < 0)
+	{
+		g_c9a5 = g_a5ce * -0x20;
+		if (g_c9a5 < dy)
+			g_c9a5 = dy;
+	}
+	else
+	{
+		g_c9a5 = g_a5ce * 0x20;
+		if (g_c9a5 > dy)
+			g_c9a5 = dy;
+	}
+	if (dx < 0)
+	{
+		g_c9a3 = g_a5ce * -0x20;
+		if (g_c9a3 < dx)
+			g_c9a3 = dx;
+	}
+	else
+	{
+		g_c9a3 = g_a5ce * 0x20;
+		if (g_c9a3 > dx)
+			g_c9a3 = dx;
+	}
+	if (g_c9a5 == dy && g_c9a3 == dx)
+	{
+		if (m == g_a858)
+			mod6_120A(m, 0x36ce);
+		else if (m->f1c->t1c != 0)
+			mod6_120A(m, m->f1c->t1c);
+		else
+			mod4_1E7D(m);
+		o->f1c = (objtype *)0x361a;
+	}
 }
