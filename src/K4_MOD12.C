@@ -793,3 +793,52 @@ void Func12D27(int x, int y)
 	g_a85a->f10 = 1;
 	mod6_118C(g_a85a, 0x38ea);
 }
+
+//===========================================================================
+// @12D73 - vertical patrol around f3e (no player interaction).
+//===========================================================================
+void Func12D73(obj *o)
+{
+	mod6_1517(o, o->f10, 8);
+	if ((int)(o->f3e - o->fc) > 0x20)
+		o->f10 = 1;
+	if ((int)(o->fc - o->f3e) > 0x20)
+		o->f10 = 0xffff;
+}
+
+//===========================================================================
+// @12DAD - spawn object (class 0x3962) offset by a 4-way direction.
+//===========================================================================
+void Func12DAD(int x, int y, int dir)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 1;
+	g_a85a->f2 = 1;
+	g_a85a->fa = x << 8;
+	g_a85a->f6 = 0;
+	g_a85a->fc = y << 8;
+	g_a85a->f3e = dir;
+	switch (dir)
+	{
+	case 0:
+		g_a85a->fc -= 0x30;
+		g_a85a->fa += 0x90;
+		g_a85a->f1e = 0x17c;
+		break;
+	case 1:
+		g_a85a->fa += 0x80;
+		g_a85a->fc += 0x50;
+		g_a85a->f1e = 0x180;
+		break;
+	case 2:
+		g_a85a->fa += 0x90;
+		g_a85a->f1e = 0x17e;
+		break;
+	case 3:
+		g_a85a->fc += 0x70;
+		g_a85a->fa -= 0x30;
+		g_a85a->f1e = 0x182;
+		break;
+	}
+	mod6_118C(g_a85a, 0x3962);
+}
