@@ -611,3 +611,48 @@ via stosb/rep stosb, reusing the g_22a table (0x22a) and 0x232. Locals
 of @04AF1 CompileMask.
 
 K4_MOD02: 7/22 (2157 b). 15 to go.
+
+### @04CCF fully decoded (next): masked-sprite row renderer (~450 b, 0x4CCF-0x4E8D)
+
+On-screen twin of CompileMask: writes plane-mask bytes to 0xa000 with clipping.
+Args: word far *list [bp+6], unsigned row [bp+0xa], int xc [bp+0xc],
+word far *offt [bp+0xe]. Locals (sub sp,0x10, decl order = dest first):
+  byte far *dest  [bp-4]/[bp-2]   (seg 0xa000)
+  int prev        [bp-6]
+  int rbound      [bp-8]          = 0x140 - xc
+  int delta       [bp-0xa]
+  int mask        [bp-0xc]
+  int bitacc      [bp-0xe]
+  int n           [bp-0x10]
+  register int si ; di = stosb ptr ; dx = short-lived scratch (pos = offt[si], NO slot)
+Setup: bitacc=0; mask=0; rbound=0x140-xc;
+  dest = MK_FP(0xa000, g_a0a3 + g_a0a1 + ylook_a5d6[row]);
+  if (xc < 0) { prev=-xc; mask=0; bitacc=0; goto skip; }
+  else { mask=0; bitacc = xc&7; FP_OFF(dest) += xc>>3; prev=0; list++; goto or_read; }
+skip (04D18): paired-read clip-skip --
+  si=*list++; dx=offt[si]; if(dx > prev) goto and_phase;    // odd read -> AND
+  si=*list++; dx=offt[si]; if(dx <= prev) goto skip;        // loop
+  goto or_phase;                                            // even read -> OR
+or_read (04D76=0x916): si=*list++; dx=offt[si];
+or_phase (04D8C=0x92c): delta=dx-prev; prev=dx; bitacc+=delta;
+  if (bitacc > 7) { *dest++ = mask; mask=0; n=(bitacc>>3)-1; while(n--) *dest++=0;
+                    bitacc&=7; }
+  if (dx > rbound) return;                                  // 04DC0 jle continue else exit
+  si=*list++; if (si==-1) goto term;                        // 04DC8
+  dx=offt[si];
+and_phase (04DE3=0x983): delta=dx-prev; prev=dx; mask |= g_22a[bitacc]; bitacc+=delta;
+  if (bitacc > 7) { *dest++ = mask; mask=0xff; n=(bitacc>>3)-1; while(n--) *dest++=0xff;
+                    bitacc&=7; }
+  if (dx > rbound) return;                                  // 04E26 jg exit
+  mask &= g_232[bitacc]; goto or_read;
+term (04E3A=0x9da): delta = 0x140 - prev; bitacc += delta;  // note: uses 0x140, not prev-relative
+  if (bitacc > 7) { *dest++ = mask; mask=0; n=(bitacc>>3)-1; while(n--) *dest++=0;
+                    bitacc&=7; }
+  return;
+Two retf (04E82 term path, 04E88 the `return` early-exits). Goto-structured in C
+(dual-entry clip-skip). dx-scratch may need care (short live range, no slot).
+
+@04E8E after: graphics-init/layout fn (int 0x10 mode 0x1002, MM_GetPtr 0x1388,
+push cs;call CacheLayoutGraphics-area).
+
+K4_MOD02: 7/22 (2157 b). 15 to go.
