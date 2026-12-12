@@ -189,3 +189,18 @@ Remaining Module-1 funcs (prologues at 3DFB, 3F83, 407D, 409D, 411F, 4401):
   VW/RF/IN/SD_Startup, US calls, CA_Startup...) like kd_main.c InitGame, plus Keen-4 /LAUNCH +
   DEMO?.CK4 handling at the tail. Needs ParmStrings table + flags (Stage-5 names).
 - @3F83, @407D, @409D, @411F, @4401: not yet decoded.
+
+**Stage-4 workflow findings (this session):**
+- **Intra-module calls**: a game func calling another func in the SAME module compiles to
+  `push cs; call near rel16` (near call, far-return). So siblings must be defined in the same
+  .C file, in image order - an `extern` prototype makes Borland emit a far `9a` call instead
+  (confirmed: @407D LaunchTED = `ShutdownId(); execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);`
+  only emits the near call when ShutdownId is in-file). objdiff --resync masks the rel16, so
+  position within the module doesn't have to be final to verify a function.
+- **Reconstruct in image order** per module (functions are laid out in declaration order).
+- **Module-1 init (@3DFB)** stores a table of 3 far function pointers into **module 3** (seg
+  0x61b) at offsets 0x466/0xd3/0x1e0/0x66f/0x7ec/0x85d, and manipulates far-data seg 0x2A88 +
+  ~15 DGROUP globals - so it needs module 3's functions + Stage-5 data. **Implication:** finish
+  the isolated/leaf modules (e.g. module 5: 2 exposed funcs) or build the game data environment
+  (K4_DEF.H types + globals) before module 1's init tail. Module 1's two leaf funcs
+  (MeasureMultiline, ShutdownId) matched because they only call already-done engine modules.
