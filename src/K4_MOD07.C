@@ -961,3 +961,43 @@ void Func0CE41(obj *o)
 {
 	o->f6 = 1;
 }
+
+//===========================================================================
+// @0CE50 - gem-post top check: when aligned with the rescued Keen, read the
+//          tile ahead (facing-dependent column) and either lock movement
+//          (f20=3) if solid, or hand off; otherwise set the catch pose.
+//===========================================================================
+void Func0CE50(obj *o)
+{
+	unsigned	tile;
+
+	if (g_a852 == -1 || o->fe == g_a850)
+	{
+		o->f1c = (objtype *)0x1328;
+		if (o->fe == 1)
+			tile = *((unsigned far *)MK_FP(g_a86b,
+				(g_c9a7[o->f2e - 1] >> 1) << 1) + o->f30);
+		else
+			tile = *((unsigned far *)MK_FP(g_a86b,
+				(g_c9a7[o->f2e - 1] >> 1) << 1) + o->f2c);
+		if (o->fe == 1)
+			g_c9a3 = 0xff00;
+		else
+			g_c9a3 = 0xff80;
+		/* NOTE: image loads+promotes (mov al; mov ah,0; test ax,0x80); bcc here
+		   memory-byte-tests (test byte,0x80) -- codegen variance, cascades. */
+		if (((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x44a6] & 0x80)
+			return;
+		o->f20 = 3;
+	}
+	else
+	{
+		if (g_a852 != 1)
+		{
+			if (g_a850 == 0 || o->fe == g_a850)
+				return;
+		}
+		o->f1c = (objtype *)0x11a2;
+		o->f6 = 1;
+	}
+}
