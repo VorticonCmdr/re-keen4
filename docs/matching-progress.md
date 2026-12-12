@@ -599,3 +599,15 @@ Idioms learned:
 - MK_FP(seg,const)[idx] and ((far*)MK_FP(s,4))[row]=FP_OFF(p) matched as written.
 
 K4_MOD02: 7/22 (2157 b). 15 to go. Module still disabled.
+
+### @04CCF next: sprite-to-screen mask renderer (large, 0x4CCF-?)
+
+4 args: [bp+6]=word far* run-list, [bp+0xa]=row index, [bp+0xc]=signed x/offset,
+[bp+0xe]=far-ptr offset table. Builds a0000-segment screen address from
+g_a0a3+g_a0a1+ylook_a5d6[row] ([bx-0x5a2a]); negates [bp+0xc] when <0 for a skip
+count ([bp-6]); then OR/AND mask passes like CompileMask but writing to screen
+via stosb/rep stosb, reusing the g_22a table (0x22a) and 0x232. Locals
+[bp-2..bp-0xe] (8 words). Full trace needed next turn; it is the on-screen twin
+of @04AF1 CompileMask.
+
+K4_MOD02: 7/22 (2157 b). 15 to go.
