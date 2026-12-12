@@ -1592,3 +1592,26 @@ void Func0DCE9(obj *si)
 	}
 	mod16_1629(&si->f46, si->fa, si->fc, si->f1e, 0, si->f20);
 }
+
+//===========================================================================
+// @0DDD9 - council-member ledge step-down: if the tile under the actor's far
+//          edge is a one-way floor (prop==1), shuffle it one tile back-left,
+//          start the step frame and redraw.
+//===========================================================================
+void Func0DDD9(obj *o)
+{
+	unsigned far	*fp;
+	unsigned	di;
+
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f32] >> 1) << 1) + o->f34;
+	if (((unsigned char far *)MK_FP(g_c923, 0))[*fp + 0xbb2] == 1)
+	{
+		di = (o->f28 & 0xff) + 1;
+		o->fc -= di;
+		o->f28 -= di;
+		o->f32--;
+		o->f6 = 1;
+		mod6_120A(o, 0xc3e);
+		mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+	}
+}
