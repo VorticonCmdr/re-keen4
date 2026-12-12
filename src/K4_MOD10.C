@@ -69,6 +69,7 @@ extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_1315(obj *ob);		// mod6:1315
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
+extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -389,4 +390,58 @@ void Func1058B(int x, int y)
 		g_a85a->fe = 0xffff;
 	g_a85a->f10 = 1;
 	mod6_118C(g_a85a, 0x21b6);
+}
+
+//===========================================================================
+// @105F9 - death handler: convert a to a corpse (0x213e) and spawn 4 gibs.
+//===========================================================================
+void Func105F9(obj *a, obj *b)
+{
+	if (b->f0 == 3 || b->f0 == 2)
+	{
+		if (b->f0 == 3)
+			mod8_0D45(b);
+		a->f0 = 1;
+		a->f2 = 3;
+		mod6_120A(a, 0x213e);
+
+		GetNewObj(1);
+		g_a85a->f0 = 0x1b;
+		g_a85a->f2 = 1;
+		g_a85a->fa = a->fa;
+		g_a85a->fc = a->fc - 0x80;
+		if (a->fa < g_a858->fa)
+			g_a85a->fe = 1;
+		else
+			g_a85a->fe = 0xffff;
+		g_a85a->f10 = 1;
+		mod6_118C(g_a85a, 0x21b6);
+
+		GetNewObj(1);
+		g_a85a->f0 = 1;
+		g_a85a->f2 = 3;
+		g_a85a->fa = a->fa;
+		g_a85a->fc = a->fc;
+		g_a85a->f16 = 0xffe4;
+		g_a85a->f18 = 0xffd8;
+		mod6_118C(g_a85a, 0x215c);
+
+		GetNewObj(1);
+		g_a85a->f0 = 1;
+		g_a85a->f2 = 3;
+		g_a85a->fa = a->fa;
+		g_a85a->fc = a->fc;
+		g_a85a->f16 = 0x1c;
+		g_a85a->f18 = 0xffd8;
+		mod6_118C(g_a85a, 0x217a);
+
+		GetNewObj(1);
+		g_a85a->f0 = 1;
+		g_a85a->f2 = 3;
+		g_a85a->fa = a->fa;
+		g_a85a->fc = a->fc;
+		g_a85a->f16 = 0;
+		g_a85a->f18 = 0xffc8;
+		mod6_118C(g_a85a, 0x2198);
+	}
 }
