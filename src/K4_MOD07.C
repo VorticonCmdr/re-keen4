@@ -872,39 +872,40 @@ void Func0CB9D(obj *o)
 //===========================================================================
 void Func0CC43(obj *o)
 {
+	register obj	*si = o;	/* first reg local -> SI */
 	unsigned far	*fp;
-	register unsigned di;		/* tile: image keeps it in DI (bcc swaps SI/DI here) */
+	register unsigned di;		/* second reg local -> DI (tile) */
 
 	switch (g_a852)
 	{
 	case -1:
-		o->f1c = (objtype *)0xf0e;
-		o->f10 = 0xffff;
+		si->f1c = (objtype *)0xf0e;
+		si->f10 = 0xffff;
 		return;
 	case 1:
-		o->f1c = (objtype *)0xf68;
-		o->f10 = 1;
-		Func0CD8C(o);
+		si->f1c = (objtype *)0xf68;
+		si->f10 = 1;
+		Func0CD8C(si);
 		return;
 	}
 	if (g_a850 != 0)
 	{
 		fp = (unsigned far *)MK_FP(g_a86b,
-			((g_c9a7[o->f32 + 1] >> 1) + o->f34) << 1);
+			((g_c9a7[si->f32 + 1] >> 1) + si->f34) << 1);
 		di = *fp;
 		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0xbb2] != 0)
 		{
-			o->f16 = 0;
-			o->f18 = 0;
-			o->f6 = 1;
+			si->f16 = 0;
+			si->f18 = 0;
+			si->f6 = 1;
 			g_cb3d = 0;
-			o->f1c = (objtype *)0x11a2;
-			o->f10 = 1;
+			si->f1c = (objtype *)0x11a2;
+			si->f10 = 1;
 			mod18_09E5(0x14);
 			return;
 		}
 	}
-	Func0CB9D(o);
+	Func0CB9D(si);
 }
 
 //===========================================================================
