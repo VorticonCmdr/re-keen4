@@ -1038,3 +1038,21 @@ Draws newly-exposed screen edges after a scroll via mod23_0499 (VW_ScreenToScree
   Declaring g_c7db `unsigned` (int - const + unsigned) creates a type boundary that
   forces strict left-to-right `[a877]; add -0xa8; add [c7db]` — matching the image.
 Module 4: 11/24 fully matched + @0775F 40/98 + 3 stubs.
+
+## @08833 MATCHED (status-screen presenter, 438 b)
+Sets up the window, saves/restores g_a836, three VW_ScreenToScreen copies,
+calls Func816F, then two scroll animation loops (in: g_a877 0x10->0xa8;
+out: g_a877->0). Key idioms:
+- FUNCTION ORDER in the .C must match image address order, else objdiff
+  --resync mis-anchors AND the final link won't match. Moved the Func9034
+  stub to AFTER Func8833 (8833 < 9034 in the image).
+- `g_a877 += (g_a5ce<<3)` emits `add [mem],ax`; the image uses load/add/store
+  (`mov dx,[a877]; add dx,ax; mov [a877],dx`) -> write it as the explicit
+  `g_a877 = g_a877 + (g_a5ce<<3)`.
+- K&R NO-PROTOTYPE call: mod16_0C3B is called `(0x1519,0x715)` (two int pushes)
+  in one place and with a long `0L` in another (`xor ax;xor dx;push ax;push dx`).
+  Same function, different arg forms => declare `extern void mod16_0C3B();`
+  (empty parens) and write the zero calls as `mod16_0C3B(0L)`. A long 0 fills
+  both arg words with 0, so it works as (0,0). A real prototype can't do both.
+- chained assign `g_a836 = g_a879 = X` stores a879 first then a836.
+Module 4: 12/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).

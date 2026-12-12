@@ -971,8 +971,81 @@ void Func8669(void)
 	mod22_0A84();
 }
 
+// ---- @08833 status-screen presenter support -----------------------------
+extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98, g_a5ce;
+extern char	g_66d[];
+extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
+extern void	mod16_06CF(void);			// mod16:06CF
+extern int	mod16_12D4(void);			// mod16:12D4 (returns scroll y)
+extern void	mod16_0C3B();				// mod16:0C3B RF_NewPosition (K&R, no prototype)
+
+//===========================================================================
+// @08833 - present the score/status screen with a scroll-in / scroll-out.
+//===========================================================================
+void Func8833(void)
+{
+	int	save836;	/* [bp-2] */
+
+	g_a5b5 = 0;
+	g_a5b3 = 0x140;
+	g_a860 = 0;
+	g_a85e = 0xc8;
+	if (g_c705 != 0 && g_c6cf != 0)
+	{
+		mod19_1046(0x14, 2);
+		g_a5b7 += 2;
+		mod19_0CED(g_66d);
+		mod22_0A84();
+		mod14_0EED();
+		g_7a98 = 1;
+	}
+	mod16_1C51();
+	mod16_06CF();
+	save836 = g_a836;
+	g_a836 = g_a879 = mod16_12D4();
+	mod23_0499(g_a834, g_a834, 0x2c, 0xe0);
+	mod23_0499(g_a834, g_a5c8, 0x2c, 0xe0);
+	mod23_0499(g_a834, g_a836, 0x2c, 0xa8);
+	Func816F();
+	g_a836 = save836;
+	mod16_1C51();
+	mod18_09E5(0x22);
+	g_a877 = 0x10;
+	g_a875 = 0;
+	mod16_0C3B(0x1519, 0x715);
+	while (1)
+	{
+		mod16_1C51();
+		if (g_a877 == 0xa8)
+			break;
+		g_a877 = g_a877 + (g_a5ce << 3);
+		if (g_a877 > 0xa8)
+			g_a877 = 0xa8;
+	}
+	mod16_1C51();
+	mod16_0C3B(0L);
+	mod14_08B6();
+	mod14_0EED();
+	mod18_09E5(0x23);
+	g_a877 -= 0x10;
+	g_a875 = 1;
+	mod16_0C3B(0x1519, 0x715);
+	while (1)
+	{
+		mod16_1C51();
+		if (g_a877 == 0)
+			break;
+		g_a877 = g_a877 - (g_a5ce << 3);
+		if (g_a877 < 0)
+			g_a877 = 0;
+	}
+	mod16_0C3B(0L);
+	*(int *)((char *)g_a856 + 0xa) = 0;
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
+// Positioned here to keep OBJ function order == image order (8833 < 9034).
 //===========================================================================
 void Func9034(int which)
 {
@@ -981,6 +1054,5 @@ void Func9034(int which)
 
 // Forward-reference stubs (placeholders so Func7E23's same-segment calls
 // resolve; replaced by the real functions when reconstructed).
-void Func8833(void) { }
 void Func91D4(void) { }
 void Func9209(int a) { (void)a; }
