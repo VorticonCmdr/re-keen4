@@ -106,6 +106,14 @@ extern void	mod19_0CED(char *s);			// mod19:0CED US_CPrint
 extern int	mod19_11DB(char far *a, char *b, int c, int d, int e, int f); // US_LineInput
 extern void	mod14_0D47(int a);			// mod14:0D47
 extern void	mod14_0DAF(void);			// mod14:0DAF
+extern void	mod14_0DCD(void);			// mod14:0DCD
+extern char	g_2d7[];				// "EndDemoRecord: ..." @0x2d7
+extern unsigned	g_a862;					// demo size
+extern int	g_a5c5;					// demo buf seg
+extern int	mod0_3172(char *name, int a, int b);	// open/creat
+extern void	mod0_3caa(int h, void *buf, int n);	// write
+extern void	mod0_2d1b(int h);			// close
+extern void	mod1_0223(char *s);			// mod1:0223 error print
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -508,4 +516,37 @@ void Func6A12(void)
 	g_7aea = si;
 	g_7af2 = 4;
 	mod14_0D47(0x1000);
+}
+
+//=============================================================================
+// @06AA6 - "Save as demo #(0-9)" / write DEMO?.CK4
+//=============================================================================
+void Func6AA6(void)
+{
+	int	handle;
+	int	ok;
+	char	demname[10] = "DEMO?.CK4";
+
+	mod14_0DAF();
+	mod22_0982();
+	mod19_1046(0x16, 3);
+	g_a5b7 += 6;
+	mod19_0CED(g_2c0);
+	mod22_0A84();
+	ok = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
+	if (ok == 0)
+	{
+		if (g_7b0a[0] >= '0' && g_7b0a[0] <= '9')
+		{
+			demname[4] = g_7b0a[0];
+			handle = mod0_3172(demname, 0x8102, 0x8180);
+			if (handle == -1)
+				mod1_0223(g_2d7);
+			mod0_3caa(handle, &g_a86f, 2);
+			mod0_3caa(handle, &g_a862, 2);
+			mod13_0132(handle, MK_FP(g_a5c5, 0), (unsigned long)g_a862);
+			mod0_2d1b(handle);
+		}
+		mod14_0DCD();
+	}
 }
