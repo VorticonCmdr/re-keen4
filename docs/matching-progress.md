@@ -763,3 +763,20 @@ A whole-function size mismatch of a few bytes with an otherwise byte-identical
 body is the tell: look for a sign/zero-extend or a shr/sar earlier.
 
 ## K4_MOD03.C 15/15 (2552 b). NEXT: @06BAE (demo playback setup).
+
+### @06BAE scope (NEXT, large): 912 bytes (0x6BAE-0x6F3E), multi-return
+Post-death retry menu. Confirmed single function spanning 0x6BAE..0x6F3E with
+several mid-function retf exit points (0x6EC3, 0x6F00, 0x6F06) + final epilogue
+0x6F39 (pop di; pop si; ...). Head (deterministic, ~0x70 bytes):
+  bx=g_a86f<<2; FSTRCPY(g_7b0a, g_18f4[bx])     // far-ptr table @0x18f4
+  mod1_0000(g_7b0a, &bp_8, &bp_a)               // measure level name
+  mod0_310a(0x7ae2, 0, 8)                        // (args 0x7ae2,0,8)
+  if (--g_7aec >= 0) { big menu } else goto 0xd89(late block)
+  menu: US_CenterWindow(0x14,8); g_a5b7+=3; US_Print(0x2ff "You didn't make it
+  past"); ...; US_Print(0x317 "Try Again"); US_Print(0x321 "Exit to
+  Shadowlands"); mod14_08B6(); selection loop with VWB cursor via mod22_0F83
+  (DrawPic?) / mod22_0FCC (Bar?), keyboard, time-based color g_a5bf/g_a5c1
+  (mod0:0702 long shift), multiple exits. Strings: 0x2ff,0x317,0x321.
+This is a big interactive menu (US_HandleMenu-style); all-or-nothing in objdiff,
+so it needs a dedicated focused reconstruction pass. After it: @06EC4 is NOT a
+separate fn (no prologue) - it's a branch target inside @06BAE.
