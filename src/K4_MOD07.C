@@ -413,6 +413,14 @@ void Func0C20A(obj *o)
 //===========================================================================
 void Func0C252(obj *o)
 {
+	/*
+	 * WIP: image keeps object->SI and the far-read tile->DI, but the tile is
+	 * read 6x here so bcc ranks it into SI ahead of the param (the inverse of
+	 * @0CC43/@0C5B2, where the far-read-si-di-order idiom works because the
+	 * tile is read once).  The image also spills f32 to a [bp-6] temp before
+	 * the far-ptr build (xor dx,dx form).  Logic verified; residual is the
+	 * SI/DI swap + far-ptr evaluation order (not yet controllable in C).
+	 */
 	unsigned	tile;
 	unsigned far	*fp;
 	int		t;
