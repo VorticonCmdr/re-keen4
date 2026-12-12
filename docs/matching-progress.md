@@ -291,3 +291,45 @@ Also: `unsigned` locals (not int) were required for HandleWord's wrap test order
   mod4:20B9/2084 (level), sprite-cache loops (mod14:0F51 + mod23:0AD7, count 0x46), mod15:0990.
 These 3 are heavily Stage-5-entangled (menu-item + article far tables, screen globals) and
 interactive/hardware - decode is mapped above; reconstruct next session.
+
+## SESSION cont.: K4_MOD05 now 13/15 (2456/3177 b, 80%) - HelpMenu @9E5C matched
+
+Matched this session: ScanCommand, NextLine, ScanChar, HandleWord, PageLayout, BackPage,
+CacheLayoutGraphics, HelpMenu (8 functions). Module 5 went 5/15 -> 13/15.
+HelpMenu @9E5C codegen rules: last-declared struct gets the lowest bp offset (declare cu
+before ci so ci lands at [bp-0x1c]); switch on a ScanCode is UNSIGNED (ja/jbe); clamp is
+else-if; switch case bodies lay out in source order.
+
+**LAST 2 FUNCTIONS (decoded, next session):** inline `asm` IS supported (ID_VW.C uses it).
+
+@0A065 (~430 b) = combined Help/Story driver (loose sibling: Wolf ShowArticle+HelpScreens):
+  - save [0xa5d2],[0xa834](g_a834),[0xa836](g_a836); [0xa5d2]=0
+  - EGA map-mask: asm cli / mov dx,0x3c4 / mov ax,0xf02 / out dx,ax / asm sti
+  - mod13:14AF(), mod13:1601(), vw_030D(4), mod16:0132(); [0xa836]=0; [0xa834]=0x8000;
+    mod23:07DE(0x8000,0)  [push 0; push [0xa834]]
+  - OUTER loop @0A0C4: di=HelpMenu(); vw_030D(4);
+      if (di==-1) { mod13:14CF(); IN_ClearKeysDown(); restore a836/a834/a5d2; vw_030D(4);
+                    mod16:0132(); return; }
+      di = table1[di]  ([bx*2+0x716]); CA_CacheGrChunk(di) [mod13:10F9];
+      text = MK_FP(table2[di] ([bx*2+0x7b6f]), 0);  [sets [0xc935]=seg,[0xc933]=0]
+      CacheLayoutGraphics(); si=1(newpage);
+    PAGE loop @0A137: if(si){si=0; PageLayout(1); mod23:07DE(0,[0xa836]); swap [0xa834]<->[0xa836];}
+      LastScan=0; while(!LastScan); 
+      bx=LastScan-0x48; if(bx<=9) switch via jmp cs:[bx*2+0xb19]:
+        0x48/49/4b -> BACK @0A18D: if(pagenum>1){BackPage();BackPage();si=1;}
+        0x4d/50/51 -> FWD  @0A1A3: if(pagenum<numpages) si=1;
+        0x4a/4c/4e/4f -> DEFAULT @0A1B1
+      @0A1B1: if(LastScan==1/*esc*/) { mod15:0990(&table2[di]); IN_ClearKeysDown(); goto OUTER; }
+              else goto PAGE loop.
+  Locals [bp-2]=save_a834,[bp-4]=save_a836,[bp-6]=save_a5d2,[bp-8]=swap temp. si/di register.
+
+@0A1F0 (~325 b) = text/victory sequencer (no clean sibling):
+  sub sp,2; push si. vw_030D(4); mod16:0132(); mod13:14AF(); mod13:1601();
+  CA_CacheGrChunk(0x30); CA_CacheGrChunk(0x2f); CA_CacheGrChunk(0x1287);
+  text = [0xa07d] (far seg); [0xc933]=0; CacheLayoutGraphics(); mod4:20B9(7);
+  then a 2nd pass: xor ax; PageLayout(0); mod23:07DE(0,[0xa836]); VWB_DrawPic(0x12a,0xb8,0x2f);
+  sprite-cache loops: si=0..0x46 { mod14:0F51(); if(ax) break; mod23:0AD7(1); } (x2 blocks);
+  if(pagenum<numpages) loop; mod4:2084(); mod15:0990(&[0xa07d]); mod15:0990(&[0x7bcd]);
+  mod15:0990(&[0x7bcf]); mod13:14CF(); IN_ClearKeysDown(); vw_030D(4); mod16:0132();
+  mod13:1544(). Needs externs: table article ptr [0xa07d], [0x7bcd],[0x7bcf]; helper sigs
+  derivable from matched mod13/15/16/23/4. EGA/inline-asm reproducible via `asm`.
