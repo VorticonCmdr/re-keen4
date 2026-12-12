@@ -1494,3 +1494,53 @@ void Func0D812(obj *o)
 	}
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
+
+//===========================================================================
+// @0D8CB - council-member master think: shares the gear dispatch (f36 0/8/
+//          0x29/0x31) with @0D812, plus an idle branch that, once triggered
+//          (f38) and facing right, latches the "look" pose (f1c=0x98c) and
+//          picks the frame by facing.  Always redraws.
+//===========================================================================
+void Func0D8CB(obj *o)
+{
+	if (o->f36 == 0)
+	{
+		mod18_09E5(0x14);
+		o->f16 = o->fe << 3;
+		o->f18 = 0;
+		mod6_120A(o, 0x11a2);
+		g_cb3d = 0;
+	}
+	else if ((o->f36 & 0xfff8) == 8)
+		Func0D159();
+	else if (o->f36 == 0x29)
+	{
+		g_c9a5 = g_a5ce << 3;
+		g_c9a3 = 0;
+		mod6_06A5(o);
+	}
+	else if (o->f36 == 0x31)
+	{
+		g_c9a5 = (int)g_a5ce * -8;
+		g_c9a3 = 0;
+		mod6_06A5(o);
+	}
+	else
+	{
+		if (o->f38 == 0)
+			goto latch;
+		if (o->fe == -1)
+			goto frame;
+		if (o->f3c == 0)
+			goto draw;
+		if (o->fe != 1)
+			goto draw;
+latch:
+		o->f1a = 0;
+		o->f1c = (objtype *)0x98c;
+frame:
+		o->f1e = (o->fe == 1) ? *(int *)0x98e : *(int *)0x98c;
+	}
+draw:
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
