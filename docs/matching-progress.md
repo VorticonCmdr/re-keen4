@@ -567,3 +567,19 @@ Loop (re-entry 0x69f=0x4AFF, si/dx persist; si&=7 each phase):
 Two 8-byte DGROUP tables at 0x22a (OR masks) and 0x232 (AND masks) -> Stage 5.
 
 K4_MOD02: 5/22 functions done (1679 b). 17 to go. Module still disabled.
+
+### @04BCD next: scaled-offset-table precompiler (~257 b, 0x4BCD-0x4CCE)
+
+Allocates 0x7530 bytes via MM_GetPtr (mod15:071B) into g_a0ef, then a
+for([bp-0xa]=0; [bp-0xa]<0xc8; [bp-0xa]++) loop (200 scanlines) that builds a
+per-row table of accumulated offsets. Two inner passes read word-lists through
+far pointers constructed from the g_a0f3 / g_a0f1 segment+offset tables
+(es:[bx+4]), accumulating a running offset si, writing words to the g_a0ef
+output via a far pointer [bp-8], terminated by -1 (writes 0xffff). EGA GC port
+writes outw(0x3ce,0x0104) and outw(0x3ce,4) select planes between passes.
+Needs full trace of the far-ptr table construction next turn.
+
+@04CCF after it: 4-arg far-ptr function (args [bp+6],[bp+0xa],[bp+0xc],[bp+0xe]),
+a0000-segment screen writes, sorted-offset merge with -1 sentinels.
+
+K4_MOD02: 6/22 (1899 b). 16 to go. Module still disabled.
