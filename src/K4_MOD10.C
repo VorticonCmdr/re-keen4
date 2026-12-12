@@ -19,12 +19,13 @@ typedef struct obj {
 	int		f2;		/* 0x02 obclass */
 	int		f4;		/* 0x04 */
 	int		f6;		/* 0x06 */
-	char		pad8[2];	/* 0x08-0x09 */
+	int		f8;		/* 0x08 */
 	unsigned	fa;		/* 0x0a x (<<8 fixed) */
 	unsigned	fc;		/* 0x0c y (<<8 fixed) */
 	int		fe;		/* 0x0e */
 	int		f10;		/* 0x10 */
-	char		pad12[4];	/* 0x12-0x15 */
+	int		f12;		/* 0x12 */
+	char		pad14[2];	/* 0x14-0x15 */
 	int		f16;		/* 0x16 */
 	int		f18;		/* 0x18 */
 	char		pad1a[2];	/* 0x1a-0x1b */
@@ -42,9 +43,9 @@ typedef struct obj {
 	unsigned	f32;		/* 0x32 */
 	char		pad34[2];	/* 0x34-0x35 */
 	int		f36;		/* 0x36 */
-	char		pad38[2];	/* 0x38-0x39 */
+	int		f38;		/* 0x38 */
 	int		f3a;		/* 0x3a */
-	char		pad3c[2];	/* 0x3c-0x3d */
+	int		f3c;		/* 0x3c */
 	int		f3e;		/* 0x3e */
 	int		f40;		/* 0x40 */
 	int		f42;		/* 0x42 */
@@ -488,4 +489,62 @@ void Func107A9(obj *o)
 		}
 	}
 	mod6_1517(o, 0xffff, 0x10);
+}
+
+//===========================================================================
+// @10812 - contact: stun (class 2) or convert to 0x22e2 (class 3).
+//===========================================================================
+void Func10812(obj *a, obj *b)
+{
+	if (b->f0 == 2)
+	{
+		mod7_13E9();
+		return;
+	}
+	if (b->f0 == 3)
+	{
+		a->f16 = 0;
+		a->f6 = 1;
+		mod6_1695(a, b, 0x22e2);
+	}
+}
+
+//===========================================================================
+// @1084C - contact: convert to 0x22e2 on class 3.
+//===========================================================================
+void Func1084C(obj *a, obj *b)
+{
+	if (b->f0 == 3)
+	{
+		a->f16 = 0;
+		mod6_1695(a, b, 0x22e2);
+	}
+}
+
+//===========================================================================
+// @10873 - walk/turn behavior: reverse at blocked edges, maybe trigger 0x224c.
+//===========================================================================
+void Func10873(obj *o)
+{
+	if (o->fe == 1 && o->f3c != 0)
+	{
+		o->fa -= o->f12;
+		o->fe = 0xffff;
+		o->f8 = mod21_0038() >> 5;
+		mod6_120A(o, (int)o->f1c);
+	}
+	else if (o->fe == -1 && o->f38 != 0)
+	{
+		o->fa -= o->f12;
+		o->fe = 1;
+		o->f8 = mod21_0038() >> 5;
+		mod6_120A(o, (int)o->f1c);
+	}
+	if (o->f36 == 0)
+	{
+		o->f18 = 0xfff0;
+		o->f6 = 2;
+		mod6_120A(o, 0x224c);
+	}
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
