@@ -12,6 +12,13 @@ extern int	scv1;			// [0xc92b]
 extern int	scv2;			// [0xc92d]
 extern int	scv3;			// [0xc92f]
 
+extern word	g_a834,g_a836;	// screen/buffer offsets (Stage-5 names TBD)
+
+// VW routines, called by far-masked target - real names resolve at Stage 6 link:
+extern void vwa_0AD7(int on);				// mod23:0AD7
+extern void vwa_0499(word a,word b,int w,int h);	// mod23:0499
+extern void vw_0C62(int x,int y,int chunk);	// mod22:0C62
+
 //===========================================================================
 
 /*
@@ -96,4 +103,25 @@ void ScanFour(void)
 	scv1 = ScanNumber();
 	scv0 = ScanNumber();
 	ScanToEOL();
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= ScanPicCommand - draw a pic at (scv3&~7,scv2) and hold for scv0 tics
+=
+=====================
+*/
+
+void ScanPicCommand(void)
+{
+	ScanFour();
+	vwa_0AD7(1);
+	vwa_0499(g_a836,g_a834,0x28,0xc8);
+	TimeCount = 0;
+	while (scv0 > TimeCount)
+		;
+	vw_0C62(scv3 & 0xfff8,scv2,scv1);
 }
