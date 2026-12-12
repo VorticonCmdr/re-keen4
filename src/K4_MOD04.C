@@ -275,19 +275,16 @@ extern unsigned	g_89a5[];			// table of segment values @0x89a5
 
 //===========================================================================
 // @0775F - merge two plane/mask tables (seg a into seg b area), debug.
-// WIP: semantically exact (26/98 b match); the loop's register allocation
-// differs (Borland -O puts seg6->SI, masked->DX; image wants masked->SI,
-// seg6->CX, counter->DX).  register keyword + decl order have no effect.
-// Revisit before enabling the module.
+// WIP: 40/98 b match.  Register alloc SOLVED by using NO register keyword
+// (Borland -O auto: counter->DX, masked->SI, seg6->CX, value->DI == image).
+// Remaining diff is pure ES-vs-BX scheduling in the far derefs: image loads
+// ES first on the seg8 READ and BX first on the seg6 RMWs; this build does the
+// opposite.  Not steerable via ptr-var or folded-offset forms (both tried).
 //===========================================================================
 void Func775F(int p6, int p8)
 {
-	unsigned	seg8;
-	int		save;
-	unsigned	seg6;
-	register int	si;
-	register int	di;
-	int		i;
+	unsigned	seg8, seg6;
+	int		save, si, di, i;
 
 	seg8 = g_89a5[p8];
 	seg6 = g_89a5[p6];
