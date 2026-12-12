@@ -67,6 +67,7 @@ extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
 extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
+extern unsigned	g_a86d;				// [0xa86d] map tile-ptr segment (plane 2)
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
@@ -777,4 +778,93 @@ void Func119FC(int x, int y, int dir)
 		break;
 	}
 	mod6_118C(g_a85a, 0x316a);
+}
+
+//===========================================================================
+// @11A96 - clip the object's motion (g_c9a5 horizontal, g_c9a3 vertical)
+//          against solid (0x1f) tiles in whichever direction it is heading,
+//          reversing or stopping it at a wall.
+//===========================================================================
+void Func11A96(obj *o)
+{
+	unsigned	t;
+	unsigned	tile;
+
+	/* NOTE: the image emits `imul dx(0xc); imul [g_a5ce]` (constant factor
+	   first); bcc -O always reassociates `fe*0xc*g_a5ce` to multiply the
+	   memory operand first (`imul [g_a5ce]; imul dx`).  No single-expression
+	   phrasing reproduces the image order, and a temp either spills (sub
+	   sp,6) or emits a dead `mov si,ax`.  Same register-scheduling quirk as
+	   the phantom-SI reservation (this function pushes SI but never uses it).
+	   Left in the readable form; blocks byte-exactness of this one func. */
+	g_c9a5 = o->fe * 0xc * (int)g_a5ce;
+	g_c9a3 = o->f10 * 0xc * (int)g_a5ce;
+	if (o->fe == 1)
+	{
+		t = o->f26 + g_c9a5;
+		tile = t >> 8;
+		if (o->f30 != tile)
+		{
+			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
+			{
+				o->fe = 0xffff;
+				g_c9a5 -= t & 0xff;
+			}
+		}
+	}
+	else if (o->fe == -1)
+	{
+		t = o->f22 + g_c9a5;
+		tile = t >> 8;
+		if (o->f2c != tile)
+		{
+			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
+			{
+				o->fe = 1;
+				g_c9a5 += 0x100 - (t & 0xff);
+			}
+		}
+	}
+	else if (o->f10 == 1)
+	{
+		t = o->f28 + g_c9a3;
+		tile = t >> 8;
+		if (o->f32 != tile)
+		{
+			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+			{
+				if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile - 2] >> 1) << 1) + o->f2c) == 0x1f)
+				{
+					g_c9a3 = 0;
+					o->f4 = 1;
+				}
+				else
+				{
+					o->f10 = 0xffff;
+					g_c9a3 -= t & 0xff;
+				}
+			}
+		}
+	}
+	else if (o->f10 == -1)
+	{
+		t = o->f24 + g_c9a3;
+		tile = t >> 8;
+		if (o->f2e != tile)
+		{
+			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+			{
+				if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile + 2] >> 1) << 1) + o->f2c) == 0x1f)
+				{
+					g_c9a3 = 0;
+					o->f4 = 1;
+				}
+				else
+				{
+					o->f10 = 1;
+					g_c9a3 += 0x100 - (t & 0xff);
+				}
+			}
+		}
+	}
 }

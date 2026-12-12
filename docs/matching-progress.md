@@ -1355,3 +1355,50 @@ at 0xd77 makes the whole module byte-exact (0 diffs, fixups masked).
   pad is purely a whole-module layout/link detail to settle at Stage 6 (the
   original build's exact jump-table alignment mechanism is not yet identified --
   not reproducible from C or via bcc/bcc+TASM with the matched flags).
+
+## K4_MOD11 (Stage 4) — progress + the multiply-reassociation wall
+
+Reconstructed function-by-function in image order from 0x10D58. As of this
+session: **50 functions byte-exact** (through @119FC), module at ~3389 B matched
+of 4648. Module stays DISABLED (WIP) until complete.
+
+New idioms confirmed this session (all in K4_MOD11.C):
+- Re-face ternary ordered so the `+1` arm is the jumped-to one:
+  `o->fe = (g_a858->fa < o->fa) ? 0xffff : 1;` (jae -> the `1` arm).
+- `x = x + expr` routes the add through a register (`mov r,x; add r,e; mov x,r`)
+  whereas `x += expr` does `add [x],e`. Used for @11307 ballistic arc.
+- Pre-increment tested as a value loads to a register: `if (++o->f40 != 0xb)`
+  gives `inc [m]; mov ax,[m]; cmp ax,0xb`, vs a separate `o->f40++;` then
+  `if (o->f40 != 0xb)` which re-reads memory (`cmp [m],0xb`).
+- Shared-zero: `o->fe = o->f16 = 0;` -> `xor ax,ax; mov [f16],ax; mov [fe],ax`
+  (right operand stored first), vs two immediate stores.
+- `(o->fe << 5) / 2` is emitted literally (shl 5; cwd; sub; sar 1) — NOT folded
+  to `<< 4`.
+- if/else-if/else-if arms can share a same-segment tail call (`push cs; call`).
+
+### The multiply-reassociation wall (@11A96, the one unmatched func)
+
+@11A96 (tile-collision clipper) is **516/530 bytes exact**; the only 14 diff
+bytes are the two velocity setups:
+
+    g_c9a5 = o->fe * 0xc * (int)g_a5ce;   // o->f10 for g_c9a3
+
+The image emits constant-factor-first:  `mov dx,0xc; imul dx; imul [g_a5ce]`.
+bcc -O ALWAYS reassociates `reg * const * mem` to multiply the **memory**
+operand first: `imul [g_a5ce]; imul dx`.  Verified every operand ordering
+(`fe*0xc*ce`, `0xc*fe*ce`, `ce*0xc*fe`, `ce*(fe*0xc)`, `fe*(0xc*ce)`) — all
+reassociate mem-first.  The only way to get const-first is a temp
+(`c = fe*0xc; g = c*ce;`) but under this function's register pressure the temp
+spills (`sub sp,6` vs the image's `sub sp,4`), and `register int c` adds a dead
+`mov si,ax`.  The two orderings are the same length (9 B), so everything after
+realigns — hence 516/530.
+
+This is the same register-scheduling quirk family as the phantom-SI reservation
+(@11A96 pushes SI but never uses it).  It blocks exact bytes for this one
+function with the current toolchain understanding; the C logic is verified
+correct.  Left in readable `fe*0xc*g_a5ce` form with a NOTE comment.
+
+Remaining in K4_MOD11: @11A96 (reassoc-blocked), @11CA8 (big multi-sprite draw
+using a mod0 long-shift runtime helper `lcall 0:06E2` with cl=2 on the
+[0xa5cc:0xa5ca] long), and the functions from ~0x11D2B to the module end
+0x11F80.
