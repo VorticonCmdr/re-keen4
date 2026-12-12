@@ -1043,6 +1043,58 @@ void Func8833(void)
 	*(int *)((char *)g_a856 + 0xa) = 0;
 }
 
+// ---- @089E7 scroll-bound setup support -----------------------------------
+extern int	g_c63b, g_a86f, g_a5b1;
+extern unsigned	g_c7d1, g_c7cf;				// unsigned: +W-1 keeps add;dec (no fold)
+extern int	g_c6a7, g_c6a5;
+extern int	g_a883, g_a881, g_a87f, g_a87d;
+extern void	mod16_131B(int a, int b);		// mod16:131B
+
+//===========================================================================
+// @089E7 - compute scroll/clip bounds from an object's position.
+//===========================================================================
+void Func89E7(obj *o)
+{
+	int	tmp;	/* [bp-2] */
+	int	di;
+
+	g_c63b = 0x8c;
+	if (((unsigned *)o)[5] < 0x980)
+		tmp = 0;
+	else
+		tmp = ((unsigned *)o)[5] - 0x980;
+	if (g_a86f == 0)
+	{
+		if (((unsigned *)o)[6] < 0x500)
+			di = 0;
+		else
+			di = ((unsigned *)o)[6] - 0x500;
+	}
+	else
+	{
+		if (((unsigned *)o)[0x14] < 0x8c0)
+			di = 0;
+		else
+			di = ((unsigned *)o)[0x14] - 0x8c0;
+	}
+	if (g_a5b1 == 0)
+		mod16_131B(tmp, di);
+	g_c6a7 = g_c7d1 + 0x15 - 1;
+	g_c6a5 = g_c7cf + 0xe - 1;
+	g_a883 = g_c7d1 - 4;
+	if (g_a883 < 0)
+		g_a883 = 0;
+	g_a881 = g_c6a7 + 4;
+	if (g_a881 < 0)
+		g_a881 = 0;
+	g_a87f = g_c7cf - 4;
+	if (g_a87f < 0)
+		g_a87f = 0;
+	g_a87d = g_c6a5 + 4;
+	if (g_a87d < 0)
+		g_a87d = 0;
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 // Positioned here to keep OBJ function order == image order (8833 < 9034).

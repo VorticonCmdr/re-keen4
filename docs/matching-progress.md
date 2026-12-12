@@ -1056,3 +1056,16 @@ out: g_a877->0). Key idioms:
   both arg words with 0, so it works as (0,0). A real prototype can't do both.
 - chained assign `g_a836 = g_a879 = X` stores a879 first then a836.
 Module 4: 12/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).
+
+## @089E7 MATCHED (scroll/clip-bound setup, 222 b)
+Computes refresh window bounds from an object's position (obj offsets 0xa/0xc/
+0x28 accessed via ((unsigned*)o)[5/6/0x14] since the struct uses pad8). Idioms:
+- if/else BRANCH ORDER: the image tests `< const` with the zero-case as the
+  TRUE/first branch (jae skips to the subtract). Write `if (x < K) v=0; else
+  v=x-K;`, NOT `if (x >= K) v=x-K; else v=0;` (the latter emits jb, not jae).
+  Same for the `if (g_a86f == 0) {..} else {..}` selector.
+- UNSIGNED defeats constant-folding: `g_c7d1 + 0x15 - 1` with g_c7d1 SIGNED folds
+  to `add 0x14`; with g_c7d1 UNSIGNED it stays `add 0x15; dec ax` (matches image).
+  Unsigned also uses `sub ax,4` for `-4` where signed uses `add ax,0xfffc`.
+  (The 0-clamps stay signed ints so `if(x<0)` isn't optimized away.)
+Module 4: 13/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).

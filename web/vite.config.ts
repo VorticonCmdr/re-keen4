@@ -43,6 +43,11 @@ function keen4AssetsPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), keen4AssetsPlugin()],
+  resolve: {
+    alias: {
+      util: path.resolve(__dirname, 'src/shims/util.ts'),
+    },
+  },
   server: {
     port: 5173,
     strictPort: false,
