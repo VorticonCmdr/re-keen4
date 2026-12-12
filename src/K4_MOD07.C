@@ -78,6 +78,7 @@ extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
 extern void	mod4_1897(obj *ob);		// mod4:1897
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
+extern void	mod8_0C78(unsigned x,unsigned y,int frame);	// mod8:0C78 (draw sprite)
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern int	g_13be[];			// DGROUP @0x13be per-direction speed table
 extern int	g_13d0[];			// DGROUP @0x13d0 per-direction x-velocity table
@@ -999,5 +1000,55 @@ void Func0CE50(obj *o)
 		}
 		o->f1c = (objtype *)0x11a2;
 		o->f6 = 1;
+	}
+}
+
+//===========================================================================
+// @0CF05 - draw the helper sprite (rescued Keen / council member) that rides
+//          along with the object: by the object's current state (f1c) pick the
+//          offset and frame, mirroring left/right on facing (fe).
+//===========================================================================
+void Func0CF05(obj *o)
+{
+	if (o->f1c == (objtype *)0xd6a)
+	{
+		if (o->fe == 1)
+			mod8_0C78(o->fa + 0x100, o->fc + 0x40, 2);
+		else
+			mod8_0C78(o->fa - 0x80, o->fc + 0x40, 6);
+	}
+	if (o->f1c == (objtype *)0x11fc)
+	{
+		if (o->fe == 1)
+			mod8_0C78(o->fa + 0x100, o->fc + 0x20, 2);
+		else
+			mod8_0C78(o->fa, o->fc + 0x20, 6);
+	}
+	if (o->f1c == (objtype *)0x12b0)
+		mod8_0C78(o->fa + 0x80, o->fc + 0x120, 4);
+	if (o->f1c == (objtype *)0x1256)
+		mod8_0C78(o->fa + 0x50, o->fc - 0xa0, 0);
+	if (o->f1c == (objtype *)0xda6)
+		mod8_0C78(o->fa + 0x50, o->fc - 0xa0, 0);
+	if (o->f1c == (objtype *)0xfe0)
+	{
+		if (o->fe == 1)
+			mod8_0C78(o->fa + 0x100, o->fc + 0x40, 2);
+		else
+			mod8_0C78(o->fa - 0x80, o->fc + 0x40, 6);
+	}
+	if (o->f1c == (objtype *)0x101c)
+	{
+		if (o->fe == 1)
+			mod8_0C78(o->fa + 0x60, o->fc + 0x40, 0);
+		else
+			mod8_0C78(o->fa + 0xc0, o->fc + 0x40, 0);
+	}
+	if (o->f1c == (objtype *)0x1058)
+	{
+		if (o->fe == 1)
+			mod8_0C78(o->fa + 0x60, o->fc + 0x180, 4);
+		else
+			mod8_0C78(o->fa + 0xc0, o->fc + 0x180, 4);
 	}
 }
