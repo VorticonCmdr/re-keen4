@@ -63,6 +63,9 @@ extern void	farfree(void far *p);
 extern void	mod13_00E6(int handle,void far *buf,long len);	// CA far read
 extern void	mod13_0132(int handle,void far *buf,long len);	// CA far write
 
+// --- main (@04401) ---
+extern int	g_7af4,g_7a9a,g_7a98;
+
 //===========================================================================
 
 /*
@@ -419,4 +422,29 @@ void CombineEGA(void)
 	close(dst);
 	close(src);
 	remove("EGA2.CK4");
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= main  (@04401)
+=
+=====================
+*/
+
+void main(void)
+{
+	CombineEGA();
+	if (us_06A9("DEMO"))
+		g_7af4 = 1;
+	if (us_06A9("JOYPAD"))
+		g_7a9a = 1;
+	InitGame();
+	MemError();
+	if (g_7b5a || g_7b5e)
+		g_7a98 = 1;
+	DemoLoop();
+	Quit("Demo loop exited???");
 }

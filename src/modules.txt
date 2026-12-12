@@ -4,7 +4,7 @@
 # Uncomment each module as its source is written and matched.
 #
 # --- game logic modules 1-12 (filenames TBD, Stage 4) ---
-#3D60   K4_MOD01.C
+3D60   K4_MOD01.C
 #4461   K4_MOD02.C
 #61B6   K4_MOD03.C
 #7159   K4_MOD04.C
