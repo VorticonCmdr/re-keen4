@@ -74,6 +74,7 @@ extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
+extern void	mod4_1897(obj *ob);		// mod4:1897
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern int	g_13be[];			// DGROUP @0x13be per-direction speed table
@@ -521,4 +522,25 @@ void Func0C548(obj *o)
 	if (Func0BEA7(o))
 		return;
 	o->f1c = (objtype *)0x98c;
+}
+
+//===========================================================================
+// @0C5B2 - load the tile's info word under the object's tile cell: set the
+//          clipped x/y from the high/low bytes, mark on-screen, run the
+//          contact handler (mod6:120A) then the think reset (mod4:1897).
+//===========================================================================
+void Func0C5B2(obj *o)
+{
+	unsigned far	*fp;
+	unsigned	di;
+
+	fp = (unsigned far *)MK_FP(g_a86d, 0) + (g_c9a7[o->f32] >> 1) + o->f2c;
+	di = *fp;
+	o->fc = ((di & 0xff) << 8) - 0x100 + 0xf;
+	o->fa = (di >> 8) << 8;
+	o->f20 = 1;
+	o->f6 = 0;
+	mod6_120A(o, o->f1c->t1c);
+	o->f6 = 1;
+	mod4_1897(o);
 }

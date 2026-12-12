@@ -1567,3 +1567,18 @@ keep the dead break-target epilogue -- exactly the image.  Plus shared-zero
 byte-exact once linked).  See memory [[switch-guard-break-fallthrough]].
 Note: objdiff --resync still can't anchor @0C39C until @0C252 (23 B short) is
 fixed; verified via direct masked byte comparison instead.
+
+### K4_MOD07 @0C548 byte-exact; @0C5B2 reconstructed (far-read si/di swap)
+@0C548 (106 B) matched FIRST TRY: velocity-clamp of g_c9a5 toward o->f3e-o->fa
+by g_a5ce<<4, if(di<0)/else if(di>0) arms, then f3e=0/BEA7/sprite.  Here o->SI
+and `int di`->DI naturally (plain arithmetic, no far read).
+
+@0C5B2 (118 B, tile-info loader: fc/fa from the map info word, f20/f6 flags,
+mod6_120A(o,o->f1c->t1c), mod4_1897(o)) is LOGIC-COMPLETE but hits the SAME far-
+read si/di swap as @0C252: reading `di = *((far*)MK_FP(seg,0)+idx)` makes bcc put
+o->DI and the far-result->SI with an extra f32 spill (sub sp,6 vs image's 4);
+the image has o->SI, far-result->DI, no spill.  CONFIRMED the swap is caused by
+the far-map `les; mov di,es:[bx]` read, NOT present in plain-arithmetic funcs
+(@0C548 clean).  This blocks @0C252 AND @0C5B2 and will recur in tile-reading
+game code -- the next focused scratch-isolation target (like the epilogue crack
+this session).  Added extern mod4_1897.
