@@ -889,3 +889,17 @@ Enabled set unchanged: 13 modules, 48591 b, 100%.
   while(1)+inner do-while(continue-cond), not gotos.
   Also: far sprite-table ptr via MK_FP(g_c7d7, si*0x12+0xf748); grseg size calc
   (hdr[3]+hdr[7]*5+0xf)&0xfff0; dead `accum += size` store kept by -O (never read).
+
+@0763C DebugVideo (291 b) DONE (4/24). EGA page dump + bioskey ESC-wait.
+  - busy-wait on scancode: `while(!g_a5c7)` (word-promote mov al/mov ah,0/or ax,ax),
+    NOT `==0` (which Borland folds to a byte cmp).
+  - direction split written `if(di<0xce00){forward}else{reverse}` so the forward
+    loop is the fall-through (image: jae reverse; forward; ...; reverse:).
+  - two for-loops call mod23_0499(di+(si<<6), si*0x28, 0x28, 1); si<<6 => mov cl,6.
+NEXT @0775F (98 b): void f(int a, int b). seg8=g_89a5[b]; seg6=g_89a5[a];
+  for(dx=0;dx<0x40;dx++){ di=seg8[dx]; save=seg8[dx+0x10]; seg6[dx]&=di;
+  seg6[dx+0x10]&=di; seg6[dx+0x10]|=save; }  -- BUT image copies dx->si
+  (mov ax,dx;mov si,ax) and uses si for the offset-0 table, dx for offset-0x20.
+  Needs the exact two-index source form worked out. g_89a5 = word[] of segments.
+Then @077C1, @0792A ... (~20 more fns in module 4).
+Enabled set unchanged: 13 modules, 48591 b, 100%.
