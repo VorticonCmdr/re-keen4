@@ -223,3 +223,10 @@ mod22:0C62/0DBC). A big switch-pad function. Then @9A7C, @9A9E, @9B52, @9D33, @9
 
 **Session tally (Stage 4):** 7 game-module functions byte-exact across 2 modules (K4_MOD01 2/8,
 K4_MOD05 5/13); approach + layout rules proven. Neither module enabled in modules.txt yet.
+
+**@97EA jump table (scanned, at seg-offset 0x331 = image 0x99F1):** `toupper(c); switch(c)` over
+'B'..'T' (19 entries, default -> 0x99EA). Handlers: 'B'->0x981B, 'C'->0x986B, 'E'->0x985B,
+'G'->0x98FF, 'L'->0x98BC, 'P'->0x985B (shares 'E'), 'T'->0x98F5; all others default. Tail
+(0x9A1A+) is the `^P`/`^E` page end-marker detection (sets [0xc927]=1 on "^E"/"^P"). This is a
+page/text-command formatter (color [0x6025], position [0x6020]/[0x6022], pics mod22:0C62/0DBC).
+Reconstruct with each case decoded; expect a switch-pad align byte after the jump table.
