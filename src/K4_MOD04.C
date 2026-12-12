@@ -910,6 +910,67 @@ void Func816F(void)
 	}
 }
 
+// ---- @08669 scroll-refresh support --------------------------------------
+extern int	g_a877, g_a879, g_a875, g_a836, g_a5c8;	// scroll deltas / origins
+extern unsigned	g_c7db, g_c7dd;				// pixel scroll offsets
+extern void	mod22_042E(int a, int b, int c);	// mod22:042E
+
+//===========================================================================
+// @08669 - refresh the newly-scrolled screen edges (RF_Refresh-ish).
+//===========================================================================
+void Func8669(void)
+{
+	int		tmp;		/* [bp-2] */
+	register int	si;
+	register int	di;
+
+	if (g_a877 > 0x98)
+	{
+		si = g_a877 - 0x98;
+		di = g_a879 + g_a832 + 8;
+		tmp = g_a836 + g_a832 + 8;
+		mod23_0499(di, tmp, 0x18, si);
+		mod22_042E((g_c7dd + 0x88) >> 3, -(0x10 - si) + g_c7db, 0x7b);
+		di = g_a879 + g_a832 + 0x408;
+		tmp = g_a836 + g_a832 + (si << 6) + 8;
+		si = 0x98;
+	}
+	else
+	{
+		di = g_a879 + g_a832 + ((0x98 - g_a877) << 6) + 0x408;
+		tmp = g_a836 + g_a832 + 8;
+		si = g_a877;
+	}
+	if (si > 0)
+		mod23_0499(di, tmp, 0x18, si);
+	if (g_a875 != 0)
+	{
+		si = 0xa8 - g_a877;
+		di = g_a5c8 + g_a832 + (g_a877 << 6) + 8;
+		tmp = g_a836 + g_a832 + (g_a877 << 6) + 8;
+		mod23_0499(di, tmp, 0x18, si);
+		si = g_a877;
+		di = g_a879 + g_a832 + 8 - 3;
+		tmp = g_a836 + g_a832 + 8 - 3;
+		if (si > 0)
+			mod23_0499(di, tmp, 3, si);
+	}
+	else
+	{
+		si = g_a877 - 0x48;
+		if (si > 0)
+		{
+			di = g_a879 + g_a832 + 8 - 3;
+			tmp = g_a836 + g_a832 + 8 - 3;
+			if (si > 0)
+				mod23_0499(di, tmp, 3, si);
+		}
+	}
+	if (g_a877 >= 0x48)
+		mod22_042E((g_c7dd + 0x28) >> 3, (g_a877 - 0xa8) + g_c7db, 0x7a);
+	mod22_0A84();
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 //===========================================================================

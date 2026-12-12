@@ -1027,3 +1027,14 @@ g_18f4 is a char far* table (push ds for near dest -> far); US_MeasureString
 (mod1:0000) centering `((0x14-mh)>>1)+0x28-2` with mh unsigned (shr); long score
 args are direct (g_7ad2 long) or (long)int with cdq (g_7ada/g_7aec/g_7adc).
 Module 4: 10/24 fully matched (5337/5412 b) + @0775F 40/98 + 4 stubs.
+
+## @08669 MATCHED (scroll-edge refresh, 458 b)
+Draws newly-exposed screen edges after a scroll via mod23_0499 (VW_ScreenToScreen,
+4 args) + mod22_042E (3 args) + mod22_0A84 (update). Key idioms:
+- `g_c7db - (0x10 - si)` must be written `-(0x10 - si) + g_c7db` to get the image's
+  `neg ax; add ax,[c7db]` (keep result in AX) instead of `mov dx,[c7db]; sub dx,ax`.
+- REASSOCIATION BOUNDARY: `g_a877 - 0xa8 + g_c7db` with BOTH globals `int` lets -O
+  reassociate to `[a877]; add [c7db]; add -0xa8` (memory operands grouped, const last).
+  Declaring g_c7db `unsigned` (int - const + unsigned) creates a type boundary that
+  forces strict left-to-right `[a877]; add -0xa8; add [c7db]` — matching the image.
+Module 4: 11/24 fully matched + @0775F 40/98 + 3 stubs.
