@@ -884,3 +884,35 @@ void Func0CC43(obj *o)
 	}
 	Func0CB9D(o);
 }
+
+//===========================================================================
+// @0CCF9 - gem-grab tile gate: if the tile under the object is not the grab
+//          marker (prop&0x7f != 1) reset and resume pickup; otherwise branch
+//          on the card direction and resume pickup.
+//===========================================================================
+void Func0CCF9(obj *o)
+{
+	unsigned far	*fp;
+
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f2e] >> 1) << 1) + o->f34;
+	if ((((unsigned char far *)MK_FP(g_c923, 0))[*fp + 0x44a6] & 0x7f) != 1)
+	{
+		g_c9a3 = 0;
+		o->f1c = (objtype *)0xef0;
+		Func0CB9D(o);
+		return;
+	}
+	switch (g_a852)
+	{
+	case 0:
+		o->f1c = (objtype *)0xef0;
+		o->f10 = 0;
+		break;
+	case 1:
+		o->f1c = (objtype *)0xf68;
+		o->f10 = 1;
+		Func0CD8C(o);
+		break;
+	}
+	Func0CB9D(o);
+}
