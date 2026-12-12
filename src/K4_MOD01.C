@@ -44,6 +44,8 @@ extern int	us_06A9(char *parm);			// mod19:06A9 (parm check)
 extern void	mod0_057D(int x);			// mod0:057D
 extern unsigned	g_a06d;					// [0xa06d] saved text-screen seg
 extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
+extern long	g_memstat[];				// [0xa08d] four free-mem longs
+extern unsigned	g_a073;					// [0xa073] saved text-screen seg
 
 //===========================================================================
 
@@ -217,4 +219,44 @@ void Quit(char *error)
 			bioskey(0);
 	}
 	mod0_057D(0);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= RunTED  (@407D) - shut down and launch the TED5 level editor
+=
+=====================
+*/
+
+void RunTED(void)
+{
+	ShutdownId();
+	execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= MemError  (@409D) - if total free memory is too low, bail out to DOS
+=
+=====================
+*/
+
+void MemError(void)
+{
+	unsigned	screen;
+
+	if (g_memstat[0]+g_memstat[1]+g_memstat[2]+g_memstat[3] >= 0x4baf0L)
+		return;
+	ca_10F9(0x1282);
+	screen = g_a073;
+	ShutdownId();
+	movedata(screen,7,0xb800,0,0xfa0);
+	gotoxy(1,0x18);
+	mod0_057D(1);
 }
