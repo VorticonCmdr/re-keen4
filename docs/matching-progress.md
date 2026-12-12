@@ -688,3 +688,27 @@ non-zero constant among reused-ax zeros is the tell of a `long` argument (or a
 long/int arg boundary). When a call's arg types are ambiguous, read the CALLEE's
 prologue: `mod14:0FA0` reads [bp+6]/[bp+8] as a long (low/high) via sbb and
 [bp+0xa] as the int, which fixed the K4_MOD03 @06243 signature as (long,int).
+
+## K4_MOD03.C (base 0x61B6) status
+MATCHED (4/4 committed, 474 b): @061B6 grseg-range flag loop, @06213 gamestate
+init, @06243 Game Over sequence, @06283 SaveTheGame (272 b, Carmack compress).
+Key mod-3 externs found: gamestate @0x7a9c (0x56 b); g_a864/g_a866 map dims;
+g_a869[3] plane sizes; g_a858 object-list head (link @0x48); g_7b6e (char),
+g_a868 (char) display scale; g_a871 out-of-memory flag; g_a5b7 (window var).
+mod13:0132 = far write (int,farptr,long); mod13:00E6 = far read (same sig);
+mod13:051E = Carmack compress (0xabcd tag); mod15:071B=MM_GetPtr,
+mod15:0990=MM_FreePtr, mod15:0F6D=MM_SetLock(?), mod0:07AB=huge-ptr normalize.
+
+### NEXT TARGET @06390 (large, ~0x130 b, decoded; the 0640E retf is an OOM
+early-return, control continues to 0640F — ONE function, not two):
+  read gamestate via mod13_00E6(handle, (far)g_7a9c, 0x56L); if 0 return 0;
+  g_7b6e >>= 1; g_a868--; Func6743(0);   // far call same-seg (push cs;call near)
+  if (g_a871) { g_a871=0; mod19_1046(0x14,8); g_a5b7+=0x14;
+                mod19_0EB1(str@0x259); mod22_0A84(); mod14_0EED(); return 0; }
+  g_7b6e <<= 1; g_a868++;                       // 0640F grow path
+  bp_a = g_a866*g_a864*2; mod15_0F6D(1); MM_GetPtr(&bp_c,(ulong)bp_a);
+  mod15_0F6D(0);
+  if (g_a871) { ...same OOM block, str@0x279... return 0; }
+  // 0648C: si=0; then a loop at 0648C+ (decompress/read planes) -- NOT yet decoded
+Needs Func6743 forward-decl (same-segment far fn at seg-off 0x593) and the
+0648C+ tail decoded before reconstructing.
