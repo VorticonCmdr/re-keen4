@@ -87,6 +87,7 @@ extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
+extern int	g_a5ca;				// [0xa5ca]
 int		abs(int v);
 
 //===========================================================================
@@ -502,4 +503,51 @@ void Func114C2(obj *o)
 		o->fe = 0xffff;
 	else
 		o->fe = 1;
+}
+
+//===========================================================================
+// @114E5 - contact with a class-0x10 object: run a hit counter, and on the
+//          11th hit erupt into four class-0x2e22 shards and clear every
+//          class-0x10 object on the field.
+//===========================================================================
+void Func114E5(obj *a, obj *b)
+{
+	obj	*p;
+
+	if (b->f0 != 0x10)
+		return;
+	if (a->f3e != g_a5ca)
+	{
+		a->f3e = g_a5ca;
+		a->f40 = 0;
+	}
+	if (++a->f40 != 0xb)
+		return;
+	mod18_09E5(0x2d);
+	a->fc -= 0x500;
+	a->f0 = 0x11;
+	mod6_120A(a, 0x2ef4);
+	GetNewObj(1);
+	g_a85a->fa = a->fa - 0x80;
+	g_a85a->fc = a->fc + 0x100;
+	g_a85a->f20 = 3;
+	mod6_118C(g_a85a, 0x2e22);
+	GetNewObj(1);
+	g_a85a->fa = a->fa + 0x100;
+	g_a85a->fc = a->fc + 0x180;
+	g_a85a->f20 = 3;
+	mod6_118C(g_a85a, 0x2e22);
+	GetNewObj(1);
+	g_a85a->fa = a->fa + 0x280;
+	g_a85a->fc = a->fc + 0x100;
+	g_a85a->f20 = 3;
+	mod6_118C(g_a85a, 0x2e22);
+	GetNewObj(1);
+	g_a85a->fa = a->fa;
+	g_a85a->fc = a->fc - 0x80;
+	g_a85a->f20 = 3;
+	mod6_118C(g_a85a, 0x2e22);
+	for (p = g_a858->next; p != 0; p = p->next)
+		if (p->f0 == 0x10)
+			mod4_1E7D(p);
 }
