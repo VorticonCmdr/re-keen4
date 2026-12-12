@@ -76,6 +76,7 @@ extern void	mod1_0223(char *msg);		// mod1:0223 (error/quit message)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
+extern void	mod4_1E03(int a);		// mod4:1E03
 extern void	mod4_1897(obj *ob);		// mod4:1897
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod8_0C78(unsigned x,unsigned y,int frame);	// mod8:0C78 (draw sprite)
@@ -1318,4 +1319,31 @@ void Func0D43D(obj *o)
 		return;
 	}
 	o->f36 = 0x19;
+}
+
+//===========================================================================
+// @0D4E5 - spawn the rescued council member at tile (tx,ty) with celebration
+//          index idx: place its sprite, play its sound & card, bump the found
+//          counters, then configure the new object (g_a85a) and launch it.
+//===========================================================================
+void Func0D4E5(int tx, int ty, unsigned idx)
+{
+	mod16_0F13((void far *)g_1424, 1, tx, ty, 1, 1);
+	mod18_09E5(g_13dc[idx]);
+	mod4_1EE4(g_13f4[idx]);
+	if (idx < 4)
+		g_7ae2[idx]++;
+	else if (idx == 0xa)
+		g_7aec++;
+	else if (idx == 0xb)
+		g_7ada += g_13d4[g_7aee];
+	mod4_1E03(1);
+	g_a85a->f0 = 1;
+	g_a85a->f20 = 3;
+	g_a85a->fa = tx << 8;
+	g_a85a->fc = ty << 8;
+	g_a85a->f10 = 0xffff;
+	g_a85a->f40 = g_a85a->f1e = g_140c[idx];
+	mod6_118C(g_a85a, 0x1f28);
+	g_a85a->f6 = 0;
 }
