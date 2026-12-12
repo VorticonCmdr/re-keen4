@@ -86,6 +86,7 @@ extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
+extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 int		abs(int v);
 
 //===========================================================================
@@ -198,4 +199,33 @@ void Func10ECE(obj *a, obj *b)
 	{
 		Func10EAF(a, b);
 	}
+}
+
+//===========================================================================
+// @10F14 - spawn object (class 0x28a0).
+//===========================================================================
+void Func10F14(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0xd;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 2;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	g_a85a->f10 = g_a85a->fe = 1;
+	mod6_118C(g_a85a, 0x28a0);
+}
+
+//===========================================================================
+// @10F5E - wander, occasionally re-face; attack when the player is close.
+//===========================================================================
+void Func10F5E(obj *o)
+{
+	if (mod21_0038() < g_a5ce)
+		o->fe = (o->fa > g_a858->fa) ? 0xffff : 1;
+	mod6_13FE(o, o->fe, 0xa);
+	if (g_a858->f28 < o->f28 || (int)(g_a858->f24 - o->f28) > 0x400)
+		return;
+	if (o->f22 < g_a858->f26 && o->f26 > g_a858->f22)
+		o->f1c = (objtype *)0x28fa;
 }
