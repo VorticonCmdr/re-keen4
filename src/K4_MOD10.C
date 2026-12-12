@@ -40,7 +40,11 @@ typedef struct obj {
 	unsigned	f2e;		/* 0x2e */
 	unsigned	f30;		/* 0x30 */
 	unsigned	f32;		/* 0x32 */
-	char		pad34[0x0a];	/* 0x34-0x3d */
+	char		pad34[2];	/* 0x34-0x35 */
+	int		f36;		/* 0x36 */
+	char		pad38[2];	/* 0x38-0x39 */
+	int		f3a;		/* 0x3a */
+	char		pad3c[2];	/* 0x3c-0x3d */
 	int		f3e;		/* 0x3e */
 	int		f40;		/* 0x40 */
 	int		f42;		/* 0x42 */
@@ -64,6 +68,7 @@ extern void	mod7_13E9(void);		// mod7:13E9
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_1315(obj *ob);		// mod6:1315
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
+extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -300,4 +305,45 @@ void Func10465(obj *o)
 	else
 		o->fe = 1;
 	mod6_1315(o);
+}
+
+//===========================================================================
+// @10490 - contact handler keyed on object b's class.
+//===========================================================================
+void Func10490(register obj *a, obj *b)
+{
+	a++;
+	if (b->f0 == 3)
+	{
+		mod8_0D45(b);
+		return;
+	}
+	if (b->f0 == 2)
+		mod7_13E9();
+}
+
+//===========================================================================
+// @104BE - animated/flashing behavior with a 3-step counter and sounds, then
+// draw via mod16_1629.
+//===========================================================================
+void Func104BE(obj *o)
+{
+	if (o->f3a != 0)
+		o->f18 = 0;
+	if (o->f36 != 0)
+	{
+		o->f18 = 0;
+		if (++o->f3e == 3)
+		{
+			o->f3e = 0;
+			o->f18 = 0xffbc;
+			mod18_09E5(0x10);
+		}
+		else
+		{
+			mod18_09E5(0x1c);
+			o->f18 = 0xffd8;
+		}
+	}
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
