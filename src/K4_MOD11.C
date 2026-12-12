@@ -745,3 +745,36 @@ void Func119C2(obj *o)
 		mod6_120A(o, 0x3020);
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
+
+//===========================================================================
+// @119FC - spawn object (class 0x316a) with an initial heading (0-3).
+//===========================================================================
+void Func119FC(int x, int y, int dir)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x14;
+	g_a85a->f2 = 2;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	switch (dir)
+	{
+	case 0:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 0xffff;
+		break;
+	case 1:
+		g_a85a->fe = 1;
+		g_a85a->f10 = 0;
+		break;
+	case 2:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 1;
+		break;
+	case 3:
+		g_a85a->fe = 0xffff;
+		g_a85a->f10 = 0;
+		break;
+	}
+	mod6_118C(g_a85a, 0x316a);
+}
