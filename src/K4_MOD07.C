@@ -80,6 +80,7 @@ extern void	mod4_1897(obj *ob);		// mod4:1897
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern int	g_13be[];			// DGROUP @0x13be per-direction speed table
+extern int	g_13d0[];			// DGROUP @0x13d0 per-direction x-velocity table
 extern char	g_1424[];			// DGROUP data @0x1424
 extern void	mod7_13E9(void);		// mod7:13E9
 extern int	g_c9a3;				// [0xc9a3]
@@ -798,5 +799,44 @@ void Func0CA65(obj *o)
 	{
 		g_c645 = 1;
 		o->f1c = (objtype *)0x11a2;
+	}
+}
+
+//===========================================================================
+// @0CB9D - keycard/gem pickup: set facing, fire the one-shot card-spin
+//          (switch g_a852) and the one-shot jump-and-grab event (set x/y
+//          velocity, start the grab animation, stamp the stuck-timer).
+//===========================================================================
+void Func0CB9D(obj *o)
+{
+	if (g_a850 != 0)
+		o->fe = g_a850;
+	if (g_c643 != 0 && g_c641 == 0)
+	{
+		g_c641 = 1;
+		switch (g_a852)
+		{
+		case -1:
+			o->f1c = (objtype *)0x101c;
+			break;
+		case 0:
+			o->f1c = (objtype *)0xfe0;
+			break;
+		case 1:
+			o->f1c = (objtype *)0x1058;
+			break;
+		}
+	}
+	if (g_c64b != 0 && g_c649 == 0)
+	{
+		g_c649 = 1;
+		mod18_09E5(2);
+		o->f16 = g_13d0[g_a850];
+		o->f18 = 0xffec;
+		o->f6 = 1;
+		g_cb3d = 0xa;
+		o->f1c = (objtype *)0x1166;
+		o->f10 = 1;
+		g_cb39 = g_time;
 	}
 }
