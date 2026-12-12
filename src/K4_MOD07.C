@@ -1016,8 +1016,8 @@ void Func0CE50(obj *o)
 			g_c9a3 = 0xff00;
 		else
 			g_c9a3 = 0xff80;
-		/* NOTE: image loads+promotes (mov al; mov ah,0; test ax,0x80); bcc here
-		   memory-byte-tests (test byte,0x80) -- codegen variance, cascades. */
+		/* WIP: image loads byte+promotes (mov al; mov ah,0; test ax,0x80); bcc
+		   here memory-byte-tests (test byte,0x80).  Not controllable in C. */
 		if (((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x44a6] & 0x80)
 			return;
 		o->f20 = 3;
