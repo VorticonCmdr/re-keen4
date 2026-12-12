@@ -780,3 +780,25 @@ several mid-function retf exit points (0x6EC3, 0x6F00, 0x6F06) + final epilogue
 This is a big interactive menu (US_HandleMenu-style); all-or-nothing in objdiff,
 so it needs a dedicated focused reconstruction pass. After it: @06EC4 is NOT a
 separate fn (no prologue) - it's a branch target inside @06BAE.
+
+## K4_MOD03.C 16/17 (3465 b, 87%). @06BAE DONE (912-b menu).
+### @06F3F GameLoop (LAST fn, ~538 b, 0x6F3F-0x7158): state machine + switch
+Head: if(g_7af2==6) goto L_6FC4; g_7aee=g_474a; g_474a=0; Func6743(1)[push cs;
+call]; OOM handling (g_a871): print "Insufficient memory" (0x335), mod14_0EED,
+retry Func6743(1), else mod1_0223(0x358 "GameLoop: Insufficient memory to load
+world map!"). L_6FC4: g_a85c=0; mod18_0AF1(); mod4_21B8().
+SWITCH at 0x7016: bx=g_7af2-1; if(bx<=0xc) jmp cs:[bx*2+0xf8f]; else default.
+Jump table @0xf8f (linear 0x713F, 13 words, 26 b to module end 0x7159):
+  0e7f 0eec 0e86 0f6a 0d9a 0e14 0eec 0f62 0f6a 0f6a 0f6a 0f6a 0eec
+Cases (g_7af2 -> linear): 1->702F Func6BAE(); 2/7/13->709C; 3->7036 (mod18_09E5
+(0xd), g_a844=g_a86f, g_7aa0[g_a86f]=1, mod9_0BA7, check g_7ae0==8); 4/9/10/11/12
+->711A default; 5->6F4A (loops back into head!); 6->6FC4; 8->7112 (mod14_08B6;
+return). Default 0x711A: if(g_7aec<0) goto 0x7124 (push cs;call 0x93; mod2_1BE4
+(g_7ad2,g_7ad4,g_7ae0); return) else jmp 0xda6 (0x6F56, loop back to Func6743).
+Multiple retf exits: 0x7099 (mod2_1BE4 play then return), 0x70DC, 0x7119, 0x713E.
+Backward-jumping cases => this is a loop with the switch inside; likely needs
+gotos to match. NOTE (memory switch-jumptable-pad): a switch adds a 1-byte align
+pad; objdiff may under-report the trailing fn until Stage-6 link. This is the
+single hardest fn in the module; after it, ENABLE K4_MOD03 (first full game
+module). Cross-module calls: mod2_1BE4 (play level), mod4_21B8/21B8,
+mod18_0AF1/09E5, mod9_0BA7, mod16_0132, mod5_0B2D, mod14_0EED/08B6.
