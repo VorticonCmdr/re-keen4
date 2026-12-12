@@ -1243,3 +1243,33 @@ void Func0D219(obj *a, obj *b)
 		break;
 	}
 }
+
+//===========================================================================
+// @0D3A2 - council member reacts to being bumped, dispatched on the bumping
+//          object's state (o2->f0): stop & turn (0x14), re-trigger the rescue
+//          (9/0xa/0xe), or stop on a pole (0xf); other states ignored.
+//===========================================================================
+void Func0D3A2(obj *o, obj *o2)
+{
+	switch (o2->f0)
+	{
+	case 0x14:
+		o->f6 = 1;
+		mod6_120A(o, 0x11a2);
+		g_cb3d = o->f16 = o->f18 = 0;
+		mod6_0D33(o, o2);
+		break;
+	case 9:
+	case 0xa:
+	case 0xe:
+		Func0D159();
+		break;
+	case 0xf:
+		o->f20 = 1;
+		o->f6 = 1;
+		mod6_120A(o, 0x11a2);
+		g_cb3d = o->f16 = o->f18 = 0;
+		mod6_0DA0(o, o2, 0);
+		break;
+	}
+}
