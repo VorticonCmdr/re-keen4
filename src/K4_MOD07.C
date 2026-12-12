@@ -92,6 +92,10 @@ extern void	mod16_0D44(void);		// mod16:0D44
 extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
+extern int	g_c6ad;				// [0xc6ad]
+extern int	g_7aee;				// [0x7aee] demo/record mode flag
+extern void	mod6_1315(obj *ob);		// mod6:1315
+extern void	mod6_158F(obj *ob);		// mod6:158F
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 extern int	mod6_1260(obj *ob);		// mod6:1260
@@ -640,4 +644,80 @@ void Func0C7A4(obj *o)
 	g_a85a->f6 = 0;
 	g_a85a->f0 = 1;
 	mod6_118C(g_a85a, 0x17ec);
+}
+
+//===========================================================================
+// @0C8CB - ride/pole physics tick: advance the scripted y-move over g_cb3d
+//          tics (g_c9a3), drive the ride animation, apply the rescued-Keen
+//          direction, then fire the one-shot keycard / exit-door events.
+//===========================================================================
+void Func0C8CB(obj *o)
+{
+	if (g_c6ad != 0 && g_c64b != 0)
+	{
+		o->f18 = 0xffd8;
+		g_cb3d = 0x12;
+		g_c649 = 1;
+	}
+	if (g_cb3d != 0)
+	{
+		if (g_cb3d <= g_a5ce)
+		{
+			g_c9a3 = o->f18 * g_cb3d;
+			g_cb3d = 0;
+		}
+		else
+		{
+			g_c9a3 = o->f18 * (int)g_a5ce;
+			if (g_c6ad == 0)
+				g_cb3d -= g_a5ce;
+		}
+		if (g_c64b == 0)
+			g_cb3d = 0;
+		if (g_cb3d == 0 && o->f1c->t1c != 0)
+			o->f1c = (objtype *)o->f1c->t1c;
+	}
+	else
+	{
+		if (g_7aee == 1)
+			mod6_1315(o);
+		else
+			mod6_1296(o);
+		if (o->f18 > 0 && o->f1c != (objtype *)0x11a2 && o->f1c != (objtype *)0x11c0)
+			o->f1c = (objtype *)o->f1c->t1c;
+	}
+	if (g_a850 != 0)
+	{
+		o->fe = g_a850;
+		mod6_13FE(o, g_a850 << 1, 0x18);
+	}
+	else
+		mod6_158F(o);
+	if (o->f3a == 0x11)
+		o->f16 = g_c9a5 = 0;
+	if (g_c643 != 0 && g_c641 == 0)
+	{
+		g_c641 = 1;
+		switch (g_a852)
+		{
+		case -1:
+			o->f1c = (objtype *)0x1238;
+			return;
+		case 0:
+			o->f1c = (objtype *)0x11de;
+			return;
+		case 1:
+			o->f1c = (objtype *)0x1292;
+			return;
+		}
+	}
+	if (g_c647 != 0 && g_c645 == 0)
+	{
+		g_c645 = 1;
+		o->f1c = (objtype *)0x112a;
+		g_cb3d = 0;
+		return;
+	}
+	if (g_a852 == -1)
+		Func0BDC2(o);
 }
