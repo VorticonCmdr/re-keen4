@@ -43,6 +43,14 @@ extern void	rf_0132(void);		// mod16:0132
 extern void	vwa_07DE(unsigned a,unsigned b);	// mod23:07DE
 extern void	mm_0990(void *p);	// mod15:0990 (MM_FreePtr)
 
+extern word	g_a07d;			// [0xa07d] end-text memptr segment
+extern word	g_7bcd,g_7bcf;		// [0x7bcd],[0x7bcf] end-text memptrs
+extern void	mod4_20B9(int a);	// mod4:20B9
+extern void	mod4_2084(void);	// mod4:2084
+extern int	mod14_0F51(void);	// mod14:0F51 (poll input)
+extern void	mod23_0AD7(int a);	// mod23:0AD7
+extern void	ca_1544(void);		// mod13:1544
+
 extern void	Quit(char *msg);			// mod1:0223
 extern void	vw_077A(char far *s,unsigned *w,unsigned *h);	// mod22:077A = VW_MeasurePropString
 extern void	vw_0E05(char far *s);			// mod22:0E05 (draw prop string)
@@ -658,4 +666,65 @@ register	int		si,di;
 		mm_0990(&arttext[di]);
 		IN_ClearKeysDown();
 	}
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= EndText - end-of-game story pages with a two-frame animated sprite
+=
+=====================
+*/
+
+void EndText(void)
+{
+			unsigned	segm;
+register	int		si;
+
+	vw_030D(4);
+	rf_0132();
+	ca_14AF();
+	ca_1601();
+	ca_10F9(0x30);
+	ca_10F9(0x2f);
+	ca_10F9(0x1287);
+	scan = (char far *)MK_FP(segm = g_a07d,0);
+	CacheLayoutGraphics();
+	mod4_20B9(7);
+	while (pagenum < numpages)
+	{
+		PageLayout(0);
+		IN_ClearKeysDown();
+		vwa_07DE(g_a836,0);
+		for (;;)
+		{
+			vw_0C62(0x12a,0xb8,0x2f);
+			for (si=0; si<0x46; si++)
+			{
+				if (mod14_0F51())
+					goto animdone;
+				mod23_0AD7(1);
+			}
+			vw_0C62(0x12a,0xb8,0x30);
+			for (si=0; si<0x46; si++)
+			{
+				if (mod14_0F51())
+					goto animdone;
+				mod23_0AD7(1);
+			}
+		}
+animdone:
+		;
+	}
+	mod4_2084();
+	mm_0990(&g_a07d);
+	mm_0990(&g_7bcd);
+	mm_0990(&g_7bcf);
+	ca_14CF();
+	IN_ClearKeysDown();
+	vw_030D(4);
+	rf_0132();
+	ca_1544();
 }

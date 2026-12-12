@@ -333,3 +333,29 @@ else-if; switch case bodies lay out in source order.
   mod15:0990(&[0x7bcf]); mod13:14CF(); IN_ClearKeysDown(); vw_030D(4); mod16:0132();
   mod13:1544(). Needs externs: table article ptr [0xa07d], [0x7bcd],[0x7bcf]; helper sigs
   derivable from matched mod13/15/16/23/4. EGA/inline-asm reproducible via `asm`.
+
+## MILESTONE: K4_MOD05.C COMPLETE - 15/15 functions, 3176 bytes, ENABLED
+
+First game-logic module fully matched. Enabled in src/modules.txt; progress.py
+now reports 10 modules at 100% (35368 bytes).
+
+Last 2 functions matched:
+- HelpScreens @0A065 (392 b): combined help/story driver. Key insight: the inner
+  page-nav loop is a do-while(LastScan!=1) whose >128-byte body forces Borland to
+  invert the back-jump to `je exit; jmp top` (a short conditional can't reach the
+  far top). A for(;;)+break gives the wrong branch shape; a for(;;)+continue leaves
+  a dead trailing back-edge. do-while is exact.
+- EndText @0A1ED (328 b): end-of-game story pages with a 2-frame sprite animation
+  (pics 0x2f/0x30 at 0x12a,0xb8), outer while(pagenum<numpages), inner for(;;) that
+  only exits via `goto` to the while-test when mod14:0F51 (input poll) returns
+  nonzero. The dead [bp-2] store is reproduced with an assignment-expression:
+  `scan = (char far *)MK_FP(segm = g_a07d, 0)` keeps the value in ax (no reload).
+
+progress.py now runs objdiff with --resync so switch-table pad shifts (which make
+every function after the first switch report falsely shifted) don't under-report;
+relocation masking is always on, so the measure stays link-accurate.
+
+Remaining Stage-4 externs to resolve at Stage 5 (names TBD, far targets masked):
+  artchunks[0x716], arttext[0x7b6f], g_a07d[0xa07d], g_7bcd, g_7bcf, g_a5d2[0xa5d2];
+  helpers mod4:20B9/2084, mod13:14AF/1601/14CF/1544, mod14:0F51, mod16:0132,
+  mod23:07DE/0AD7, mod15:0990.

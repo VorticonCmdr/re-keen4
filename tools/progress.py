@@ -36,7 +36,12 @@ def main(argv):
         buf = io.StringIO()
         with redirect_stdout(buf):
             try:
-                objdiff.main(['objdiff', img, obj, addr])
+                # --resync realigns the byte streams across the 1-byte align
+                # pads the compiler inserts after switch jump tables; without it
+                # every function after the first switch in a module is reported
+                # shifted (a false mismatch).  The relocation-driven masking that
+                # makes link-time-equal bytes compare equal is always on.
+                objdiff.main(['objdiff', img, obj, addr, '--resync'])
             except SystemExit:
                 pass
         last = buf.getvalue().strip().splitlines()[-1]
