@@ -10,6 +10,31 @@
 extern void (*MeasureRtn)(char far *string,word *width,word *height);
 
 //===========================================================================
+// Stage-4/5 externs for the init path (@3DFB).  Cross-module far-call targets
+// and near-data offsets are relocation-masked, so placeholder names are fine;
+// signatures (arg counts) must be right.
+
+extern char	*ParmStrings[];		// DGROUP 0xAA = { "JERK", "" }
+extern int	g_7a96;			// [0x7a96] flag set on an unrecognised parm
+
+extern void	us_078E(void),mm_0439(void),vw_0003(void),rf_0008(void),
+		in_07A2(void),sd_081A(void),us_053B(void),us_0905(void),
+		ca_093A(void),us_05B5(void),ca_14FC(void),us_0C30(void);
+extern void	us_0148(void (*a)(void),void (*b)(void),void (*c)(void));
+extern void	ca_182D(int lump);
+extern void	us_0244(unsigned seg,int n);		// mod15:0244
+extern void	vw_030D(int page),vw_00AA(int x),vw_00E7(int x);
+
+// module-2 routines referenced as far pointers (names TBD)
+extern void	m2_01e0(void),m2_00d3(void),m2_0466(void),
+		m2_066f(void),m2_07ec(void),m2_085d(void);
+extern void	(*thinktable[3])(void);			// [0x7b62]
+
+extern memptr	g_7b75,g_7f81,g_7f83,g_7c63,g_7c65;	// MM_SetLock targets
+extern byte	g_6025;					// [0x6025]
+extern byte	far fardata_2032[];			// far table @ 20320
+
+//===========================================================================
 
 /*
 =====================
@@ -65,4 +90,75 @@ void ShutdownId(void)
 	VW_Shutdown();
 	CA_Shutdown();
 	MM_Shutdown();
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= InitGame  (@3DFB) - command-line scan then start every subsystem
+=
+=====================
+*/
+
+void InitGame(void)
+{
+	int		n;
+register int		i;
+register unsigned	seg;
+
+	for (i=1; i<_argc; i++)
+		if (!US_CheckParm(_argv[i],ParmStrings))
+			g_7a96 = 1;
+
+	us_078E();
+	mm_0439();
+	vw_0003();
+	rf_0008();
+	in_07A2();
+	sd_081A();
+	us_053B();
+	us_0905();
+	ca_093A();
+	us_05B5();
+
+	us_0148(m2_01e0,m2_00d3,m2_0466);
+
+	thinktable[2] = m2_066f;
+	thinktable[1] = m2_07ec;
+	thinktable[0] = m2_085d;
+
+	ca_14FC();
+
+	CA_MarkGrChunk(3);
+	CA_MarkGrChunk(0x209);
+	CA_MarkGrChunk(0x20a);
+	CA_MarkGrChunk(0x7a);
+	CA_MarkGrChunk(0x7b);
+
+	ca_182D(0);
+
+	MM_SetLock(&g_7b75,1);
+	MM_SetLock(&g_7f81,1);
+	MM_SetLock(&g_7f83,1);
+	MM_SetLock(&g_7c63,1);
+	MM_SetLock(&g_7c65,1);
+
+	g_6025 = 0xf;
+
+	us_0C30();
+
+	seg = FP_SEG(fardata_2032);
+	n = 0xfa;
+	if (FP_OFF(fardata_2032))
+	{
+		seg++;
+		n--;
+	}
+	us_0244(seg,n);
+
+	vw_00AA(2);
+	vw_00E7(3);
+	vw_030D(0);
 }
