@@ -878,3 +878,14 @@ NEXT @072B7 SpriteTest (901 b, interactive): window + "Sprite Test"/"Chunk:",
   Register si (sprite idx), di (shift). Big interactive fn -> focused pass.
 Then @0763C and the rest of module 4's ~21 fns.
 Enabled set unchanged: 13 modules, 48591 b, 100%.
+
+@072B7 SpriteTest (901 b) DONE (3/24). Interactive sprite/chunk viewer.
+  Keys: unsigned switch(scancode) -> cmp/ja (sc MUST be unsigned, not int).
+  Two-entry redraw loop (full on chunk change, partial on shift change) =
+    while(1){ clamp+full-dump; saved=si; do{ partial+input+switch } while(si==saved); }
+  The do-while(si==saved) inverts to `jne L; jmp redraw; L: jmp top` - the exact
+  image tail. A goto pair (`if(si!=saved)goto top; goto redraw;`) or nested for+
+  break both emit an EXTRA jmp. Lesson: a two-target backward loop tail wants
+  while(1)+inner do-while(continue-cond), not gotos.
+  Also: far sprite-table ptr via MK_FP(g_c7d7, si*0x12+0xf748); grseg size calc
+  (hdr[3]+hdr[7]*5+0xf)&0xfff0; dead `accum += size` store kept by -O (never read).
