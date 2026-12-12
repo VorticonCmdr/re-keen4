@@ -89,6 +89,7 @@ extern int	g_c6ab;				// [0xc6ab]
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 extern int	mod6_1260(obj *ob);		// mod6:1260
+extern void	mod6_1296(obj *ob);		// mod6:1296
 extern int	g_a5ca;				// [0xa5ca] (low word, int view)
 extern long	g_time;				// [0xa5ca] 32-bit tic counter
 extern obj	*g_7af0;			// [0x7af0]
@@ -792,15 +793,8 @@ void Func11A96(obj *o)
 	unsigned	t;
 	unsigned	tile;
 
-	/* NOTE: the image emits `imul dx(0xc); imul [g_a5ce]` (constant factor
-	   first); bcc -O always reassociates `fe*0xc*g_a5ce` to multiply the
-	   memory operand first (`imul [g_a5ce]; imul dx`).  No single-expression
-	   phrasing reproduces the image order, and a temp either spills (sub
-	   sp,6) or emits a dead `mov si,ax`.  Same register-scheduling quirk as
-	   the phantom-SI reservation (this function pushes SI but never uses it).
-	   Left in the readable form; blocks byte-exactness of this one func. */
-	g_c9a5 = o->fe * 0xc * (int)g_a5ce;
-	g_c9a3 = o->f10 * 0xc * (int)g_a5ce;
+	g_c9a5 = o->fe * 0xc * g_a5ce;
+	g_c9a3 = o->f10 * 0xc * g_a5ce;
 	if (o->fe == 1)
 	{
 		t = o->f26 + g_c9a5;
@@ -913,4 +907,76 @@ void Func11CA8(obj *o)
 				mod16_183E(&o->f42);
 		}
 	}
+}
+
+//===========================================================================
+// @11E4E - spawn object (class 0x3188), recording its home y in f3e.
+//===========================================================================
+void Func11E4E(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x14;
+	g_a85a->f2 = 2;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = g_a85a->f3e = y << 8;
+	g_a85a->fe = 0;
+	g_a85a->f10 = 1;
+	g_a85a->f6 = 0;
+	mod6_118C(g_a85a, 0x3188);
+}
+
+//===========================================================================
+// @11EA1 - rising behavior: push up at 16x speed, switch state once risen
+//          0x80 past the home height.
+//===========================================================================
+void Func11EA1(obj *o)
+{
+	if (g_7af0 != o)
+		return;
+	g_c9a3 = g_a5ce << 4;
+	o->f18 = 0;
+	if (o->fc + g_c9a3 - o->f3e >= 0x80)
+		o->f1c = (objtype *)0x31a6;
+}
+
+//===========================================================================
+// @11ED4 - fall with gravity, clamped, stopping on a solid tile below.
+//===========================================================================
+void Func11ED4(obj *o)
+{
+	unsigned	t;
+	unsigned	tile;
+
+	mod6_1296(o);
+	if (g_c9a3 >= 0xf0)
+		g_c9a3 = 0xf0;
+	t = o->f28 + g_c9a3;
+	tile = t >> 8;
+	if (o->f32 != tile)
+	{
+		if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+		{
+			g_c9a3 = 0xff - (o->f28 & 0xff);
+			if (g_7af0 != o)
+				o->f1c = (objtype *)0x31c4;
+		}
+	}
+}
+
+//===========================================================================
+// @11F4D - lower back toward home height, or re-arm if this is the player's.
+//===========================================================================
+void Func11F4D(obj *o)
+{
+	if (g_7af0 == o)
+	{
+		o->f18 = 0;
+		o->f1c = (objtype *)0x31a6;
+		return;
+	}
+	if (o->fc > o->f3e)
+		return;
+	g_c9a3 = o->f3e - o->fc;
+	o->f1c = (objtype *)0x3188;
 }

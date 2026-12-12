@@ -1402,3 +1402,18 @@ Remaining in K4_MOD11: @11A96 (reassoc-blocked), @11CA8 (big multi-sprite draw
 using a mod0 long-shift runtime helper `lcall 0:06E2` with cl=2 on the
 [0xa5cc:0xa5ca] long), and the functions from ~0x11D2B to the module end
 0x11F80.
+
+### RESOLVED: the @11A96 multiply was an (int)-cast artifact, not a wall
+
+The "reassociation wall" above was wrong.  Root cause: `o->fe * 0xc * (int)g_a5ce`
+— the `(int)` cast on the unsigned global `g_a5ce` makes bcc -O reassociate the
+product to multiply the memory operand first (`imul [g_a5ce]; imul dx`).  Dropping
+the cast — `o->fe * 0xc * g_a5ce` (plain unsigned mul; same low-word result) —
+yields the image's constant-first order (`mov dx,0xc; imul dx; imul [g_a5ce]`).
+@11A96 then matches 530/530, and **K4_MOD11 is COMPLETE: 41/41 funcs, 4647/4647
+bytes, now ENABLED**.  (The single-factor case `f40 * (int)g_a5ce` in @11307
+still needs the cast to emit `imul`; the rule is specific to the two-factor
+`*const*mem` chain.)  No phantom-SI quirk was involved.
+
+**Enabled set now: 17 modules, 73,041 bytes, 100%** (game modules 1,2,3,4,5,10,
+11,12 + ID_CA,IN,MM,RF,RF_A,SD,US_1,US_A,VW,VW_A — minus none; US_2 still out).
