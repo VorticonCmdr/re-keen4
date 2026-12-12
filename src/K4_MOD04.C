@@ -379,7 +379,7 @@ extern char	g_4f2[], g_508[], g_515[], g_521[], g_52d[], g_53b[],
 extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
 extern void	mod3_0862(void), mod3_08F6(void), mod1_031D(void), mod7_13E9(void);
 extern long	ATOL(char *s);				// CM.LIB atol
-void		Func9034(int which);			// fwd (defined later, same seg)
+void		Func9034(unsigned points);		// fwd (GivePoints, same seg)
 
 //===========================================================================
 // @0792A DebugKeys - debug/cheat key dispatcher (border, god, warp, ...).
@@ -1357,12 +1357,20 @@ void Func8FCD(register obj *gone)
 }
 
 //===========================================================================
-// @09034 - stub (placeholder so Func792A's same-segment call resolves).
-// Positioned here to keep OBJ function order == image order (8833 < 9034).
+// @09034 GivePoints - add to the score; award a bonus (sound + extra life +
+// double the next-bonus threshold) when the score passes it.
 //===========================================================================
-void Func9034(int which)
+void Func9034(unsigned points)
 {
-	(void)which;
+	g_7ad2 += points;
+	if (g_3bd6 != 0)
+		return;
+	if (g_7ad2 >= g_7ad6)
+	{
+		mod18_09E5(0x11);
+		g_7aec++;
+		g_7ad6 *= 2;
+	}
 }
 
 // Forward-reference stubs (placeholders so Func7E23's same-segment calls

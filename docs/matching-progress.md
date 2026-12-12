@@ -1129,3 +1129,11 @@ sprite); unlink (`if(gone==lastobj) lastobj=gone->prev; else { gone->next->prev=
 gone->prev; gone->prev->next=gone->next; }` - Keen 4 moves the fwd-link fixup INTO
 the else, unlike KDREAMS where it's unconditional); push onto objfreelist.
 `register obj *gone` param -> SI directly. Module 4: 18/24 (+ @0775F, stubs 91D4,9209).
+
+## @09034 MATCHED (GivePoints, 79 b)
+`g_7ad2(score,long) += points(unsigned)` via add/adc zero-extend; `if(g_3bd6)
+return;` then `if(score >= nextextra)` (SIGNED long compare: jl high, jne, jb low)
+play sound mod18_09E5(0x11), g_7aec++ (lives), `g_7ad6 *= 2`.
+KEY: the compound `long *= 2` emits the F_LXMUL helper (xor cx,cx; mov bx,2; lcall),
+but `long = long * 2L` is optimized to inline `shl dx,1; rcl ax,1`. Use `*=` to
+force the helper. Module 4: 19/24 (+ @0775F 40/98, stub 91D4, 9209).
