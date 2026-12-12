@@ -6,6 +6,7 @@ import {
   Image as ImageIcon,
   Map as MapIcon,
   Music,
+  Paintbrush,
   Play,
   Sparkles,
   Type,
@@ -22,6 +23,7 @@ import { imageDataToDataUrl } from './assetHelpers';
 export type StudioTab =
   | 'overview'
   | 'maps'
+  | 'editor'
   | 'graphics'
   | 'sprites'
   | 'tilesets'
@@ -154,6 +156,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               >
                 <MapIcon className="w-4 h-4" />
                 Explore Shadowlands Map
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('editor')}
+                className="px-4 py-2 rounded-lg bg-[#55FF55]/20 border border-[#55FF55]/45 text-[#55FF55] font-semibold text-xs hover:bg-[#55FF55]/30 transition flex items-center gap-2"
+              >
+                <Paintbrush className="w-4 h-4" />
+                Launch Level Editor
               </button>
               <button
                 type="button"

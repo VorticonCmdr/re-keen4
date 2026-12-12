@@ -1187,3 +1187,28 @@ an explicit `return;` AFTER the if-block (not `if (v==0) return;` before it).
 Borland routes that trailing return to the shared epilogue but still emits a dead
 copy of it before the goto-label `startit`. @09209 now 249/249. Module 4: 22/24
 fully matched (only @0775F 40/98 ES/BX anomaly + @09308 unwritten remain).
+
+## @09308 FULLY MATCHED (PlayLoop, 964 b) - module 4 now 23/24
+The level play loop: start music, reset state, do{ poll; 3 object-list passes
+(activate/cull, pairwise contact, think); scroll+draw+scorebox; debug keys }
+while(g_7af2==0); stop music.  Object struct grown with named fields (f1c class
+ptr near, f22-f28 bbox, f2c-f32 tile bounds, all unsigned) + objtype class rec
+(contact @0x14, think @0x18 far func ptrs).  KEY idioms (all new / reconfirmed):
+- CACHING THE OBJECT PTR IN BX: `if (o->f2 == 0) continue; <use o>` makes Borland
+  RELOAD [c63d] into bx after the continue when the continue target is a FAR jump
+  (the fall-through becomes a jump target).  Rewriting as `if (o->f2 != 0) { <use
+  o> }` keeps bx cached across the whole block (body is fall-through, not a jump
+  target).  Applied to all three passes.  This is the single most important idiom
+  for object-list loops.
+- COMPOUND && KEEPS BX: four bbox/bound comparisons written as one `if (a && b &&
+  c && d)` share a single `mov bx,[c63d]`; written as four separate `if(..)continue`
+  they each reload.  Used for the cull region test and the overlap test.
+- `g_a5bf = g_a5ca = g_a5ce = 3` (two longs + one unsigned int, right-assoc chain):
+  loads ax=3 once, xor dx for the long high words (unsigned widening), stores
+  a5ce, then a5ca{hi,lo}, a5bf{hi,lo} - reproduces the CSE'd constant stores.
+- UNSIGNED bound for `<=`: `o->f2c <= (unsigned)g_c6a7 + 1` gives `cmp [f2c],ax; ja`
+  (field-left); an int bound gives the swapped `cmp ax,[f2c]; jb`.
+- `(g_c653 -= g_a5ce) < 0` folds the subtraction result into `or ax,ax; jge`
+  (no reload) vs a separate `if (g_c653 < 0)` which reloads.
+- far func-ptr truth test `if (o->f1c->contact)` -> `mov ax,[bx+14]; or ax,[bx+16]; je`.
+Module 4: 23/24; only @0775F (40/98 ES/BX anomaly) remains.

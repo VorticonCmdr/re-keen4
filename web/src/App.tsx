@@ -9,14 +9,17 @@ import {
   Map as MapIcon,
   Monitor,
   Music,
+  Paintbrush,
   Search,
   Tv,
   Type,
 } from 'lucide-react';
 import { loadFromLocalMiddleware, type Keen4Archive } from './formats/loader';
+import { parseEditableMapSet, type EditableMapSet } from './formats/gamemapsCodec';
 import { PALETTE_PRESETS, type PalettePresetId } from './formats/palette';
 import { OverviewView, type StudioTab } from './components/OverviewView';
 import { MapsView } from './components/MapsView';
+import { LevelEditorView } from './components/LevelEditorView';
 import { GraphicsView } from './components/GraphicsView';
 import { SpritesView } from './components/SpritesView';
 import { TilesetsView } from './components/TilesetsView';
@@ -39,6 +42,7 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'maps', label: 'Maps', badge: '20', icon: MapIcon },
+  { id: 'editor', label: 'Level Editor', badge: 'FORGE', icon: Paintbrush },
   { id: 'graphics', label: 'Graphics', badge: '120', icon: ImageIcon },
   { id: 'sprites', label: 'Sprites', badge: '397', icon: Film },
   { id: 'tilesets', label: 'Tilesets', badge: '4.3k', icon: Grid3X3 },
@@ -55,10 +59,19 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<StudioTab>('overview');
   const [selectedMap, setSelectedMap] = useState(0);
+  const [editableMapSet, setEditableMapSet] = useState<EditableMapSet | null>(null);
   const [paletteId, setPaletteId] = useState<PalettePresetId>('ega');
   const [crtAspect, setCrtAspect] = useState(false);
   const [crtScanlines, setCrtScanlines] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+
+  const createFreshEditableMapSet = (arc: Keen4Archive): EditableMapSet =>
+    parseEditableMapSet(
+      arc.maps.rawMaps,
+      arc.maps.headerOffsets,
+      arc.maps.rlewTag,
+      arc.maps.rawTileInfo,
+    );
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +79,7 @@ export function App() {
       .then((arc) => {
         if (!cancelled) {
           setArchive(arc);
+          setEditableMapSet(createFreshEditableMapSet(arc));
           setLoading(false);
         }
       })
@@ -298,7 +312,25 @@ export function App() {
               paletteId={paletteId}
               selectedMap={selectedMap}
               onSelectMap={setSelectedMap}
+              onEditMap={(idx) => {
+                setSelectedMap(idx);
+                setActiveTab('editor');
+              }}
               crtScanlines={crtScanlines}
+            />
+          )}
+          {archive && editableMapSet && activeTab === 'editor' && (
+            <LevelEditorView
+              archive={archive}
+              paletteId={paletteId}
+              crtScanlines={crtScanlines}
+              mapSet={editableMapSet}
+              selectedMap={selectedMap}
+              onSelectMap={setSelectedMap}
+              onUpdateMapSet={(updater) =>
+                setEditableMapSet((prev) => (prev ? updater(prev) : prev))
+              }
+              onResetMapSet={() => setEditableMapSet(createFreshEditableMapSet(archive))}
             />
           )}
           {archive && activeTab === 'graphics' && (
@@ -358,6 +390,7 @@ export function App() {
         onClose={() => setShowLoadModal(false)}
         onLoaded={(arc) => {
           setArchive(arc);
+          setEditableMapSet(createFreshEditableMapSet(arc));
           setLoadError(null);
         }}
       />

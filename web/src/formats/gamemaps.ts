@@ -113,9 +113,10 @@ export class GameMaps {
   readonly rlewTag: number;
   readonly headerOffsets: Uint32Array;
   readonly tileInfo: TileInfo;
+  readonly rawTileInfo: Uint8Array;
+  readonly rawMaps: Uint8Array;
   readonly mapCount = 20;
 
-  private readonly rawMaps: Uint8Array;
   private readonly cache = new Map<number, DecodedMap>();
 
   constructor(bin: Uint8Array, rawMaps: Uint8Array) {
@@ -130,6 +131,7 @@ export class GameMaps {
     const tiBase = 0x24d10 + 402;
     const nBg = EGA_CHUNK_LAYOUT.NUM_TILE16; // 1296
     const nFg = EGA_CHUNK_LAYOUT.NUM_TILE16M; // 2916
+    this.rawTileInfo = bin.slice(tiBase, tiBase + nBg * 2 + nFg * 7);
 
     let off = tiBase;
     const takeU8 = (n: number) => {

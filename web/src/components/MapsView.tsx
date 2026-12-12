@@ -7,6 +7,7 @@ import {
   Layers,
   Maximize2,
   Music,
+  Paintbrush,
   Play,
   Pause,
   ShieldAlert,
@@ -28,6 +29,7 @@ interface MapsViewProps {
   paletteId: PalettePresetId;
   selectedMap: number;
   onSelectMap: (idx: number) => void;
+  onEditMap?: (idx: number) => void;
   crtScanlines: boolean;
 }
 
@@ -44,6 +46,7 @@ export const MapsView: React.FC<MapsViewProps> = ({
   paletteId,
   selectedMap,
   onSelectMap,
+  onEditMap,
   crtScanlines,
 }) => {
   const palette = PALETTE_PRESETS[paletteId];
@@ -560,6 +563,17 @@ export const MapsView: React.FC<MapsViewProps> = ({
               >
                 <Music className="w-3.5 h-3.5" />
                 Level Music
+              </button>
+            )}
+
+            {onEditMap && (
+              <button
+                type="button"
+                onClick={() => onEditMap(selectedMap)}
+                className="px-2.5 py-1 rounded text-xs font-medium bg-[#55FF55]/15 border border-[#55FF55]/45 text-[#55FF55] hover:bg-[#55FF55]/25 flex items-center gap-1"
+              >
+                <Paintbrush className="w-3.5 h-3.5" />
+                Edit Level
               </button>
             )}
 

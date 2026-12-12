@@ -5,12 +5,33 @@
 
 //===========================================================================
 // Object record (only the fields this module touches are named).
+struct obj;
+
+// Class definition record; obj->f1c points here (near ptr into DGROUP).
+typedef struct objtype {
+	char		cpad[0x14];		/* 0x00-0x13 */
+	void		(far *contact)(struct obj *, struct obj *);	/* 0x14 */
+	void		(far *think)(struct obj *);			/* 0x18 */
+} objtype;
+
 typedef struct obj {
 	int		f0;		/* 0x00 */
 	int		f2;		/* 0x02 obclass */
 	int		f4;		/* 0x04 */
 	int		f6;		/* 0x06 (no-clip flag) */
-	char		pad8[0x36];	/* 0x08 */
+	char		pad8[0x14];	/* 0x08-0x1b */
+	objtype		*f1c;		/* 0x1c class def (near ptr) */
+	char		pad1e[4];	/* 0x1e-0x21 */
+	unsigned	f22;		/* 0x22 */
+	unsigned	f24;		/* 0x24 */
+	unsigned	f26;		/* 0x26 */
+	unsigned	f28;		/* 0x28 */
+	char		pad2a[2];	/* 0x2a-0x2b */
+	unsigned	f2c;		/* 0x2c */
+	unsigned	f2e;		/* 0x2e */
+	unsigned	f30;		/* 0x30 */
+	unsigned	f32;		/* 0x32 */
+	char		pad34[0x0a];	/* 0x34-0x3d */
 	int		f3e;		/* 0x3e */
 	int		f40;		/* 0x40 */
 	int		f42;		/* 0x42 */
@@ -1521,4 +1542,186 @@ void Func9209(unsigned level)
 	return;
 startit:
 	mod18_0B56(0, g_c917[song]);
+}
+
+//===========================================================================
+// @09308 PlayLoop - play one level.  Starts the level music, clears per-level
+// state, then repeatedly: polls control commands, walks the object list three
+// times (activate/cull, pairwise contact reactions, per-object think), scrolls
+// and draws the frame plus the score box, and services debug/quit keys, until
+// a transition flag (g_7af2) is raised.  Then it stops the music and returns.
+//===========================================================================
+extern obj	*g_c63d;			// current-object cursor @0xc63d
+extern int	g_c653;				// countdown, clamped >=0 @0xc653
+extern int	g_7af0;				// @0x7af0
+extern unsigned	g_a864;				// bottom scroll bound @0xa864
+extern void	mod21_0010(int a);		// mod21:0010
+extern unsigned	mod21_0038(void);		// mod21:0038
+extern void	mod6_1097(obj *o);		// mod6:1097
+extern void	mod7_16CD(obj *o);		// mod7:16CD
+extern void	mod7_18E9(obj *o);		// mod7:18E9
+extern void	mod8_08B1(obj *o);		// mod8:08B1
+extern void	mod8_0157(obj *o);		// mod8:0157
+extern void	mod23_0AD7(int a);		// mod23:0AD7
+extern int	mod14_0F51(void);		// mod14:0F51
+
+void Func9308(void)
+{
+	register obj	*hit;	/* -> SI (collision partner) */
+
+	Func9209(g_7aea);
+	g_c641 = g_c645 = g_c63f = g_c649 = 0;
+	g_c6b3 = 1;
+	g_7af2 = 0;
+	g_c653 = g_a85c = g_a873 = 0;
+	Func89E7(g_a858);
+	if (g_3bd6)
+		mod21_0010(0);
+	else
+		mod21_0010(1);
+	g_a5bf = g_a5ca = g_a5ce = 3;
+
+	do
+	{
+		Func9089();
+
+		/* pass 1: activate on-screen objects, scratch off-screen ones */
+		for (g_c63d = g_a858; g_c63d; g_c63d = g_c63d->next)
+		{
+			if (g_c63d->f2 == 0
+			    && g_c63d->f30 >= g_c7d1 - 1
+			    && g_c63d->f2c <= (unsigned)g_c6a7 + 1
+			    && g_c63d->f2e <= (unsigned)g_c6a5 + 1
+			    && g_c63d->f32 >= g_c7cf - 1)
+			{
+				g_c63d->f4 = 1;
+				g_c63d->f2 = 1;
+			}
+			if (g_c63d->f2 != 0)
+			{
+				if (g_c63d->f30 >= g_a883
+				    && g_c63d->f2c <= g_a881
+				    && g_c63d->f2e <= g_a87d
+				    && g_c63d->f32 >= g_a87f)
+					goto on;
+				if (g_c63d->f2 == 3)
+				{
+					Func8FCD(g_c63d);
+					continue;
+				}
+				if (g_c63d->f2 == 2)
+					goto on;
+				if (mod21_0038() < g_a5ce * 2)
+					goto scratch;
+				if (g_c7d9)
+					goto scratch;
+				if (g_a5bd == 0)
+					goto on;
+			scratch:
+				mod16_183E(&g_c63d->f46);
+				if (g_c63d->f0 == 0x21)
+					mod16_183E(&g_c63d->f42);
+				g_c63d->f2 = 0;
+				continue;
+			on:
+				mod6_1097(g_c63d);
+			}
+		}
+
+		/* pass 2: pairwise contact reactions */
+		if (g_7af0)
+			mod7_16CD(g_a858);
+		for (g_c63d = g_a858; g_c63d; g_c63d = g_c63d->next)
+		{
+			if (g_c63d->f2 != 0)
+			for (hit = g_c63d->next; hit; hit = hit->next)
+			{
+				if (hit->f2 == 0)
+					continue;
+				if (g_c63d->f26 > hit->f22
+				    && g_c63d->f22 < hit->f26
+				    && g_c63d->f24 < hit->f28
+				    && g_c63d->f28 > hit->f24)
+				{
+					if (g_c63d->f1c->contact)
+						(*g_c63d->f1c->contact)(g_c63d, hit);
+					if (hit->f1c->contact)
+						(*hit->f1c->contact)(hit, g_c63d);
+					if (g_c63d->f0 == 0)
+						break;
+				}
+			}
+		}
+
+		/* pass 3: run think functions */
+		if (g_a86f)
+			mod7_18E9(g_a858);
+		else
+			mod8_08B1(g_a858);
+		for (g_c63d = g_a858; g_c63d; g_c63d = g_c63d->next)
+		{
+			if (g_c63d->f2 == 0)
+				continue;
+			if (g_c63d->f32 >= g_a864 - 1)
+			{
+				if (g_c63d->f0 == 2)
+					g_7af2 = 1;
+				else
+					Func8FCD(g_c63d);
+				continue;
+			}
+			if (g_c63d->f4 != 0 && g_c63d->f1c->think != 0)
+			{
+				g_c63d->f4 = 0;
+				(*g_c63d->f1c->think)(g_c63d);
+			}
+		}
+
+		/* scroll, draw, score box */
+		if (g_a86f != 0 && g_a86f != 0x11)
+			Func8C0F(g_a858);
+		else
+			Func8AC5(g_a858);
+		mod8_0157(g_a856);
+		if (g_a5bd)
+			g_a5bd = 0;
+		mod16_1C51();
+		if (g_c653)
+		{
+			if ((g_c653 -= g_a5ce) < 0)
+				g_c653 = 0;
+		}
+		if (g_c6af)
+		{
+			mod23_0AD7(0xe);
+			g_a5ca = g_a5bf;
+		}
+		if (g_a87b)
+			mod23_0AD7(g_a87b);
+
+		/* transition / debug keys */
+		if (g_3bd6 == 2)
+		{
+			if (g_c7d9 == 0 && mod14_0F51())
+			{
+				g_7af2 = 2;
+				if (g_a5c7 != 0x3b)
+					g_a5c7 = 0x39;
+			}
+		}
+		else if (g_3bd6 == 3)
+			g_7af2 = 2;
+		else
+			Func7E23();
+
+		if (g_c6ed != 0 && g_c72b != 0 && g_c709 != 0)
+		{
+			g_7ae0 = 7;
+			g_7af2 = 3;
+		}
+	}
+	while (g_7af2 == 0);
+
+	g_c6b3 = 0;
+	Func91D4();
 }

@@ -89,6 +89,7 @@ export const SpotlightModal: React.FC<SpotlightModalProps> = ({
     });
 
     all.push(
+      { id: 'studio-editor', category: 'Studio', label: 'Level Editor (Oracle Forge)', detail: '3-Plane Editor + Byte-Exact GAMEMAPS Import/Export', tab: 'editor' },
       { id: 'studio-pics', category: 'Studio', label: 'Pics & Terminator Intros', detail: '115 Pics + 3 PicM + 2 Scrollers', tab: 'graphics' },
       { id: 'studio-spr', category: 'Studio', label: 'Sprites & Animation Sequencer', detail: '397 Masked Sprites', tab: 'sprites' },
       { id: 'studio-tiles', category: 'Studio', label: '18-Column Tilesheets & Tileinfo', detail: '4,336 BG & FG Tiles', tab: 'tilesets' },
