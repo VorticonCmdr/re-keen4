@@ -439,17 +439,13 @@ void Func0C39C(obj *o)
 	switch (g_a852)
 	{
 	case -1:
-		if (Func0BDC2(o))
-			return;
-		if (g_c63f != 0)
-			return;
-		if (Func0BEA7(o))
-			return;
-		break;
+		if (!(Func0BDC2(o) || g_c63f != 0 || Func0BEA7(o)))
+			break;
+		return;
 	case 1:
-		if (Func0BDC2(o))
-			return;
-		break;
+		if (!Func0BDC2(o))
+			break;
+		return;
 	}
 	if (g_c643 != 0 && g_c641 == 0)
 	{
@@ -466,8 +462,7 @@ void Func0C39C(obj *o)
 		mod18_09E5(2);
 		o->f16 = o->fe << 4;
 		o->f18 = 0xffd8;
-		g_c9a3 = 0;
-		g_c9a5 = 0;
+		g_c9a5 = g_c9a3 = 0;
 		g_cb3d = 0x12;
 		o->f1c = (objtype *)0x1166;
 	}

@@ -1557,3 +1557,13 @@ Also: @0C252 (23 B short) shifts @0C39C so objdiff --resync can't anchor it;
 clean per-function measurement needs @0C252's size fixed first.  Both the si/di
 swap (@0C252) and this epilogue inlining are bcc internal-allocation heuristics
 to crack with a focused scratch isolation next session.
+
+### K4_MOD07 @0C39C SOLVED - byte-exact (epilogue heuristic cracked)
+The epilogue-inlining blocker is CRACKED.  Writing the switch guard cases as
+`if (!(g1 || g2 || g3)) break; return;` (break as the FALL-THROUGH, returns as
+jump-targets) makes bcc route every guard-return to the shared END epilogue and
+keep the dead break-target epilogue -- exactly the image.  Plus shared-zero
+`g_c9a5 = g_c9a3 = 0;` (c9a3 stored first).  @0C39C now 0 hard-diffs (428 B
+byte-exact once linked).  See memory [[switch-guard-break-fallthrough]].
+Note: objdiff --resync still can't anchor @0C39C until @0C252 (23 B short) is
+fixed; verified via direct masked byte comparison instead.
