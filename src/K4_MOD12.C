@@ -499,3 +499,62 @@ void Func126EC(obj *o)
 		o->f1c = (objtype *)0x361a;
 	}
 }
+
+//===========================================================================
+// @127E0 - steer toward stored target (f40,f42); on arrival advance class.
+//===========================================================================
+void Func127E0(obj *o)
+{
+	int	dx;
+	int	dy;
+
+	dy = o->f42 - o->fc;
+	dx = o->f40 - o->fa;
+	if (dx < 0)
+	{
+		g_c9a5 = g_a5ce * -0x20;
+		if (g_c9a5 < dx)
+			g_c9a5 = dx;
+	}
+	else
+	{
+		g_c9a5 = g_a5ce * 0x20;
+		if (g_c9a5 > dx)
+			g_c9a5 = dx;
+	}
+	if (dy < 0)
+	{
+		g_c9a3 = g_a5ce * -0x20;
+		if (g_c9a3 < dy)
+			g_c9a3 = dy;
+	}
+	else
+	{
+		g_c9a3 = g_a5ce * 0x20;
+		if (g_c9a3 > dy)
+			g_c9a3 = dy;
+	}
+	if (g_c9a5 == dx && g_c9a3 == dy)
+	{
+		o->f1c = (objtype *)o->f1c->t1c;
+		o->f6 = 2;
+	}
+}
+
+//===========================================================================
+// @12884 - spawn a projectile (class 0x36ec) offset from o.
+//===========================================================================
+void Func12884(obj *o)
+{
+	GetNewObj(1);
+	g_a85a->fa = o->fa + 0x380;
+	g_a85a->fc = o->fc + 0x200;
+	g_a85a->f0 = 1;
+	g_a85a->f20 = 3;
+	g_a85a->f2 = 3;
+	g_a85a->f6 = 0;
+	g_a85a->f18 = 0xffec;
+	g_a85a->f16 = 4;
+	mod6_118C(g_a85a, 0x36ec);
+	mod18_09E5(0x2a);
+}
