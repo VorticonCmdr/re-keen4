@@ -712,3 +712,12 @@ early-return, control continues to 0640F — ONE function, not two):
   // 0648C: si=0; then a loop at 0648C+ (decompress/read planes) -- NOT yet decoded
 Needs Func6743 forward-decl (same-segment far fn at seg-off 0x593) and the
 0648C+ tail decoded before reconstructing.
+
+## Idiom (u): while(1) with trailing dead jmp exit / jmp loop
+`while(1){ ...; if(c){ S; continue; } break; }` compiles to
+`je exit; S; jmp loop; <dead jmp exit>; <dead jmp loop>`: Borland threads the
+break's je directly to the exit, orphaning the break's own `jmp exit` and the
+while(1) back-edge after it. A clean `if(!c) break; S;` instead gives just
+`je exit; S; jmp loop` with NO dead tail. So two dead jumps (one to exit, one
+to loop top) after the body's loop-back are the tell of the continue/break form
+(K4_MOD03 @06390 object-restore loop).

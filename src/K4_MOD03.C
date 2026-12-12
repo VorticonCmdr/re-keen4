@@ -21,17 +21,43 @@ extern void	mod19_0E13(char *s);
 extern void	mod14_08B6(void);
 extern void	mod14_0FA0(long a, int b);
 
-typedef struct obj { char pad[0x48]; struct obj *next; } obj;	// next @0x48
-extern obj	*g_a858;			// object list head @0xa858
+typedef struct obj {
+	int		f0;		/* 0x00 */
+	char		pad2[2];	/* 0x02 */
+	int		f4;		/* 0x04 */
+	char		pad6[0x38];	/* 0x06 */
+	int		f3e;		/* 0x3e */
+	int		f40;		/* 0x40 */
+	int		f42;		/* 0x42 */
+	int		f44;		/* 0x44 */
+	int		f46;		/* 0x46 */
+	struct obj	*next;		/* 0x48 */
+	int		f4a;		/* 0x4a */
+} obj;					/* size 0x4c */
+extern obj	*g_a856, *g_a858, *g_a85a;	// object list heads
 extern int	g_a864, g_a866;			// map dims
 extern unsigned	g_a869[];			// 3 plane sizes @0xa869
 extern int	g_7af0;				// @0x7af0
+extern unsigned char g_7b6e;			// display scale @0x7b6e
+extern char	g_a868;				// @0xa868
+extern int	g_a871;				// out-of-memory flag @0xa871
+extern int	g_a5b7;				// window var @0xa5b7
+extern char	g_259[], g_279[];		// strings
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
+extern int	mod13_00E6(int handle, void far *buf, unsigned long count);	// read
 extern int	mod13_051E(int a, int b, unsigned len, int d,
 			void huge *dest, int tag);			// compress
+extern int	mod13_066B(void far *src, int a, int b, unsigned c,
+			int d, int tag);				// expand
 extern void	MM_GetPtr(memptr *p, unsigned long size);		// mod15:071B
-extern void	mod15_0990(memptr *p);					// mod15:0990
+extern void	mod15_0990(memptr *p);					// mod15:0990 free
+extern void	mod15_0F6D(int flag);					// mod15:0F6D
+extern void	mod19_0EB1(char *s);					// US_Print
+extern void	mod14_0EED(void);					// IN_Ack
+extern void	mod4_1D90(void);
+extern void	mod4_1E03(int a);
+extern int	Func6743(int a);					// @06743
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -112,5 +138,106 @@ int Func6283(int handle)
 		si = si->next;
 	}
 	mod15_0990(&bp_6);
+	return 1;
+}
+
+//=============================================================================
+// @06390 - LoadTheGame: mirror of SaveTheGame (read + Carmack expand + fixups)
+//=============================================================================
+int Func6390(int handle)
+{
+	int		bp_2, bp_4, bp_6;
+	unsigned	bp_8;		/* [bp-8] plane length header */
+	unsigned	bp_a;		/* [bp-a] plane size */
+	memptr		bp_c;		/* [bp-c] buffer */
+	unsigned	si;
+
+	if (mod13_00E6(handle, (void far *)g_7a9c, 0x56L) == 0)
+		return 0;
+	g_7b6e >>= 1;
+	g_a868--;
+	Func6743(0);
+	if (g_a871)
+	{
+		g_a871 = 0;
+		mod19_1046(0x14, 8);
+		g_a5b7 += 0x14;
+		mod19_0EB1(g_259);
+		mod22_0A84();
+		mod14_0EED();
+		return 0;
+	}
+	g_7b6e <<= 1;
+	g_a868++;
+	bp_a = g_a866 * g_a864 * 2;
+	mod15_0F6D(1);
+	MM_GetPtr(&bp_c, (unsigned long)bp_a);
+	mod15_0F6D(0);
+	if (g_a871)
+	{
+		g_a871 = 0;
+		mod19_1046(0x14, 8);
+		g_a5b7 += 0x14;
+		mod19_0EB1(g_279);
+		mod22_0A84();
+		mod14_0EED();
+		return 0;
+	}
+	for (si = 0; si < 3; si++)
+	{
+		if (mod13_00E6(handle, (void far *)&bp_8, 2L) == 0)
+		{
+			mod15_0990(&bp_c);
+			return 0;
+		}
+		if (mod13_00E6(handle, (void far *)MK_FP((unsigned)bp_c, 0),
+			(unsigned long)bp_8) == 0)
+		{
+			mod15_0990(&bp_c);
+			return 0;
+		}
+		mod13_066B((void far *)MK_FP((unsigned)bp_c, 0), 0, g_a869[si],
+			bp_a, 0, 0xabcd);
+	}
+	mod15_0990(&bp_c);
+	mod4_1D90();
+
+	g_a85a = g_a858;
+	bp_2 = g_a85a->f4a;
+	bp_4 = (int)g_a85a->next;
+	if (mod13_00E6(handle, (void far *)g_a85a, 0x4cL) == 0)
+		return 0;
+	g_a85a->f4a = bp_2;
+	g_a85a->next = (obj *)bp_4;
+	g_a85a->f4 = 1;
+	g_a85a->f46 = 0;
+
+	g_a85a = g_a856;
+	while (1)
+	{
+		bp_2 = g_a85a->f4a;
+		bp_4 = (int)g_a85a->next;
+		if (mod13_00E6(handle, (void far *)g_a85a, 0x4cL) == 0)
+			return 0;
+		bp_6 = (int)g_a85a->next;
+		g_a85a->f4a = bp_2;
+		g_a85a->next = (obj *)bp_4;
+		g_a85a->f4 = 1;
+		g_a85a->f46 = 0;
+		if (g_a85a->f0 == 0x21)
+			g_a85a->f42 = 0;
+		else if (g_a85a->f0 == 0x14)
+			g_a85a->f40 = g_a85a->f42 = 0;
+		if (bp_6)
+		{
+			mod4_1E03(0);
+			continue;
+		}
+		break;
+	}
+	g_a856->f40 = 0xffff;
+	g_a856->f3e = 0xffff;
+	g_a856->f42 = 0xffff;
+	g_a856->f44 = 0xffff;
 	return 1;
 }
