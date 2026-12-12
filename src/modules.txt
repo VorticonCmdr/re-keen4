@@ -15,7 +15,7 @@
 #EE55   K4_MOD09.C
 FFD6   K4_MOD10.C
 #10D58  K4_MOD11.C
-#11F80  K4_MOD12.C
+11F80  K4_MOD12.C
 # --- ID_* engine modules 13-23 (alphabetical by prefix) ---
 12FC1  ID_CA.C
 14B4D   ID_IN.C

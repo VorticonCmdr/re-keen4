@@ -1315,3 +1315,43 @@ The big map-scan think @11FEB (433 b) matched.  Five reusable idioms:
   arm JUMPED-TO (matching `jg revert; je other; fall revert`), write it as
       if (A > k || x != y) { revert } else { body }
   not  if (A <= k && x == y) { body } else { revert }  (which lays body first).
+
+## K4_MOD12 COMPLETE (38/38, enabled) + jump-table pad confirmed
+
+Module 12 (0x11F80, 4161 bytes) reconstructed in full: 38 functions, all matching
+via objdiff --resync.  Enabled in modules.txt; enabled total 68394 bytes @ 100%.
+
+New idioms recorded this module:
+- DECLARATION ORDER picks the DI register: with two locals where one lands in DI
+  and one on the stack ([bp-2]), the FIRST-declared gets DI.  @127E0 needed
+  `int dx; int dy;` (dx->DI) even though dy is computed first.
+- SIGNED field-difference compare: `o->f3e - o->fc` is unsigned when a field is
+  unsigned (emits jbe); cast `(int)(o->f3e - o->fc) > 0x20` to get jle. (@12B23)
+- FALL-THROUGH if/else-if/else: when two guard arms must continue into shared
+  code and only the final arm returns, write `if(a){..} else if(b){..} else
+  {return;}` then the shared code -- NOT two early-return `if`s (@12922).
+- Dead `a++;` on an obj* param in DI emits `add di,0x4c` (kept; "no effect" warn),
+  the register-param analogue of the `o + 1;` DGROUP-read dead store. (@12F82)
+- 4-way `switch` spawns (@12C5E/@12DAD/@12E58): dense case 0..3 -> `cmp bx,N;
+  ja default; shl bx,1; jmp cs:[bx+table]`.  Cases with a shared tail use `break`;
+  a final case that falls into the tail just omits its break.
+
+### Jump-table alignment pad (verified, cross-cutting Stage-6 item)
+objdiff --resync reports 38/38, but the shipped module is 4161 bytes and the bcc
+OBJ is 4160: the image word-aligns the FIRST switch jump table (@12C5E) with a
+1-byte `00` pad at 0xd6f so the table lands at even 0xd70; bcc with the matched
+flags places it at odd 0xd6f with no pad.  Proven minimal: inserting one pad byte
+at 0xd77 makes the whole module byte-exact (0 diffs, fixups masked).
+
+- bcc 3.1 with `-c -mm -G -O -Z -f-` NEVER pads jump tables (tested dense 0..3 and
+  sparse tables; -1/-2/-3, -a, -Ot, -k, -v all leave the table unaligned).  bcc -S
+  emits `@1@Cnnn label word` after `endp` with no EVEN/ALIGN directive.
+- The same 1-byte pad appears in modules 1 (@0x4ea) and 5 (@0x34a), which are
+  already enabled -- so this is systematic, not a module-12 defect.  Only the
+  FIRST switch table in a module takes the pad (it fixes parity for the rest).
+- objdiff.py already models this: it wildcards relative-branch displacement bytes
+  (a branch crossing the pad shifts by the pad size) and treats a masked jump
+  table as matching under a +/-1 resync.  So per-function matching is sound; the
+  pad is purely a whole-module layout/link detail to settle at Stage 6 (the
+  original build's exact jump-table alignment mechanism is not yet identified --
+  not reproducible from C or via bcc/bcc+TASM with the matched flags).

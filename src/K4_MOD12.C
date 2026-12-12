@@ -79,6 +79,9 @@ extern int	g_c9a3;				// [0xc9a3]
 extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
 extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
 extern int	g_7af2;				// [0x7af2]
+extern int	g_7ade;				// [0x7ade]
+extern void	mod9_0AE4(void);		// mod9:0AE4
+extern void	mod16_0D44(void);		// mod16:0D44
 extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
@@ -841,4 +844,77 @@ void Func12DAD(int x, int y, int dir)
 		break;
 	}
 	mod6_118C(g_a85a, 0x3962);
+}
+
+//===========================================================================
+// @12E58 - spawn a shot (class 0x39bc/0x3980/0x39f8) in o's stored direction.
+//===========================================================================
+void Func12E58(obj *o)
+{
+	GetNewObj(1);
+	g_a85a->fa = o->fa;
+	g_a85a->fc = o->fc;
+	g_a85a->f0 = 0x1f;
+	g_a85a->f2 = 3;
+	switch (o->f3e)
+	{
+	case 0:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 0xffff;
+		mod6_118C(g_a85a, 0x39bc);
+		break;
+	case 1:
+		g_a85a->fe = 1;
+		g_a85a->f10 = 0;
+		mod6_118C(g_a85a, 0x3980);
+		break;
+	case 2:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 1;
+		mod6_118C(g_a85a, 0x39f8);
+		break;
+	case 3:
+		g_a85a->fe = 0xffff;
+		g_a85a->f10 = 0;
+		mod6_118C(g_a85a, 0x3980);
+		break;
+	}
+	mod18_09E5(0x29);
+}
+
+//===========================================================================
+// @12F1C - draw.
+//===========================================================================
+void Func12F1C(obj *o)
+{
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
+
+//===========================================================================
+// @12F43 - spawn object (class 0x3a34) one row up.
+//===========================================================================
+void Func12F43(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x1e;
+	g_a85a->f2 = 1;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xff00;
+	mod6_118C(g_a85a, 0x3a34);
+}
+
+//===========================================================================
+// @12F82 - contact: trigger the level-exit when the player hits from above.
+//===========================================================================
+void Func12F82(obj *a, obj *b)
+{
+	if (b->f0 == 2 && b->f36 != 0)
+	{
+		g_7ade = 1;
+		mod18_09E5(0x2d);
+		mod9_0AE4();
+		mod16_0D44();
+		g_7af2 = 2;
+		a++;
+	}
 }
