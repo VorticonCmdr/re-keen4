@@ -150,6 +150,8 @@ void Func0BD7E(int x, int y, int facing)
 // @0BDC2 - try to grab a pole/climbable the player overlaps: if enough time
 //          has passed and the aligned tile has the climb property, snap on.
 //===========================================================================
+void Func0CD8C(obj *o);		/* forward: @0CD8C (same-segment) */
+
 int Func0BDC2(obj *o)
 {
 	unsigned far	*fp;
@@ -839,4 +841,46 @@ void Func0CB9D(obj *o)
 		o->f10 = 1;
 		g_cb39 = g_time;
 	}
+}
+
+//===========================================================================
+// @0CC43 - gem-grab dispatch: card-direction states (g_a852 -1/1), else if a
+//          rescued Keen stands on a solid tile just right of the object, stop
+//          and play the land, otherwise continue the pickup (Func0CB9D).
+//===========================================================================
+void Func0CC43(obj *o)
+{
+	unsigned far	*fp;
+	register unsigned di;		/* tile: image keeps it in DI (bcc swaps SI/DI here) */
+
+	switch (g_a852)
+	{
+	case -1:
+		o->f1c = (objtype *)0xf0e;
+		o->f10 = 0xffff;
+		return;
+	case 1:
+		o->f1c = (objtype *)0xf68;
+		o->f10 = 1;
+		Func0CD8C(o);
+		return;
+	}
+	if (g_a850 != 0)
+	{
+		fp = (unsigned far *)MK_FP(g_a86b,
+			((g_c9a7[o->f32 + 1] >> 1) + o->f34) << 1);
+		di = *fp;
+		if (((unsigned char far *)MK_FP(g_c923, 0))[di + 0xbb2] != 0)
+		{
+			o->f16 = 0;
+			o->f18 = 0;
+			o->f6 = 1;
+			g_cb3d = 0;
+			o->f1c = (objtype *)0x11a2;
+			o->f10 = 1;
+			mod18_09E5(0x14);
+			return;
+		}
+	}
+	Func0CB9D(o);
 }
