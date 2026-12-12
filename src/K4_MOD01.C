@@ -54,6 +54,15 @@ extern void	mod3_0063(void),mod3_0D8F(void),mod13_0B0A(void);
 extern void	mod2_19B3(void),mod2_0FCC(void),mod2_18A1(void),mod2_1D35(void);
 extern void	mod2_1A1A(int x);
 
+// --- CombineEGA (@0424B) --- (open/rename/remove come from ID_HEADS headers)
+extern int	close(int handle);
+extern long	lseek(int handle,long off,int whence);
+extern long	filelength(int handle);
+extern void	far *farmalloc(unsigned long size);
+extern void	farfree(void far *p);
+extern void	mod13_00E6(int handle,void far *buf,long len);	// CA far read
+extern void	mod13_0132(int handle,void far *buf,long len);	// CA far write
+
 //===========================================================================
 
 /*
@@ -346,4 +355,68 @@ void DemoLoop(void)
 				continue;
 		}
 	}
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= CombineEGA  (@0424B) - if EGAGRAPH.CK4 is missing, rename EGA1.CK4 to it
+=   and append EGA2.CK4, then delete EGA2.CK4.
+=
+=====================
+*/
+
+void CombineEGA(void)
+{
+	register int	dst,src;
+			int	handle;
+			long	remaining;
+			void far *buf;
+
+	if ((handle = open("EGAGRAPH.CK4",0x8001)) != 0xffff)
+	{
+		close(handle);
+		return;
+	}
+
+	puts("Combining EGA1.CK4 and EGA2.CK4 into EGAGRAPH.CK4...");
+	if (rename("EGA1.CK4","EGAGRAPH.CK4") == 0xffff)
+	{
+		puts("Can't rename EGA1.CK4!");
+		mod0_057D(1);
+	}
+	if ((dst = open("EGAGRAPH.CK4",0x8802)) == 0xffff)
+	{
+		puts("Can't open EGAGRAPH.CK4!");
+		mod0_057D(1);
+	}
+	lseek(dst,0L,2);
+	if ((src = open("EGA2.CK4",0x8001)) == 0xffff)
+	{
+		puts("Can't find EGA2.CK4!");
+		mod0_057D(1);
+	}
+	remaining = filelength(src);
+	buf = farmalloc(0x7d00L);
+	while (remaining)
+	{
+		if (remaining > 0x7d00L)
+		{
+			mod13_00E6(src,buf,0x7d00L);
+			mod13_0132(dst,buf,0x7d00L);
+			remaining -= 0x7d00L;
+		}
+		else
+		{
+			mod13_00E6(src,buf,remaining);
+			mod13_0132(dst,buf,remaining);
+			remaining = 0;
+		}
+	}
+	farfree(buf);
+	close(dst);
+	close(src);
+	remove("EGA2.CK4");
 }
