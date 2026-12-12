@@ -1,0 +1,144 @@
+// K4_MOD11.C - Keen 4 game module 11 (actor spawn + behavior routines).
+// Reconstructed from the image (no source sibling). Stage 4.
+#include "ID_HEADS.H"
+#pragma hdrstop
+
+//===========================================================================
+// Object record (only the fields this module touches are named).
+struct obj;
+
+// Class definition record; obj->f1c points here (near ptr into DGROUP).
+typedef struct objtype {
+	char		cpad[0x14];		/* 0x00-0x13 */
+	void		(far *contact)(struct obj *, struct obj *);	/* 0x14 */
+	void		(far *think)(struct obj *);			/* 0x18 */
+	int		t1c;						/* 0x1c */
+} objtype;
+
+typedef struct obj {
+	int		f0;		/* 0x00 */
+	int		f2;		/* 0x02 obclass */
+	int		f4;		/* 0x04 */
+	int		f6;		/* 0x06 */
+	int		f8;		/* 0x08 */
+	unsigned	fa;		/* 0x0a x (<<8 fixed) */
+	unsigned	fc;		/* 0x0c y (<<8 fixed) */
+	int		fe;		/* 0x0e */
+	int		f10;		/* 0x10 */
+	int		f12;		/* 0x12 */
+	char		pad14[2];	/* 0x14-0x15 */
+	int		f16;		/* 0x16 */
+	int		f18;		/* 0x18 */
+	char		pad1a[2];	/* 0x1a-0x1b */
+	objtype		*f1c;		/* 0x1c class def (near ptr) */
+	int		f1e;		/* 0x1e current anim frame */
+	int		f20;		/* 0x20 */
+	unsigned	f22;		/* 0x22 */
+	unsigned	f24;		/* 0x24 */
+	unsigned	f26;		/* 0x26 */
+	unsigned	f28;		/* 0x28 */
+	unsigned	f2a;		/* 0x2a */
+	unsigned	f2c;		/* 0x2c */
+	unsigned	f2e;		/* 0x2e */
+	unsigned	f30;		/* 0x30 */
+	unsigned	f32;		/* 0x32 */
+	int		f34;		/* 0x34 */
+	int		f36;		/* 0x36 */
+	int		f38;		/* 0x38 */
+	int		f3a;		/* 0x3a */
+	int		f3c;		/* 0x3c */
+	int		f3e;		/* 0x3e */
+	int		f40;		/* 0x40 */
+	int		f42;		/* 0x42 */
+	int		f44;		/* 0x44 */
+	int		f46;		/* 0x46 */
+	struct obj	*next;		/* 0x48 */
+	struct obj	*prev;		/* 0x4a */
+} obj;					/* size 0x4c */
+
+extern obj	*g_a85a;		// @0xa85a new object (set by GetNewObj)
+extern obj	*g_a858;		// @0xa858 object list head
+
+extern int	GetNewObj(int usedummy);	// mod4:1E03 (@08F53)
+extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
+extern int	mod21_0038(void);		// mod21:0038 (random/timer)
+extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
+extern void	mod6_120A(obj *ob,int a);	// mod6:120A
+extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
+extern unsigned	g_a5ce;				// [0xa5ce] tics
+extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
+extern unsigned	g_a866;				// [0xa866] map width (tiles)
+extern unsigned	g_c923;				// [0xc923] map plane segment
+extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
+extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
+extern void	mod8_0D45(obj *ob);		// mod8:0D45
+extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
+extern char	g_1424[];			// DGROUP data @0x1424
+extern void	mod7_13E9(void);		// mod7:13E9
+extern int	g_c9a3;				// [0xc9a3]
+extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
+extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
+extern int	g_7af2;				// [0x7af2]
+extern int	g_7ade;				// [0x7ade]
+extern void	mod9_0AE4(void);		// mod9:0AE4
+extern void	mod16_0D44(void);		// mod16:0D44
+extern int	g_c9a5;				// [0xc9a5]
+extern void	mod6_1701(obj *ob);		// mod6:1701
+extern int	g_c6ab;				// [0xc6ab]
+int		abs(int v);
+
+//===========================================================================
+
+//===========================================================================
+// @10D58 - spawn object (class 0x26de), random initial facing.
+//===========================================================================
+void Func10D58(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0xc;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0x8f;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x26de);
+}
+
+//===========================================================================
+// @10DC3 - if player is to the right, face right and switch to class 0x26de.
+//===========================================================================
+void Func10DC3(obj *o)
+{
+	if (g_a858->fa > o->fa)
+	{
+		o->fe = 1;
+		o->f1c = (objtype *)0x26de;
+	}
+}
+
+//===========================================================================
+// @10DE3 - face the player horizontally.
+//===========================================================================
+void Func10DE3(obj *o)
+{
+	if (g_a858->fa > o->fa)
+		o->fe = 1;
+	else
+		o->fe = 0xffff;
+}
+
+//===========================================================================
+// @10E06 - if player is to the left, face left and switch to class 0x26de.
+//===========================================================================
+void Func10E06(obj *o)
+{
+	if (g_a858->fa < o->fa)
+	{
+		o->fe = 0xffff;
+		o->f1c = (objtype *)0x26de;
+	}
+}
