@@ -766,6 +766,150 @@ void Func80F0(int p1, int p2, int p3, int p4, long val)
 	}
 }
 
+// ---- @0816F score/status screen support ---------------------------------
+extern int	g_a5b5, g_a5b3;				// print window width / color
+extern int	g_7ae0, g_7aee, g_7adc;			// counts / state
+extern long	g_7ad2, g_7ad6;				// score longs
+extern char far	*g_18f4[];				// level-name far-ptr table
+extern char	g_617[], g_620[], g_626[], g_62c[], g_634[], g_63a[],
+		g_63f[], g_646[], g_64b[], g_650[], g_655[], g_65b[],
+		g_661[], g_669[];
+extern void	FSTRCPY(char far *d, char far *s);	// CM.LIB _fstrcpy (0x3d37)
+extern void	mod1_0000(char *s, unsigned *w, unsigned *h);	// US_MeasureString
+
+//===========================================================================
+// @0816F - draw the tile-bordered score/status screen.
+//===========================================================================
+void Func816F(void)
+{
+	int		acc;		/* [bp-2]  (dead accumulator) */
+	int		boxX;		/* [bp-4]  */
+	int		boxW;		/* [bp-6]  */
+	int		boxH;		/* [bp-8]  */
+	unsigned	mw;		/* [bp-0xa] */
+	unsigned	mh;		/* [bp-0xc] */
+	register int	si;
+	register int	di;
+
+	boxX = 0x40;
+	di = 0x10;
+	boxW = 0xb8;
+	boxH = 0x90;
+	mod22_0AA4(boxX, di, 0x36);
+	mod22_0AA4(boxX, di + boxH, 0x3c);
+	si = boxX + 8;
+	while (si <= boxX + boxW - 8)
+	{
+		mod22_0AA4(si, di, 0x37);
+		mod22_0AA4(si, di + boxH, 0x3d);
+		si += 8;
+	}
+	mod22_0AA4(si, di, 0x38);
+	mod22_0AA4(si, di + boxH, 0x3e);
+	si = di + 8;
+	while (si <= di + boxH - 8)
+	{
+		mod22_0AA4(boxX, si, 0x39);
+		mod22_0AA4(boxX + boxW, si, 0x3b);
+		si += 8;
+	}
+	mod22_0DBC(0x48, 0x18, 0xb0, 0x88, 7);
+	g_a5b7 = 0x1c;
+	g_a5b5 = 0x50;
+	g_a5b3 = 0xa0;
+	mod19_0EB1(g_617);
+	mod22_0DBC(0x4f, 0x26, 0xa2, 0x14, 0xf);
+	FSTRCPY(g_7b0a, g_18f4[g_7aea]);
+	mod1_0000(g_7b0a, &mw, &mh);
+	g_a5b7 = ((0x14 - mh) >> 1) + 0x28 - 2;
+	mod19_0EB1(g_7b0a);
+	g_a5b7 = 0x3d;
+	g_a5b5 = 0x50;
+	g_a5b3 = 0x40;
+	mod19_0EB1(g_620);
+	mod22_0DBC(0x4f, 0x47, 0x42, 0xa, 0);
+	Func80F0(0x50, 0x48, 8, 0x29, g_7ad2);
+	g_a5b7 = 0x3d;
+	g_a5b5 = 0xb0;
+	g_a5b3 = 0x40;
+	mod19_0EB1(g_626);
+	mod22_0DBC(0xaf, 0x47, 0x42, 0xa, 0);
+	Func80F0(0xb0, 0x48, 8, 0x29, g_7ad6);
+	g_a5b7 = 0x55;
+	g_a5b5 = 0x50;
+	g_a5b3 = 0x40;
+	mod19_0EB1(g_62c);
+	mod22_0DBC(0x4f, 0x5f, 0x42, 0xa, 0);
+	si = 0;
+	while (si < g_7ae0)
+	{
+		mod22_0AA4((si << 3) + 0x50, 0x60, 0x28);
+		si++;
+		acc += 8;
+	}
+	g_a5b7 = 0x55;
+	g_a5b5 = 0xb0;
+	g_a5b3 = 0x40;
+	mod19_0EB1(g_634);
+	mod22_0DBC(0xaf, 0x5f, 0x42, 0xa, 0xf);
+	g_a5b7 = 0x60;
+	g_a5b5 = 0xb0;
+	g_a5b3 = 0x40;
+	switch (g_7aee)
+	{
+	case 1:
+		mod19_0EB1(g_63a);
+		break;
+	case 2:
+		mod19_0EB1(g_63f);
+		break;
+	case 3:
+		mod19_0EB1(g_646);
+		break;
+	}
+	g_a5b9 = 0x50;
+	g_a5b7 = 0x70;
+	mod19_0CED(g_64b);
+	mod22_0DBC(0x77, 0x6f, 0x22, 0xa, 0);
+	si = 0;
+	while (si < 4)
+	{
+		if (g_7ae2[si])
+			mod22_0AA4((si << 3) + 0x78, 0x70, si + 0x24);
+		si++;
+	}
+	g_a5b9 = 0xb0;
+	g_a5b7 = 0x70;
+	mod19_0CED(g_650);
+	mod22_0DBC(0xd7, 0x6f, 0x1a, 0xa, 0);
+	Func80F0(0xd8, 0x70, 3, 0x29, (long)g_7ada);
+	g_a5b9 = 0x50;
+	g_a5b7 = 0x80;
+	mod19_0CED(g_655);
+	mod22_0DBC(0x7f, 0x7f, 0x12, 0xa, 0);
+	Func80F0(0x80, 0x80, 2, 0x29, (long)g_7aec);
+	g_a5b9 = 0xb0;
+	g_a5b7 = 0x80;
+	mod19_0CED(g_65b);
+	mod22_0DBC(0xe0, 0x7f, 0x10, 0xa, 0);
+	Func80F0(0xe0, 0x80, 2, 0x29, (long)g_7adc);
+	mod22_0DBC(0x4f, 0x8f, 0x42, 0xa, 0xf);
+	g_a5b7 = 0x90;
+	g_a5b5 = 0x50;
+	g_a5b3 = 0x40;
+	if (g_7ade)
+		mod19_0EB1(g_661);
+	else
+		mod19_0EB1(g_669);
+	si = 0;
+	while (si < 0xa)
+	{
+		mod22_0AA4((si << 3) + 0xa0, 0x8c, si + 0x48);
+		mod22_0AA4((si << 3) + 0xa0, 0x94, si + 0x52);
+		si++;
+	}
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 //===========================================================================

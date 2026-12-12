@@ -1017,3 +1017,13 @@ Draws a tile-bordered dialog then the score/status readout. Patterns:
    mod1_0000 (US_MeasureString), many strings (g_617,g_620,g_626,...), level
    tables g_18f4/g_18f6, score longs g_7ad2.. ; locals int[bp-0xc],[bp-0xa].
 Module 4 unchanged at 9/24; this is the next target.
+
+## @0816F MATCHED (score/status screen, 1274 b)
+Reconstructed byte-exact. Lessons: Func80F0 arg order must be read exactly from
+the pushes (block C (0x50,0x48), block D (0xb0,0x48), block I (0x80,0x80) - easy
+to transpose); the g_7aee 3-way dispatch is a switch (loads var into AX once),
+NOT if/else-if (repeated memory compares); FSTRCPY(g_7b0a, g_18f4[g_7aea]) where
+g_18f4 is a char far* table (push ds for near dest -> far); US_MeasureString
+(mod1:0000) centering `((0x14-mh)>>1)+0x28-2` with mh unsigned (shr); long score
+args are direct (g_7ad2 long) or (long)int with cdq (g_7ada/g_7aec/g_7adc).
+Module 4: 10/24 fully matched (5337/5412 b) + @0775F 40/98 + 4 stubs.
