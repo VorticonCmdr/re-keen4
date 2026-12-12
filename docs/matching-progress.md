@@ -1622,3 +1622,23 @@ that resist every C-level lever tried -- same class as the far-read si/di swap):
     char/int/assign-test/separate/int-cast/loop-context forms -- bcc never emits the
     redundant cbw for a char==0 test under these flags.  This 1-byte difference cascades
     the rest.  Logic fully verified; blocked on bcc codegen scheduling.
+
+### K4_MOD07 @0D219 (393 B) full decode (two-level switch, next target)
+Two params: a=[bp+6]->DI, b=[bp+8]->SI.  Outer switch(b->f0) binary-search
+(pivot 0x11): cases 4,6,0xf,0x11,0x14,0x18,0x21, default returns.
+- case 0x11: g_7af2 = 7;
+- case 4: switch(b->f3e){case 0..11: (dense jump table @cs:0x161a, all->one body)
+    mod18_09E5(g_13dc[f3e]); b->f0=1; b->f20=3; b->f1e=g_140c[f3e];
+    mod4_1EE4(g_13f4[f3e]);
+    if(f3e>=4){ if(f3e==0xa) g_7aec++; else if(f3e==0xb) g_7ada+=g_13d4[g_7aee]; }
+    else g_7ae2[f3e]++;
+    mod6_120A(b, 0x1f28); }
+- case 6: if(a->f36==0) break; if(g_a86f==0xe){mod9_07DB();mod16_0D44();
+    mod4_1E7D(b);} else {mod18_09E5(0x1f); g_7af2=3;}
+- case 0xf: mod6_0DA0(a, b, 0);
+- case 0x14: if(g_7af0==0) mod6_0D33(a, b);          (shares tail with 0x21)
+- case 0x21: if(b->f44!=0xf) break; FALL THROUGH into case 0x14's body.
+- case 0x18: mod9_0647(); mod4_1E7D(b); mod16_0D44();
+Jump table at linear 0xD38A (12 words, all 0x1507->0xD277).  New externs:
+g_13dc[],g_140c[],g_13f4[],g_7ae2[],g_13d4[],g_7ada,g_7aec,g_7af0,mod4_1EE4,
+mod9_07DB,mod6_0D33,mod6_0DA0,mod9_0647.
