@@ -9,8 +9,8 @@ Only official source releases are used (see the independence decision in the
 | Catacomb 3-D (1991) | `github.com/FlatRockSoft/Catacomb3D` | aa97f49 (2014-06-05) | same ID_ modules, 3-D renderer |
 | Wolfenstein 3D (1992) | `github.com/id-Software/wolf3d` | 0516778 (2012-02-06) | later evolution (ID_VL, ID_VH, ID_PM) |
 
-The code is used to learn **structure, naming and build settings**, never copied into
-the reconstruction.
+These official id Software source releases provide engine structure, naming,
+build settings, and a reference baseline for the shared `ID_*` engine modules.
 
 ## Build settings in the project files
 

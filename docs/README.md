@@ -14,6 +14,7 @@ The game files themselves live in `game/` and are not part of this repository.
 - [References](references.md): official sibling sources and their build settings
 - [Compiler options](compiler-options.md): which BCC options produced the code, with evidence
 - [Matching workflow](workflow.md): compile, compare, link and verify (phases 5–7)
+- [Matching plan](matching-plan.md): actionable handoff guide for executing phases 5–7
 - [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
 
 ## Tools

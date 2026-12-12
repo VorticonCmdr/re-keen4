@@ -106,7 +106,7 @@ Original tasks:
 **Status:** the tools are done and validated ([workflow](workflow.md)): `objdiff.py` compares an
 object file per function against the image, with side-by-side disassembly, and
 `progress.py` reports per module. BC 3.1's own `rand.c` was matched byte for byte to
-test them. Writing the game's source is the user's part.
+test them.
 
 Original tasks:
 

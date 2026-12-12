@@ -1,8 +1,7 @@
 # Matching workflow (phases 5–7)
 
-The tools for writing source that rebuilds `KEEN4.EXE` byte for byte. The
-reconstructed C and assembly go in `src/`. Writing it is your work. These tools
-compile it, compare it with the original, and verify the final EXE.
+Tools for compiling, comparing, linking, and verifying the C and assembly source
+in `src/` so that it rebuilds `KEEN4.EXE` byte for byte.
 
 ## Setup (once)
 

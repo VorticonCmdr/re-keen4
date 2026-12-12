@@ -677,3 +677,14 @@ take memory slots; keep the terminator fill as the C while-loop. Target frame
 sub sp,0x10 (8 words: dest[2],prev,rbound,delta,mask,bitacc,n).
 
 K4_MOD02: 7/22 byte-exact (2157 b); @04CCF WIP in tree (module disabled).
+
+## Idiom (t): a `long` arg loads its low word into dx while ax is reused for zeros
+In `f(long a, int b)` with `a=0x118L, b=0`, Borland emits
+`xor ax,ax; push ax; mov dx,0x118; push ax; push dx` — ax=0 is reused for BOTH
+the int b and the long's high word, and the long's non-zero low word (0x118) is
+pre-loaded into dx between the two pushes. Three plain int args `f(0x118,0,0)`
+instead give `push ax; push ax; mov ax,0x118; push ax` (ax-late). So a dx-early
+non-zero constant among reused-ax zeros is the tell of a `long` argument (or a
+long/int arg boundary). When a call's arg types are ambiguous, read the CALLEE's
+prologue: `mod14:0FA0` reads [bp+6]/[bp+8] as a long (low/high) via sbb and
+[bp+0xa] as the int, which fixed the K4_MOD03 @06243 signature as (long,int).
