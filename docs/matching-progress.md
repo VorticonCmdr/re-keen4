@@ -915,3 +915,18 @@ NEXT @077C1 (361 b): debug file-dump ("WORKING" window, mod22_0982/mod19_1046/
   sprintf-ish CM.LIB STRCPY + a NEAR `push cs; call Func775F(si, x+0x6b)`
   (intra-seg far-call to our own @0775F). Register-heavy; do after @0775F's
   allocator puzzle is cracked (same g_89a5 table + Func775F interplay).
+
+## ES/BX scheduling finding (far-pointer var-index accesses) - KEY
+Borland `-G` (speed, REQUIRED - its absence changes all fn sizes) schedules the
+seg-load (mov es,..) vs index-compute (mov bx,..) for a variable-index far deref
+`((T far*)MK_FP(seg,0))[idx]` CONTEXT-dependently:
+ - Isolated single access: BX->ES (mov bx; shl; mov es; es:[bx]).
+ - In a LOOP over a GLOBAL-segment far array (one access/iter): ES->BX
+   (mov es,[glob]; es:[si+disp]) == what the image does for @077C1 etc.
+ - @0775F's pattern (segment cached in a LOCAL [bp-2] / REGISTER cx, MULTIPLE
+   accesses/iter with es toggled seg8<->seg6): mine=BX-first on the seg8 read &
+   ES-first on the seg6 RMW; image is the exact opposite. This is the lone
+   anomaly; constant-index far reads (SpriteTest grseg[3]) always match.
+=> @077C1 (global seg [0xc923], loop) should MATCH; @0775F needs a different
+   lever (revisit). Lesson: var-index far reads match best over a global seg
+   in a loop; a local/register-cached seg with multiple accesses may not.
