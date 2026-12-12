@@ -36,6 +36,9 @@ extern unsigned	arr5fd2[];			// 0x5fd2
 extern int	ylook_a5d6[];			// 0xa5d6 (accessed [bx-0x5a2a])
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
 
+// --- @0472A (ScaleSprite) ---
+extern int	g_74ea,g_74ec,g_74e6,g_74e8;
+
 //===========================================================================
 
 /*
@@ -225,4 +228,54 @@ L4:
 	asm	pop	bp
 	asm	mov	ax,ss
 	asm	mov	ds,ax
+}
+
+
+//=============================================================================
+// @0472A ScaleSprite - sprite vertical-scale state machine
+//=============================================================================
+int ScaleSprite(int y)
+{
+	switch (g_74ea + 1)
+	{
+	case 0:
+		g_a0b7 = (unsigned)dstsegs[g_74ec];
+		g_a0b5 = widths[g_74ec];
+		g_a0b3 = (unsigned)(g_a0b5 + 3) >> 1;
+		g_a0b1 = heights[g_74ec];
+		g_a0ad = g_a82e - (g_a0b5 + 1);
+		g_a0af = g_a0b5 * (int)g_a0b1 * 2;
+		g_74ea++;
+		g_74e6 = y;
+		g_74e8 = 0xf0;
+	case 1:
+		g_74e8 -= (y - g_74e6) * 2;
+		if (g_74e8 < 0x64)
+		{
+			g_74e8 = 0x64;
+			g_74ea++;
+		}
+		g_74e6 = y;
+		return g_74e8 - (g_a0b1 >> 1);
+	case 2:
+		if (y - g_74e6 > 0xc8)
+		{
+			g_74ea++;
+			g_74e6 = y;
+		}
+		return 0x64 - (g_a0b1 >> 1);
+	case 3:
+		g_74e8 -= (y - g_74e6) * 2;
+		if (g_74e8 < -0x28)
+		{
+			g_74e8 = -0x28;
+			if (++g_74ec < 4)
+				g_74ea = -1;
+			else
+				g_74ea = 3;
+		}
+		g_74e6 = y;
+		return g_74e8 - (g_a0b1 >> 1);
+	}
+	return -0x28;
 }
