@@ -1674,3 +1674,51 @@ map ptr, [bp-8]=row stride, [bp-0xa]=prop, [bp-0xc]=tmp.
 Row advance: [bp-6] += [bp-8]<<1.  Blocker: the prop read is the post-les cross-
 segment es-reload (a86b map ptr -> es=c923) that resisted all C forms in @0C629;
 expect a WIP checkpoint on the es-reload order + the cbw/&0x7f promotion.
+
+### K4_MOD07 @0D9B0 (825 B) full decode (council-member movement think)
+One param si; locals [bp-2]:[bp-4]=far ptr, [bp-6], [bp-8], [bp-0xa].  Draw tail
+at 0xDCC6 = mod16_1629(&si->f46, si->fa, si->fc, si->f1e, 0, si->f20).
+  // facing/pose setup
+  if (!(si->f38==0 || (si->fe!=-1 && si->f3c!=0 && si->fe==1))) ... (goto web: f16=0 at D9D3)
+    - if f38==0 -> D9D3(f16=0); if fe==-1 -> D9D8; if f3c==0||fe!=1 -> D9D8; else f16=0
+  if (si->f3a != 0) {
+    if (si->f3a == 0x11) { si->fc-=0x20; si->f24-=0x20; si->f16=0;
+                           si->fa=(si->f34<<8)-0x20; }           // goto D9D8-join DA37
+    else if (g_c6ad == 0) { mod18_09E5(0xf);
+       if (si->f3a > 1) { si->f18+=0x10; if(si->f18<0) si->f18=0; } else si->f18=0;
+       g_cb3d=0; } }
+  if (si->f36 == 0) goto MOVE;                                    // DAD0
+  // f36!=0 dispatch (like @0D812/@0D8CB):
+  si->f14=0;
+  if ((si->f36&0xfff8)==8) { Func0D159(); goto draw; }
+  if (si->f36==0x19 && g_cb3d!=0) goto draw;
+  si->f40=0; si->f3e=0;
+  if (si->f1c==(objtype*)0x11de) mod6_120A(si,0xd6a);
+  else if (si->f1c==(objtype*)0x1238) mod6_120A(si,0xda6);
+  else if (g_a850!=0) mod6_120A(si,0x1094); else mod6_120A(si,0x98c);
+  mod18_09E5(3); goto draw;
+MOVE: // DAD0 f36==0
+  if (si->f14 <= 0) goto draw;
+  [bp-6] = si->f24 - si->f14;
+  [bp-8] = ((si->f24 - 0x40) & 0xff00) + 0x40;
+  [bp-0xa] = ([bp-8] >> 8) - 1;
+  if ([bp-6] >= [bp-8]) goto draw;
+  if (si->f24 < [bp-8]) goto draw;
+  if (g_a850 == -1) { LEFT block DB19 } else if (g_a850==1) { RIGHT block DBFF } else goto draw;
+  LEFT (DB19): fp = MK_FP(g_a86b, (g_c9a7[[bp-0xa]]>>1<<1) + si->f2c*2);  // far-read-load-order
+    if (si->f38 != 0) fp -= 1;      // [bp-4]-=2
+    di = *fp;  // POST-LES, di used as index into g_c923 (x4 reads: off 0x1716,0x2dde,0xbb2,0x227a)
+    if any of the 4 props (es=c923)[di+off] != 0 -> draw;
+    // one row down (bx += g_a866):
+    if ((c923)[*(fp_row)+0x1716] == 0) draw;  // must be nonzero
+    if ((c923)[*(fp_row)+0xbb2]  == 0) draw;  // must be nonzero
+    si->fe=-1; si->f6=0; si->fa=(si->fa&0xff00)+0x80; si->fc=[bp-8]-0x40;
+    si->f14=0; si->f18=0; mod6_120A(si,0x12ec);
+  RIGHT (DBFF, g_a850==1): mirror; fp uses si->f30*2; fp += 1 if f3c!=0;
+    reads off 0x1716 (==0 proceed), 0x2dde/0xbb2/0x227a (!=0 -> draw), row-down 0x2dde/0xbb2 (==0 draw);
+    si->fe=1; si->f6=0; si->fa=(si->fa&0xff00)+0x100; si->fc=[bp-8]-0x40;
+    si->f14=0; si->f18=0; mod6_120A(si,0x12ec);  // then FALLS INTO draw (no jmp)
+draw (DCC6): mod16_1629(...).
+BLOCKER: ~10 post-les cross-segment reads (di=*fp; es=c923; es:[di+off]) -- same
+family as @0C629; expect WIP on es-reload order unless the @0C7A4 index form holds.
+Draw tail identical to @0D7EB/@0D812.
