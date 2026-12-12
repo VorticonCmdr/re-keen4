@@ -109,6 +109,15 @@ extern void	mod14_0DAF(void);			// mod14:0DAF
 extern void	mod14_0DCD(void);			// mod14:0DCD
 extern char	g_2d7[];				// "EndDemoRecord: ..." @0x2d7
 extern unsigned	g_a862;					// demo size
+extern char far	*g_18f4[];				// level-name far-ptr table @0x18f4
+extern char	g_7ae2[];				// @0x7ae2
+extern char	g_2ff[], g_317[], g_321[];		// menu strings
+extern void	mod22_0F83(int x1, int x2, int y, int c);	// VWB_Hlin
+extern void	mod22_0FCC(int y1, int y2, int x, int c);	// VWB_Vlin
+extern long	g_a5bf;					// time count @0xa5bf
+extern unsigned char g_a5c7;				// last scancode @0xa5c7
+extern int	g_a848, g_a84a, g_a852;			// control info
+extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 extern int	g_a5c5;					// demo buf seg
 extern int	mod0_3172(char *name, int a, int b);	// open/creat
 extern void	mod0_3caa(int h, void *buf, int n);	// write
@@ -548,5 +557,84 @@ void Func6AA6(void)
 			mod0_2d1b(handle);
 		}
 		mod14_0DCD();
+	}
+}
+
+//=============================================================================
+// @06BAE - post-death retry menu (Try Again / Exit to Shadowlands)
+//=============================================================================
+void Func6BAE(void)
+{
+	int		bp_2, bp_4, bp_6;
+	unsigned	bp_8, bp_a;
+	int		si, di;
+
+	_fstrcpy((char far *)g_7b0a, g_18f4[g_a86f]);
+	mod1_0000(g_7b0a, &bp_8, &bp_a);
+	memset(g_7ae2, 0, 8);
+	g_7aec--;
+	if (g_7aec < 0)
+		return;
+	mod22_0982();
+	mod19_1046(0x14, 8);
+	g_a5b7 += 3;
+	mod19_0EB1(g_2ff);
+	bp_2 = g_a5b7 + 0x16;
+	if (bp_a < 0xf)
+		g_a5b7 += 4;
+	mod19_0EB1(g_7b0a);
+	g_a5b7 = bp_2 + 2;
+	mod19_0EB1(g_317);
+	g_a5b7 += 4;
+	bp_4 = g_a5b7 - 2;
+	mod19_0EB1(g_321);
+	mod14_08B6();
+	bp_6 = 0;
+	for (;;)
+	{
+		if (bp_6)
+			si = bp_4;
+		else
+			si = bp_2;
+		if ((g_a5bf >> 4) & 1)
+			di = 0xc;
+		else
+			di = 1;
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si, di);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 1, di);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xc, di);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xd, di);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 4, di);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 5, di);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 4, di);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 5, di);
+		mod22_0A84();
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si, 0xf);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 1, 0xf);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xc, 0xf);
+		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xd, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 4, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 5, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 4, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 5, 0xf);
+		if (g_a5c7 == 1)
+		{
+			g_7aea = 0;
+			mod14_08B6();
+			return;
+		}
+		mod14_09CC(0, &g_a848);
+		if (g_a848 != 0 || g_a84a != 0 || g_a5c7 == 0x1c || g_a5c7 == 0x39)
+		{
+			if (bp_6 == 0)
+				return;
+			else
+				g_7aea = 0;
+			return;
+		}
+		if (g_a852 == -1 || g_a5c7 == 0x48)
+			bp_6 = 0;
+		else if (g_a852 == 1 || g_a5c7 == 0x50)
+			bp_6 = 1;
 	}
 }
