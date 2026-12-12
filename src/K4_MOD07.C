@@ -379,14 +379,15 @@ void Func0C20A(obj *o)
 //===========================================================================
 void Func0C252(obj *o)
 {
-	unsigned far	*fp;
+	obj		*p = o;
 	unsigned	tile;
+	unsigned far	*fp;
 	int		t;
 
-	if (g_c64b != 0 && g_c649 == 0 && (o->f36 & 7) == 1)
+	if (g_c64b != 0 && g_c649 == 0 && (p->f36 & 7) == 1)
 	{
 		g_c649 = 1;
-		fp = (unsigned far *)MK_FP(g_a86b, 0) + (g_c9a7[o->f32] >> 1) + o->f34;
+		fp = (unsigned far *)MK_FP(g_a86b, 0) + (g_c9a7[p->f32] >> 1) + p->f34;
 		tile = *fp;
 		if (((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x2dde] == 0
 			&& ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x1716] == 0
@@ -401,12 +402,12 @@ void Func0C252(obj *o)
 				t = (g_a5ce >= 4 ? g_a5ce : 4) << 4;
 				if (g_7af0 != 0)
 					t += g_7af0->f14;
-				o->f28 += t;
+				p->f28 += t;
 				g_7af0 = 0;
-				o->fc += t;
+				p->fc += t;
 				g_c9a3 = g_c9a5 = 0;
-				o->f1c = (objtype *)0x11a2;
-				o->f18 = o->f16 = 0;
+				p->f1c = (objtype *)0x11a2;
+				p->f18 = p->f16 = 0;
 				mod18_09E5(0x14);
 			}
 		}
@@ -415,5 +416,5 @@ void Func0C252(obj *o)
 	if (g_a852 == 1 && g_a850 == 0
 		&& (g_c64b == 0 || g_c649 != 0)
 		&& (g_c647 == 0 || g_c645 != 0))
-		o->f1c = (objtype *)0xc98;
+		p->f1c = (objtype *)0xc98;
 }

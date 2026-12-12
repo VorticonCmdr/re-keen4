@@ -1523,5 +1523,12 @@ in DI and the tile on the stack (no f32 spill). `register` on the tile flips it
 toward di but drops the f32 spill (sub sp,6). The far-ptr build matches as
 `(unsigned far *)MK_FP(g_a86b,0) + (g_c9a7[o->f32]>>1) + o->f34` (xor dx; two
 dx+=). Clamp ternary `(g_a5ce >= 4 ? g_a5ce : 4) << 4` and `g_7af0->f14` struct
-access are in place. Remaining: force o->SI / tile->DI / f32-spill to match the
-image's exact register pressure (declaration-order / usage lever).
+access are in place. Remaining: a single si<->di register swap.  A `register obj *p = o;` copy
+(reconstruction aid) reproduces the image's eager `mov si,[bp+6]` AND the
+`sub sp,8` frame (fp + auto f32-spill + t) -- but bcc assigns the pointer to
+DI and the tile to SI, the opposite of the image (o->SI, tile->DI).  Tried:
+register/plain on both, declaration order either way, register-qualified param
+-- bcc keeps the first-DEFINED register var (the eager p=o) in DI regardless, so
+the swap can't be inverted without losing the eager load.  Likely a bcc
+allocation-order quirk tied to the es:-override indexing (tile read via
+`les bx,[bp-4]; mov di,es:[bx]`); revisit with a fresh scratch isolation.
