@@ -97,6 +97,15 @@ extern int	g_7c5f;					// @0x7c5f
 extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
 extern int	g_a5b3;					// window var
 extern unsigned	g_a5b5;					// window var
+extern int	g_7af2;					// @0x7af2
+extern char	g_29e[], g_2c0[];			// strings @0x29e, @0x2c0
+extern char	g_244[];				// "DEMO?.CK4" @0x244
+extern char far	*g_6020fp;				// far ptr @0x6020
+extern void	mod22_0982(void);			// mod22:0982
+extern void	mod19_0CED(char *s);			// mod19:0CED US_CPrint
+extern int	mod19_11DB(char far *a, char *b, int c, int d, int e, int f); // US_LineInput
+extern void	mod14_0D47(int a);			// mod14:0D47
+extern void	mod14_0DAF(void);			// mod14:0DAF
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -468,4 +477,35 @@ void Func699C(void)
 		mod22_0A84();
 	}
 	g_a838++;
+}
+
+//=============================================================================
+// @06A0D - empty stub
+//=============================================================================
+void Func6A0D(void)
+{
+}
+
+//=============================================================================
+// @06A12 - "Record a demo from level(0-21)" prompt
+//=============================================================================
+void Func6A12(void)
+{
+	int	bp_2;
+	int	si;
+
+	mod22_0982();
+	mod19_1046(0x1e, 3);
+	g_a5b7 += 6;
+	mod19_0CED(g_29e);
+	mod22_0A84();
+	bp_2 = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
+	if (bp_2 != 0)
+		return;
+	si = atol(g_7b0a);
+	if (si < 0 || si > 0x15)
+		return;
+	g_7aea = si;
+	g_7af2 = 4;
+	mod14_0D47(0x1000);
 }
