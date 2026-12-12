@@ -269,3 +269,35 @@ void Func763C(void)
 	mod22_008E();
 	mod0_057D(0);
 }
+
+// ---- @0775F plane-table merge support -----------------------------------
+extern unsigned	g_89a5[];			// table of segment values @0x89a5
+
+//===========================================================================
+// @0775F - merge two plane/mask tables (seg a into seg b area), debug.
+// WIP: semantically exact (26/98 b match); the loop's register allocation
+// differs (Borland -O puts seg6->SI, masked->DX; image wants masked->SI,
+// seg6->CX, counter->DX).  register keyword + decl order have no effect.
+// Revisit before enabling the module.
+//===========================================================================
+void Func775F(int p6, int p8)
+{
+	unsigned	seg8;
+	int		save;
+	unsigned	seg6;
+	register int	si;
+	register int	di;
+	int		i;
+
+	seg8 = g_89a5[p8];
+	seg6 = g_89a5[p6];
+	for (i = 0; i < 0x40; i++)
+	{
+		si = i & 0xf;
+		save = ((int far *)MK_FP(seg8, 0))[i + 0x10];
+		di = ((int far *)MK_FP(seg8, 0))[si];
+		((int far *)MK_FP(seg6, 0))[si] &= di;
+		((int far *)MK_FP(seg6, 0))[i + 0x10] &= di;
+		((int far *)MK_FP(seg6, 0))[i + 0x10] |= save;
+	}
+}

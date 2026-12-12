@@ -896,10 +896,14 @@ Enabled set unchanged: 13 modules, 48591 b, 100%.
   - direction split written `if(di<0xce00){forward}else{reverse}` so the forward
     loop is the fall-through (image: jae reverse; forward; ...; reverse:).
   - two for-loops call mod23_0499(di+(si<<6), si*0x28, 0x28, 1); si<<6 => mov cl,6.
-NEXT @0775F (98 b): void f(int a, int b). seg8=g_89a5[b]; seg6=g_89a5[a];
-  for(dx=0;dx<0x40;dx++){ di=seg8[dx]; save=seg8[dx+0x10]; seg6[dx]&=di;
-  seg6[dx+0x10]&=di; seg6[dx+0x10]|=save; }  -- BUT image copies dx->si
-  (mov ax,dx;mov si,ax) and uses si for the offset-0 table, dx for offset-0x20.
-  Needs the exact two-index source form worked out. g_89a5 = word[] of segments.
+@0775F (98 b) WIP (26/98 match, semantics EXACT). void f(int a, int b):
+  seg8=g_89a5[b]; seg6=g_89a5[a];
+  for(i=0;i<0x40;i++){ si=i&0xf; save=seg8[i+0x10]; di=seg8[si];
+    seg6[si]&=di; seg6[i+0x10]&=di; seg6[i+0x10]|=save; }
+  BLOCKER: register permutation. Image: masked->SI, value->DI, seg6->CX,
+  counter->DX (register kw honored for si/di). Borland -O here instead steals
+  SI for the loop-invariant seg6 (seg6->SI, masked->DX). register keyword and
+  decl order have NO effect (verified 6 variants + CSE). value->DI matches in
+  both. Revisit (maybe a surrounding-context or pragma effect) before enabling.
 Then @077C1, @0792A ... (~20 more fns in module 4).
 Enabled set unchanged: 13 modules, 48591 b, 100%.
