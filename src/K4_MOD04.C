@@ -733,6 +733,39 @@ void Func7E23(void)
 	}
 }
 
+// ---- @080F0 number-to-tiles renderer support ----------------------------
+extern char	*LTOA(long v, char *buf, int radix);	// CM.LIB ltoa
+extern int	STRLEN(char *s);			// CM.LIB strlen
+extern void	mod22_0AA4(int x, int y, int tile);	// mod22:0AA4 draw tile
+
+//===========================================================================
+// @080F0 - render a long value as a right-justified row of digit tiles.
+//===========================================================================
+void Func80F0(int p1, int p2, int p3, int p4, long val)
+{
+	int		len;		/* [bp-2] */
+	char		buf[0x14];	/* [bp-0x16] */
+	register int	si;
+	int		di;
+
+	di = p1;
+	LTOA(val, buf, 10);
+	len = STRLEN(buf);
+	si = p3;
+	while (si > len)
+	{
+		mod22_0AA4(di, p2, p4);
+		si--;
+		di += 8;
+	}
+	while (si > 0)
+	{
+		mod22_0AA4(di, p2, p4 + buf[len - si] - 0x2f);
+		si--;
+		di += 8;
+	}
+}
+
 //===========================================================================
 // @09034 - stub (placeholder so Func792A's same-segment call resolves).
 //===========================================================================

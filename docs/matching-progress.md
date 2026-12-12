@@ -994,3 +994,12 @@ Also: US_CenterWindow(8,3) for PAUSED; while(g_a5c7!=1) busy-wait is a byte cmp
 (!=nonzero stays byte, unlike ==0 which word-promotes); 3 more forward stubs
 (Func8833/91D4/9209). Module 4: 8/24 fully matched (3936/4011 b) + @0775F 40/98
 + 4 placeholder stubs.
+
+## @080F0 MATCHED (number-to-tiles renderer, 127 b)
+Renders a long as a right-justified row of digit tiles: LTOA(val,buf,10) (0x30a0,
+long ltoa), STRLEN (0x3b1c), then two loops drawing mod22_0AA4(x,y,tile): pad
+loop (si>len) draws blank tile p4; digit loop (si>0) draws p4+buf[len-si]-0x2f.
+Signature (int p1,int p2,int p3,int p4,long val); locals `int len;[bp-2]` +
+`char buf[0x14];[bp-0x16]` (scalar before array per frame rule). SI/DI tie-break:
+mark ONLY the loop counter `register` (->SI); p1 auto-allocates to DI. Module 4:
+9/24 fully matched (4063/4138 b).
