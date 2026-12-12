@@ -75,6 +75,9 @@ extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern char	g_1424[];			// DGROUP data @0x1424
 extern void	mod7_13E9(void);		// mod7:13E9
 extern int	g_c9a3;				// [0xc9a3]
+extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
+extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
+extern int	g_7af2;				// [0x7af2]
 int		abs(int v);
 
 //===========================================================================
@@ -394,4 +397,52 @@ void Func125A0(obj *o)
 	if (o->f36 != 0)
 		o->f18 = 0;
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
+
+//===========================================================================
+// @12602 - spawn object (class 0x35c0).
+//===========================================================================
+void Func12602(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x15;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 2;
+	g_a85a->f6 = 2;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xfd00;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x35c0);
+}
+
+//===========================================================================
+// @12672 - mark the level as finished.
+//===========================================================================
+void Func12672(obj *o)
+{
+	o + 1;
+	g_7af2 = 1;
+}
+
+//===========================================================================
+// @12683 - face & accelerate toward the player.
+//===========================================================================
+void Func12683(obj *o)
+{
+	if (o->f3e == 0)
+	{
+		if (o->fa < g_a858->fa)
+			o->fe = 1;
+		else
+			o->fe = 0xffff;
+	}
+	mod6_149F(o, o->fe, 0xa);
+	if (o->fc < g_a858->fc)
+		mod6_1517(o, 1, 0xa);
+	else
+		mod6_1517(o, 0xffff, 0xa);
 }
