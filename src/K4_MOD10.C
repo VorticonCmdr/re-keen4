@@ -74,6 +74,8 @@ extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern int	mod6_05F9(obj *ob,int a);	// mod6:05F9
 extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
 extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
+extern void	mod6_0B49(obj *ob);		// mod6:0B49
+extern int	g_c9a3, g_c9a5;			// [0xc9a3],[0xc9a5]
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -566,5 +568,40 @@ void Func10951(obj *o)
 {
 	if (o->f36 != 0)
 		o->f16 = o->f18 = 0;
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
+
+//===========================================================================
+// @10986 - main walk/aim/attack behavior.
+//===========================================================================
+void Func10986(obj *o)
+{
+	int save;
+
+	if (o->f3a != 0 || o->f36 != 0)
+		if (o->f3e == 0)
+			o->f3e++;
+	if ((o->f38 != 0 && o->f16 < 0) || (o->f3c != 0 && o->f16 > 0))
+	{
+		o->f16 = 0;
+		o->fe = -o->fe;
+	}
+	if (o->f36 == 1 && g_a858->f28 - o->f28 < 0x80)
+	{
+		save = (int)o->f1c;
+		o->f6 = 1;
+		mod6_120A(o, 0x21d4);
+		g_c9a5 = 0;
+		g_c9a3 = 0x80;
+		mod6_0B49(o);
+		if (o->f36 == 0)
+		{
+			o->f6 = 2;
+			mod6_120A(o, save);
+		}
+		return;
+	}
+	if (o->f3a == 0 && o->f36 == 0)
+		o->f3e = 0;
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
