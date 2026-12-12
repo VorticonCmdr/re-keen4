@@ -1285,3 +1285,22 @@ was the order of `mov es,cx` vs the offset compute in a far RMW `seg6[si] &= di`
   the MK_FP offset slot instead of indexing the cast pointer.
 Enabled set now 13 modules, 64234 bytes, 100%.  Game modules done: 1,2,3,4,5,10.
 Remaining: game 6-9,11,12; ID_US_2 (PlayPong, ControlPanel); Stage 5; Stage 6.
+
+## K4_MOD12.C @11FEB done - far-read / loop idioms (from Keen Dreams sibling)
+The big map-scan think @11FEB (433 b) matched.  Five reusable idioms:
+1. TILE-INFO READ: write it as the sibling does - the constant goes in the
+   INDEX, not MK_FP's offset:  tinf[NORTHWALL + *map]  i.e.
+       ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp]
+   This evaluates *fp first (ES=map seg), result in BX, then reloads ES to the
+   tile-info seg and reads es:[bx+0x44a6].  Folding 0x44a6 into MK_FP instead
+   makes Borland load the tile-info ES first -> push es/pop es around *fp (no
+   match); a `tile=*fp` temp lands the value in DX + `mov bx,dx` (no match).
+2. MK_FP INDEX OUTSIDE: `(T far *)MK_FP(seg, base) + idx` loads the segment
+   BETWEEN the two halves of the offset calc (matches image); folding
+   `+ idx*2` into MK_FP's offset computes the whole offset first (no match).
+3. COMMA-OPERATOR INCREMENTS: `for (k=0; k<w; k++, fp++)` emits k++ THEN fp++
+   at the loop bottom (image order); putting `fp++;` as the last body statement
+   emits fp++ THEN k++.  Same for the outer `for (j..; j++, fp+=stride)`.
+4. UNSIGNED loop counter -> jb (not jl) on the `k < width` test.
+5. `if (++o->f3e == 2)` keeps the incremented value in AX for the compare;
+   `o->f3e++; if (o->f3e == 2)` re-reads memory (no match).

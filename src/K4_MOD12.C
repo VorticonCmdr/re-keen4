@@ -41,7 +41,7 @@ typedef struct obj {
 	unsigned	f2e;		/* 0x2e */
 	unsigned	f30;		/* 0x30 */
 	unsigned	f32;		/* 0x32 */
-	char		pad34[2];	/* 0x34-0x35 */
+	int		f34;		/* 0x34 */
 	int		f36;		/* 0x36 */
 	int		f38;		/* 0x38 */
 	int		f3a;		/* 0x3a */
@@ -65,6 +65,10 @@ extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
 extern unsigned	g_a5ce;				// [0xa5ce] tics
+extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
+extern unsigned	g_a866;				// [0xa866] map width (tiles)
+extern unsigned	g_c923;				// [0xc923] map plane segment
+extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 
 //===========================================================================
 // @11F80 - spawn object (class 0x31e2).
@@ -83,4 +87,73 @@ void Func11F80(int x, int y)
 		g_a85a->fe = 0xffff;
 	g_a85a->f10 = 1;
 	mod6_118C(g_a85a, 0x31e2);
+}
+
+//===========================================================================
+// @11FEB - "pole/door" think: collide with class-4 objects, scan map tiles
+// across the body for blocking properties, else advance to the next phase.
+//===========================================================================
+void Func11FEB(obj *o)
+{
+	unsigned	k;
+	int		j;
+	unsigned far	*fp;
+	unsigned	prop;
+	int		stride;
+	int		width;
+	obj		*d;
+
+	o->f1c = (objtype *)0x330e;
+	for (d = g_a858->next; d; d = d->next)
+	{
+		if (d->f0 == 4 && d->f2 == 1 &&
+		    d->f26 > o->f22 && d->f22 < o->f26 &&
+		    d->f28 < o->f24 && d->f28 + 0x300 > o->f24)
+		{
+			o->f16 = 0;
+			o->f18 = 0xffd0;
+			return;
+		}
+	}
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f2e - 3] >> 1) << 1) + o->f2c;
+	width = o->f30 - o->f2c + 1;
+	stride = g_a866 - width;
+	for (j = 0; j < 3; j++, fp += stride)
+	{
+		for (k = 0; k < width; k++, fp++)
+		{
+			prop = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp];
+			if (prop == 4 || (prop >= 0x15 && prop <= 0x1c))
+			{
+				o->f16 = 0;
+				o->f18 = 0xffd0;
+				return;
+			}
+		}
+	}
+	if (o->f3e >= 2)
+	{
+		o->f1c = (objtype *)0x321e;
+		return;
+	}
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f32 - 2] >> 1) << 1) + o->f34;
+	fp += o->fe * 4;
+	for (j = 0; j < 4; j++, fp += g_a866)
+	{
+		if (((unsigned char far *)MK_FP(g_c923, 0))[0xbb2 + *fp] != 0)
+		{
+			o->f16 = o->fe * 0x14;
+			o->f18 = 0xffe8;
+			return;
+		}
+	}
+	if (++o->f3e == 2)
+	{
+		mod18_09E5(0x1e);
+		o->f1c = (objtype *)0x321e;
+		return;
+	}
+	o->fe = -o->fe;
+	o->f16 = o->fe * 0x14;
+	o->f18 = 0xffe8;
 }
