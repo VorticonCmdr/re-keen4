@@ -9,7 +9,9 @@ struct obj;
 
 // Class definition record; obj->f1c points here (near ptr into DGROUP).
 typedef struct objtype {
-	char		cpad[0x14];		/* 0x00-0x13 */
+	char		cpad[0xc];		/* 0x00-0x0b */
+	int		t0c;			/* 0x0c */
+	char		cpad2[0x6];		/* 0x0e-0x13 */
 	void		(far *contact)(struct obj *, struct obj *);	/* 0x14 */
 	void		(far *think)(struct obj *);			/* 0x18 */
 	int		t1c;						/* 0x1c */
@@ -96,6 +98,15 @@ extern long	g_cb39;				// [0xcb39] 32-bit stuck-timer
 extern int	g_a852;				// [0xa852] pole/ride tile value
 extern int	g_c63f;				// [0xc63f]
 extern int	g_c653;				// [0xc653]
+extern int	g_a850;				// [0xa850] rescued flag
+extern int	g_c641;				// [0xc641] latch
+extern int	g_c643;				// [0xc643] event
+extern int	g_c645;				// [0xc645] latch
+extern int	g_c647;				// [0xc647] event
+extern int	g_c649;				// [0xc649] latch
+extern int	g_c64b;				// [0xc64b] event
+extern int	g_cb3d;				// [0xcb3d]
+extern void	Func0C39C(obj *o);		// @0C39C RESCUED
 extern obj	*g_7af0;			// [0x7af0]
 extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
 int		abs(int v);
@@ -213,4 +224,67 @@ void Func0BFBC(obj *o)
 {
 	mod18_09E5(1);
 	o++;
+}
+
+//===========================================================================
+// @0BFD5 - player master think: handle rescue, scripted events (c643/c64b/
+//          c647 edges) and, on the world map / level entry (a852 -1 or 1),
+//          run the pole-grab and tile-property checks.
+//===========================================================================
+void Func0BFD5(obj *o)
+{
+	if (g_a850 != 0)
+	{
+		o->f1c = (objtype *)0x1094;
+		Func0C39C(o);
+		g_c9a5 = o->fe * o->f1c->t0c * (int)g_a5ce / 4;
+		return;
+	}
+	if (g_c643 != 0 && g_c641 == 0)
+	{
+		g_c641 = 1;
+		if (g_a852 == -1)
+			o->f1c = (objtype *)0xda6;
+		else
+			o->f1c = (objtype *)0xd6a;
+		return;
+	}
+	if (g_c64b != 0 && g_c649 == 0)
+	{
+		g_c649 = 1;
+		mod18_09E5(2);
+		o->f16 = 0;
+		o->f18 = 0xffd8;
+		g_c9a3 = 0;
+		g_cb3d = 0x12;
+		o->f1c = (objtype *)0x1166;
+		return;
+	}
+	if (g_c647 != 0 && g_c645 == 0)
+	{
+		g_c645 = 1;
+		mod18_09E5(2);
+		o->f1c = (objtype *)0x110c;
+		o->f16 = 0;
+		o->f18 = 0xffd0;
+		g_c9a3 = 0;
+		g_cb3d = 0x18;
+		return;
+	}
+	switch (g_a852)
+	{
+	case -1:
+		if (Func0BDC2(o))
+			return;
+		if (g_c63f == 0)
+			if (Func0BEA7(o))
+				return;
+		o->f1c = (objtype *)0xc02;
+		break;
+	case 1:
+		if (Func0BDC2(o))
+			return;
+		o->f1c = (objtype *)0xc3e;
+		break;
+	}
 }

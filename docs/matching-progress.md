@@ -1481,3 +1481,20 @@ the gate on the rest of module 7 (functions must match in address order).
 These two nuances (inline `-const` selection; repeat-read reg allocation under
 pressure) are the kind to resolve with a focused scratch study, like the earlier
 multiply-reassociation `(int)`-cast finding.
+
+### K4_MOD07 continued
+- @0BFA4/@0BFBC: tiny sound triggers `mod18_09E5(n); o++;` (dead o++). Matched.
+- @0BFD5 (player master think, 304 B) — 877/897, semantically complete, 3 bytes
+  short. New idioms resolved:
+  * objtype field at 0xc named `t0c`; velocity `g_c9a5 = o->fe * o->f1c->t0c *
+    (int)g_a5ce / 4` — the `(int)` cast on unsigned g_a5ce makes the /4 a signed
+    `idiv` (image) instead of unsigned `shr` (see [[mul-reassoc-mem-first]],
+    [[sub-vs-add-signedness]] — casts steer bcc instruction selection).
+  * c63f gate is `if (c63f==0) if (Func0BEA7) return;` (skip, don't return).
+  * a852 dispatch is `switch(g_a852){case -1: ... case 1: ...}` (loads once into
+    ax; if/else-if would memory-compare twice).
+  * REMAINING 3-byte gap: the image keeps a dead `pop si;pop bp;retf` at the
+    switch-break boundary (between case -1 and case 1) that my `-O` build merges
+    away. My bcc DOES emit this dead-return pattern (reproduced in matched
+    K4_MOD12 @12406 from a nested `if(A){if(B)}else{if(C)}`), so it's producible
+    — the switch form just isn't triggering it yet. Needs the exact trigger.
