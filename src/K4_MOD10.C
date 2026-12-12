@@ -75,6 +75,7 @@ extern int	mod6_05F9(obj *ob,int a);	// mod6:05F9
 extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
 extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
 extern void	mod6_0B49(obj *ob);		// mod6:0B49
+extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 extern int	g_c9a3, g_c9a5;			// [0xc9a3],[0xc9a5]
 
 //===========================================================================
@@ -657,4 +658,41 @@ void Func10B1A(obj *a, obj *b)
 {
 	if (b->f0 == 3)
 		mod6_1695(a, b, 0x23f0);
+}
+
+//===========================================================================
+// @10B39 - spawn object (class 0x2486) with random x and y directions.
+//===========================================================================
+void Func10B39(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0xb;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	if (mod21_0038() < 0x80)
+		g_a85a->f10 = 1;
+	else
+		g_a85a->f10 = 0xffff;
+	mod6_118C(g_a85a, 0x2486);
+}
+
+//===========================================================================
+// @10BB9 - randomly flip x/y direction, then move.
+//===========================================================================
+void Func10BB9(obj *o)
+{
+	if (mod21_0038() < g_a5ce)
+		o->fe = -o->fe;
+	if (o->f10 == -1 && mod21_0038() < g_a5ce)
+		o->f10 = 1;
+	if (o->f10 == 1 && mod21_0038() < g_a5ce * 2)
+		o->f10 = -o->f10;
+	mod6_13FE(o, o->fe, 0x14);
+	mod6_1517(o, o->f10, 0x14);
 }
