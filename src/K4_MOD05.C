@@ -27,6 +27,11 @@ extern word	arrB[];			// [-0x36c9] per-row x positions (alt side)
 
 extern int	pagenum,numpages;	// [0xc981],[0xc97f]
 extern char	str[],str2[];		// [0x7b0a],[0x7af6] scratch buffers
+extern int	g_c925;			// [0xc925] menu selection index
+
+extern void	ca_10F9(int chunk);	// mod13:10F9 (CA_CacheGrChunk)
+extern void	vw_030D(int page);	// mod22:030D
+extern void	vw_0A84(void);		// mod22:0A84 (VW_UpdateScreen)
 
 extern void	Quit(char *msg);			// mod1:0223
 extern void	vw_077A(char far *s,unsigned *w,unsigned *h);	// mod22:077A = VW_MeasurePropString
@@ -471,4 +476,85 @@ void CacheLayoutGraphics(void)
 	} while (scan < bombpoint);
 
 	Quit("CacheLayoutGraphics: No ^E to terminate file!");
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= HelpMenu - interactive 4-item article selector (keyboard + joystick)
+=
+=====================
+*/
+
+int HelpMenu(void)
+{
+			CursorInfo	cu;
+			ControlInfo	ci;
+register	int			si;
+register	unsigned	di;
+
+	vw_0DBC(0,0,320,200,4);
+	ca_10F9(6);
+	ca_10F9(0x2d);
+	ca_10F9(0x50);
+	ca_10F9(0x51);
+	ca_10F9(0x52);
+	ca_10F9(0x54);
+	vw_0C62(0,0,0x50);
+	vw_0C62(0,8,0x51);
+	vw_0C62(0x138,8,0x52);
+	vw_0C62(8,0xc0,0x54);
+	vw_0C62(0x60,8,6);
+	si = 0;
+	for (;;)
+	{
+		IN_ClearKeysDown();
+		if (g_c925 < 0)
+			g_c925 = 0;
+		else if (g_c925 > 3)
+			g_c925 = 3;
+		vw_0C62(0x30,g_c925 * 0x18 + 0x30,0x2d);
+		vw_0A84();
+		vw_0DBC(0x30,g_c925 * 0x18 + 0x30,0x27,0x18,4);
+		IN_ReadControl(0,&ci);
+		IN_ReadCursor(&cu);
+		if (LastScan)
+		{
+			di = LastScan;
+			IN_ClearKeysDown();
+			switch (di)
+			{
+			case 0x48:
+				g_c925--;
+				break;
+			case 0x50:
+				g_c925++;
+				break;
+			case 0x1c:
+				vw_030D(4);
+				return g_c925;
+			case 1:
+				vw_030D(4);
+				return -1;
+			}
+		}
+		si += cu.y;
+		if (cu.button0 || cu.button1 || ci.button0 || ci.button1)
+		{
+			vw_030D(4);
+			return g_c925;
+		}
+		if (si < -0x28)
+		{
+			si += 0x28;
+			g_c925--;
+		}
+		else if (si > 0x28)
+		{
+			si -= 0x28;
+			g_c925++;
+		}
+	}
 }
