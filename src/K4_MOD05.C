@@ -25,6 +25,9 @@ extern int	g_c931;			// [0xc931] current row
 extern word	arrA[];			// [-0x36a5] per-row x positions
 extern word	arrB[];			// [-0x36c9] per-row x positions (alt side)
 
+extern int	pagenum,numpages;	// [0xc981],[0xc97f]
+extern char	str[],str2[];		// [0x7b0a],[0x7af6] scratch buffers
+
 extern void	Quit(char *msg);			// mod1:0223
 extern void	vw_077A(char far *s,unsigned *w,unsigned *h);	// mod22:077A = VW_MeasurePropString
 extern void	vw_0E05(char far *s);			// mod22:0E05 (draw prop string)
@@ -294,7 +297,7 @@ register	int			wordindex;
 	{
 		word[wordindex] = *scan++;
 		if (++wordindex == 0x50)
-			Quit((char *)0x720);	/* "PageLayout: Word limit exceeded" - Stage5 string */
+			Quit("PageLayout: Word limit exceeded");
 	}
 	word[wordindex] = 0;
 
@@ -316,4 +319,79 @@ register	int			wordindex;
 		px += 7;
 		scan++;
 	}
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= PageLayout - clear screen, draw window pics, word-wrap one page of text
+=
+=====================
+*/
+
+void PageLayout(boolean shownumber)
+{
+	int		i,oldfontcolor;
+	char	ch;
+
+	oldfontcolor = fontcolor;
+	fontcolor = 0xa;
+
+	vw_0DBC(0,0,320,200,4);			// VWB_Bar(0,0,320,200,BACKCOLOR)
+	vw_0C62(0,0,0x50);				// VWB_DrawPic top/left/right window
+	vw_0C62(0,8,0x51);
+	vw_0C62(0x138,8,0x52);
+	if (shownumber)
+		vw_0C62(8,0xb0,0x53);
+	else
+		vw_0C62(8,0xc0,0x54);
+
+	for (i = 0;i < 0x12;i++)
+	{
+		arrA[i] = 0xa;				// leftmargin[i] = LEFTMARGIN
+		arrB[i] = 0x136;			// rightmargin[i] = SCREENPIXWIDTH-RIGHTMARGIN
+	}
+
+	px = 0xa;
+	py = 0xa;
+	g_c931 = 0;						// rowon = 0
+	g_c927 = 0;						// layoutdone = false
+
+	while (*scan <= 32)
+		scan++;
+	if (*scan != '^' || toupper(*++scan) != 'P')
+		Quit("PageLayout: Text not headed with ^P");
+	while (*scan++ != '\n')
+		;
+
+	do
+	{
+		ch = *scan;
+		if (ch == '^')
+			ScanCommand();			// HandleCommand
+		else if (ch <= 32)
+			ScanChar();				// HandleCtrls
+		else
+			HandleWord();
+	} while (!g_c927);
+
+	pagenum++;
+
+	if (shownumber)
+	{
+		strcpy(str,"pg ");
+		itoa(pagenum,str2,10);
+		strcat(str,str2);
+		strcat(str," of ");
+		itoa(numpages,str2,10);
+		strcat(str,str2);
+		fontcolor = 8;
+		py = 0xba;
+		px = 0xda;
+		vw_0E05((char far *)str);
+	}
+
+	fontcolor = oldfontcolor;
 }
