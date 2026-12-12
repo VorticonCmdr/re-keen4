@@ -653,3 +653,58 @@ void Func116D0(obj *o)
 	}
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
+
+//===========================================================================
+// @1181A - spawn object (class 0x3002), random facing and timer.
+//===========================================================================
+void Func1181A(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x12;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 2;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	g_a85a->f8 = mod21_0038() / 0x40;
+	mod6_118C(g_a85a, 0x3002);
+}
+
+//===========================================================================
+// @11894 - aim: face the player, fire when level and in range, otherwise
+//          set a horizontal lunge speed scaled by distance.
+//===========================================================================
+void Func11894(obj *o)
+{
+	int	dx;
+	int	dy;
+
+	if (o->fa > g_a858->fa)
+		o->fe = 0xffff;
+	else
+		o->fe = 1;
+	dx = g_a858->fa - o->fa;
+	dy = g_a858->fc - o->fc;
+	if (dy >= -256 && dy <= 0x100 &&
+	    ((o->fe == 1 && dx > -0x20 && dx < 0x180) ||
+	     (o->fe == -1 && dx < 0x20 && dx > -0x200)))
+	{
+		mod18_09E5(0x20);
+		o->f1c = (objtype *)0x303e;
+		return;
+	}
+	if (abs(dx) > 0x300)
+	{
+		o->f16 = o->fe << 5;
+		o->f18 = 0xffe0;
+	}
+	else
+	{
+		o->f16 = (o->fe << 5) / 2;
+		o->f18 = 0xfff0;
+	}
+}
