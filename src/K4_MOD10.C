@@ -24,7 +24,10 @@ typedef struct obj {
 	unsigned	fc;		/* 0x0c y (<<8 fixed) */
 	int		fe;		/* 0x0e */
 	int		f10;		/* 0x10 */
-	char		pad12[0x0a];	/* 0x12-0x1b */
+	char		pad12[4];	/* 0x12-0x15 */
+	int		f16;		/* 0x16 */
+	int		f18;		/* 0x18 */
+	char		pad1a[2];	/* 0x1a-0x1b */
 	objtype		*f1c;		/* 0x1c class def (near ptr) */
 	int		f1e;		/* 0x1e current anim frame */
 	int		f20;		/* 0x20 */
@@ -57,6 +60,10 @@ extern int	g_1fa0[];			// [0x1fa0] anim-base table
 extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
+extern void	mod7_13E9(void);		// mod7:13E9
+extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
+extern void	mod6_1315(obj *ob);		// mod6:1315
+extern void	mod8_0D45(obj *ob);		// mod8:0D45
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -230,4 +237,67 @@ void Func1033D(obj *o)
 		o->f1c = (objtype *)0x204e;
 		mod18_09E5(0x2e);
 	}
+}
+
+//===========================================================================
+// @1037A - spawn child object (class 0x20a8) below the source object.
+//===========================================================================
+void Func1037A(obj *src)
+{
+	GetNewObj(1);
+	g_a85a->f0 = 1;
+	g_a85a->f2 = 3;
+	g_a85a->f20 = 0;
+	g_a85a->fa = src->fa;
+	g_a85a->fc = src->f28 - 0x80;
+	mod6_118C(g_a85a, 0x20a8);
+}
+
+//===========================================================================
+// @103BE - contact handler: react to object b's class.
+//===========================================================================
+void Func103BE(obj *a, obj *b)
+{
+	if (b->f0 == 2)
+	{
+		mod7_13E9();
+		return;
+	}
+	if (b->f0 == 3)
+	{
+		if (mod21_0038() < 0x80)
+			mod6_1695(a, b, 0x206c);
+		else
+			mod6_1695(a, b, 0x208a);
+		a->f18 = 0xffe8;
+		a->f16 = a->fe << 3;
+	}
+}
+
+//===========================================================================
+// @10417 - spawn object (class 0x20e4).
+//===========================================================================
+void Func10417(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 9;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xff0f;
+	g_a85a->fe = 1;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x20e4);
+}
+
+//===========================================================================
+// @10465 - face the player then run mod6_1315.
+//===========================================================================
+void Func10465(obj *o)
+{
+	if (g_a858->fa < o->fa)
+		o->fe = 0xffff;
+	else
+		o->fe = 1;
+	mod6_1315(o);
 }
