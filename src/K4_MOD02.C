@@ -171,8 +171,12 @@ L1:
 	srcskip = 0;
 	if (y < 0)
 	{
-		srcskip = -y * (g_a0b5 * 2);	/* WIP: image = -y in ax, then shl dx,1;
-		    Borland's SU tie-break evaluates g_a0b5*2 into ax first (2-byte diff) */
+		asm	mov	ax,[y]
+		asm	neg	ax
+		asm	mov	dx,[g_a0b5]
+		asm	shl	dx,1
+		asm	imul	dx
+		asm	mov	[srcskip],ax
 		g_a0a7 += y;
 		y = 0;
 	}

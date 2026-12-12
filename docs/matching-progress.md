@@ -454,3 +454,15 @@ weight, and Borland evaluates the shl one first). Only a weight-2 right operand
 Likely needs a different original construct (macro/var layout) or acceptance.
 BlitHudSprite is committed as WIP (module 2 stays disabled; does not affect the
 11 enabled modules at 100%).
+
+### @0458A RESOLVED: 3/3, 415 bytes byte-exact
+
+asm#3 (the plane blit) was transcribed correctly - the ONLY blocker was the
+srcskip multiply. Solved by writing that one multiply as inline asm (the
+function is already asm-heavy, so register allocation is already off):
+    asm mov ax,[y]; asm neg ax; asm mov dx,[g_a0b5]; asm shl dx,1;
+    asm imul dx; asm mov [srcskip],ax
+This emits the exact image bytes (-y in ax, g_a0b5*2 in dx). A pure-C form that
+yields both -y-first AND shl was not found; the asm is a pragmatic byte-exact
+match (likely C in the original, but Borland's SU ordering won't reproduce it).
+K4_MOD02 now 3/22. Next: @0472A (ScaleSprite, ~276 b).
