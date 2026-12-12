@@ -1112,3 +1112,12 @@ Keen 4 OMITS the `objarray[MAXACTORS-1].prev = NULL` post-loop fixup that KDREAM
 has. Confirmed obj layout: next@0x48, prev@0x4a; objarray base 0xa889, stride 0x4c.
 Each loop iteration emits THREE `imul 0x4c` (no index CSE across the two stores).
 Module 4: 16/24 fully matched (+ @0775F 40/98, + stubs 8F53, 91D4, 9209).
+
+## @08F53 MATCHED (GetNewObj, 126 b)
+Keen-4 variant of KDREAMS GetNewObj: pull from objfreelist (or &dummyobj@0xc655
+when usedummy, returning 0xffff; else Quit via mod1_0223), memset(new,0,0x4c),
+link at list tail, set new->f2=1 (active) & new->f6=1 (needtoclip), objectcount++
+(g_c639), return 0. Returns int (callers ignore it). KEY: `new->prev = lastobj;`
+is OUTSIDE the `if(lastobj)` (only `lastobj->next = new` is guarded) - matches
+KDREAMS exactly ("new->next is already NULL from memset"); nesting both defeats
+the shared bx=new the tail relies on. Module 4: 17/24 (+ @0775F 40/98, stubs 91D4,9209).

@@ -1280,7 +1280,8 @@ extern obj	*g_lastobj;			// @0xa887 lastobj
 extern obj	*g_a85a;			// @0xa85a new
 extern obj	g_objarray[];			// @0xa889 object pool [100]
 extern int	g_c637, g_c639;			// extra Keen-4 globals
-void		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
+extern obj	g_dummyobj;			// @0xc655 dummy object
+int		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
 
 //===========================================================================
 // @08EE0 InitObjArray - clear the object list, link the free list, allocate
@@ -1306,11 +1307,31 @@ void Func8EE0(void)
 }
 
 //===========================================================================
-// @08F53 - stub (placeholder; real GetNewObj body to follow).
+// @08F53 GetNewObj - take a free spot from the free list (or the dummy), clear
+// it, link it at the tail of the live list, and mark it active.
 //===========================================================================
-void Func8F53(int usedummy)
+int Func8F53(int usedummy)
 {
-	(void)usedummy;
+	if (g_objfreelist == 0)
+	{
+		if (usedummy)
+		{
+			g_a85a = &g_dummyobj;
+			return 0xffff;
+		}
+		mod1_0223("GetNewObj: No free spots in objarray!");
+	}
+	g_a85a = g_objfreelist;
+	g_objfreelist = g_a85a->prev;
+	memset(g_a85a, 0, 0x4c);
+	if (g_lastobj != 0)
+		g_lastobj->next = g_a85a;
+	g_a85a->prev = g_lastobj;
+	g_a85a->f2 = 1;
+	g_a85a->f6 = 1;
+	g_lastobj = g_a85a;
+	g_c639++;
+	return 0;
 }
 
 //===========================================================================
