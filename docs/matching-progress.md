@@ -170,3 +170,22 @@ layout, which is the Stage-4<->Stage-5 entanglement: struct-member offsets like 
 compile to real `[bx+N]` displacements that objdiff does NOT mask, so any function touching
 game objects needs the exact Stage-5 struct layout first. Pure utility/text/menu funcs match
 without it.
+
+### K4_MOD01.C (module 1, MAIN) - IN PROGRESS: 2/8 functions
+
+Proven the Stage-4 reconstruction loop works end-to-end (compile standalone, objdiff vs image
+at 0x3D60). Matching byte-exact:
+- **USL_MeasureMultiline(char*,word*w,word*h)** @3D60 (115 b): newline-split text measure via
+  indirect routine ptr `(*MeasureRtn)(buf,&w,&h)` at masked `[0x43bc]`.
+- **ShutdownId(void)** @3DD3 (40 b): US/SD/IN/RF/VW/CA/MM _Shutdown - exact kd_main.c order.
+
+**Borland local-layout rule (applies to every game module):** scalar locals are allocated in
+DECLARATION ORDER from the top of the frame (first-declared nearest bp, words even-aligned),
+and arrays go at the bottom. Reorder C declarations to match the image's bp-offsets.
+
+Remaining Module-1 funcs (prologues at 3DFB, 3F83, 407D, 409D, 411F, 4401):
+- **@3DFB (392 b) = main init**: `for(si=1;si<_argc;si++) if(!US_CheckParm(_argv[si],ParmStrings)) cfg_7a96=1;`
+  (_argc=[0x7236], _argv=[0x7238], ParmStrings=[0xaa]), then the startup sequence (MM_Startup,
+  VW/RF/IN/SD_Startup, US calls, CA_Startup...) like kd_main.c InitGame, plus Keen-4 /LAUNCH +
+  DEMO?.CK4 handling at the tail. Needs ParmStrings table + flags (Stage-5 names).
+- @3F83, @407D, @409D, @411F, @4401: not yet decoded.
