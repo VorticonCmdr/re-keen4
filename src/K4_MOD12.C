@@ -71,6 +71,8 @@ extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
+extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
+extern char	g_1424[];			// DGROUP data @0x1424
 
 //===========================================================================
 // @11F80 - spawn object (class 0x31e2).
@@ -204,5 +206,41 @@ void Func121EB(obj *a, obj *b)
 		mod8_0D45(b);
 		mod6_120A(a, 0x3386);
 		a->f18 -= 0x10;
+	}
+}
+
+//===========================================================================
+// @1225C - scan the body's tile rectangle; spawn a class-0x33c2 object at the
+// first blocking tile of each row.
+//===========================================================================
+void Func1225C(obj *o)
+{
+	unsigned	y;
+	unsigned far	*fp;
+	int		stride;
+	unsigned	prop;
+	unsigned	x;
+
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f2e] >> 1) << 1) + o->f2c;
+	stride = g_a866 - (o->f30 - o->f2c + 1);
+	for (y = o->f2e; y <= o->f32; y++, fp += stride)
+	{
+		for (x = o->f2c; x <= o->f30; x++, fp++)
+		{
+			prop = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp] & 0x7f;
+			if (prop == 4 || (prop >= 0x15 && prop <= 0x1c))
+			{
+				mod16_0F13((void far *)g_1424, 1, x, y, 1, 1);
+				GetNewObj(1);
+				g_a85a->f0 = 1;
+				g_a85a->f20 = 3;
+				g_a85a->f6 = 0;
+				g_a85a->fa = x << 8;
+				g_a85a->fc = y << 8;
+				g_a85a->f2 = 3;
+				mod6_120A(g_a85a, 0x33c2);
+				break;
+			}
+		}
 	}
 }
