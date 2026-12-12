@@ -823,3 +823,20 @@ bytes: 0e7f 0eec 0e86 0f6a 0d9a 0e14 0eec 0f62 0f6a 0f6a 0f6a 0f6a 0eec.
 New externs needed: g_474a,g_a85c,g_7b5e,g_a834,g_a836,g_7af4,g_7ad2,g_7ad4,
 g_7ae0,g_335,g_358,g_389, mod18_0AF1/09E5, mod4_21B8, mod9_0BA7, mod16_0132,
 mod5_0B2D, mod2_1BE4, mod1_031D, Func6093 (same-module @0x6093).
+
+## K4_MOD03.C COMPLETE 17/17 (4003 b, 100%) — ENABLED. First full game module.
+@06F3F GameLoop DONE. Keys to matching the state-machine switch:
+- Register local: `register int si;` forced SI (prologue `push si`), not `sub sp,2`.
+- `case 5: goto restart; case 6: goto L6FC4;` first in switch -> dead jmp
+  trampolines right after the dispatch (0x702A/0x702D), table optimized to point
+  directly at the labels (jump-to-jump leaves the trampolines dead).
+- Dead implicit case-break artifact (idiom x): a case ending in an inner
+  `if(c) stmt; else { ...; return; } break;` emits a dead `jmp <break>` before the
+  next case (Borland jump-to-jump leaves it). Needed twice in case 2/7/13 (one
+  after the if-block via `else{moment}`, one after moment via trailing break) and
+  once in case 3.
+- Out-of-line cold block: `if(g_7aec>=0) goto reload; <block; return>` emits
+  `jl block; jmp reload; block:...` (matches) vs inline `if(<0){..}goto` which
+  places the block first. Use the inverted-condition goto to push the taken block
+  out of line before the trailing jump.
+Total enabled: 12 modules, 41163 bytes, 100%.

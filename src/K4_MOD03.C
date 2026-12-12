@@ -123,6 +123,23 @@ extern int	mod0_3172(char *name, int a, int b);	// open/creat
 extern void	mod0_3caa(int h, void *buf, int n);	// write
 extern void	mod0_2d1b(int h);			// close
 extern void	mod1_0223(char *s);			// mod1:0223 error print
+extern int	g_474a;					// @0x474a vbl adjust
+extern char	g_335[], g_358[], g_389[];		// strings (insuff mem / one moment)
+extern int	g_a85c;					// @0xa85c
+extern void	mod18_0AF1(void);			// mod18:0AF1
+extern void	mod4_21B8(void);			// mod4:21B8
+extern int	g_7b5e;					// @0x7b5e
+extern void	mod1_031D(void);			// mod1:031D
+extern void	mod18_09E5(int a);			// mod18:09E5
+extern void	mod9_0BA7(void);			// mod9:0BA7
+extern int	g_7ae0;					// @0x7ae0 level result
+extern void	mod16_0132(void);			// mod16:0132
+extern void	mod5_0B2D(void);			// mod5:0B2D
+extern void	mod2_1BE4(int a, int b, int c);		// mod2:1BE4 play level
+extern int	g_7ad2, g_7ad4;				// @0x7ad2, @0x7ad4
+extern int	g_7af4;					// @0x7af4
+extern int	g_a834, g_a836;				// @0xa834, @0xa836
+void		Func6F3F(void);				// @06F3F GameLoop
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -637,4 +654,113 @@ void Func6BAE(void)
 		else if (g_a852 == 1 || g_a5c7 == 0x50)
 			bp_6 = 1;
 	}
+}
+
+void Func6F3F(void)	// @06F3F GameLoop
+{
+	register int si;
+
+	if (g_7af2 == 6)
+		goto L6FC4;
+restart:
+	g_7aee = g_474a;
+	g_474a = 0;
+reload:
+	Func6743(1);
+	if (g_a871 != 0)
+	{
+		if (g_7aea != 0)
+		{
+			g_a871 = 0;
+			mod19_1046(0x14, 8);
+			g_a5b7 += 0x14;
+			mod19_0EB1(g_335);
+			mod22_0A84();
+			mod14_0EED();
+			g_7aea = 0;
+			Func6743(1);
+		}
+		if (g_a871 != 0)
+			mod1_0223(g_358);
+	}
+L6FC4:
+	g_a85c = 0;
+	mod18_0AF1();
+	mod4_21B8();
+	if (g_7af2 != 6)
+		memset(g_7ae2, 0, 8);
+	mod22_0982();
+	if (g_7b5e != 0)
+	{
+		if (g_7af2 == 6)
+			goto L6FC4;
+		if (g_7af2 == 1)
+			goto reload;
+		mod1_031D();
+	}
+	g_a844 = 0xffff;
+	switch (g_7af2)
+	{
+	case 5:
+		goto restart;
+	case 6:
+		goto L6FC4;
+	case 1:
+		Func6BAE();
+		break;
+	case 3:
+		if (g_a86f != 0)
+			mod18_09E5(0xd);
+		g_a844 = g_a86f;
+		g_7aa0[g_a86f] = 1;
+		mod9_0BA7();
+		if (g_7ae0 != 8)
+			g_7aea = 0;
+		else
+		{
+			Func61B6();
+			mod16_0132();
+			mod22_0982();
+			mod5_0B2D();
+			mod2_1BE4(g_7ad2, g_7ad4, g_7ae0);
+			return;
+		}
+		break;
+	case 2:
+	case 7:
+	case 0xd:
+		if (g_a86f != 0)
+		{
+			mod18_09E5(0xd);
+			g_7aea = 0;
+			g_a844 = g_a86f;
+			g_7aa0[g_a86f] = 1;
+			if (g_7af4 == 0)
+				break;
+			if (g_a86f == 2)
+			{
+				mod14_08B6();
+				return;
+			}
+			break;
+		}
+		else
+		{
+			si = g_a836;
+			g_a836 = g_a834;
+			mod19_1046(0x1a, 8);
+			g_a5b7 += 0x19;
+			mod19_0EB1(g_389);
+			g_a836 = si;
+		}
+		break;
+	case 8:
+		mod14_08B6();
+		return;
+	}
+	if (g_7aec >= 0)
+		goto reload;
+	Func6243();
+	mod2_1BE4(g_7ad2, g_7ad4, g_7ae0);
+	return;
 }
