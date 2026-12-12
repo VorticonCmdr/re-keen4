@@ -41,7 +41,7 @@ extern int	g_7af0;				// @0x7af0
 extern unsigned char g_7b6e;			// display scale @0x7b6e
 extern char	g_a868;				// @0xa868
 extern int	g_a871;				// out-of-memory flag @0xa871
-extern int	g_a5b7;				// window var @0xa5b7
+extern unsigned	g_a5b7;				// window var @0xa5b7
 extern char	g_259[], g_279[];		// strings
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
@@ -78,6 +78,7 @@ extern int	g_a5b1;				// @0xa5b1
 extern char	g_7b0a[];			// save-name buffer @0x7b0a
 extern char	g_299[];			// string @0x299
 extern char far	*g_1958[];			// far-ptr table @0x1958
+extern unsigned char far fdata_2a88[];		// far data seg 0x2a88
 extern void	mod21_0010(int a);			// mod21:0010
 extern void	mod13_1242(int a);			// mod13:1242
 extern void	mod16_01BB(void);			// mod16:01BB
@@ -85,6 +86,16 @@ extern void	mod9_0005(void);			// mod9:0005
 extern void	mod16_0311(void);			// mod16:0311
 extern void	mod13_0B0A(void);			// mod13:0B0A
 extern void	mod13_182D(char *s);			// mod13:182D
+extern long	mod15_0EEF(void);			// mod15:0EEF free mem
+extern void	mod13_10F9(int chunk);			// mod13:10F9
+extern void	mod22_0C62(int a, int b, int c);	// mod22:0C62
+extern void	mod1_0000(char *a, unsigned *b, unsigned *c);	// mod1:0000
+extern long	g_a838, g_a83c, g_a840;			// long counters
+extern memptr	g_7c55[];				// song purge table @0x7c55
+extern int	g_7c5f;					// @0x7c5f
+extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
+extern int	g_a5b3;					// window var
+extern unsigned	g_a5b5;					// window var
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -386,4 +397,56 @@ do_lock:
 	mod15_0F6D(1);
 	if (g_a871 == 0 && si)
 		Func66F1();
+}
+
+//=============================================================================
+// @0681F - level setup pt.2 (memory check / object-array init)
+//=============================================================================
+void Func681F(char *di, int arg8)
+{
+	unsigned bp_2, bp_4;
+	long	freemem;
+	int	si;
+
+	freemem = mod15_0EEF();
+	if (freemem < 0x800L)
+		g_a838 = 5;
+	else
+	{
+		g_a838 = 0;
+		for (si = 0; si < 6; si++)
+		{
+			mod13_10F9(si + 0x73);
+			fdata_2a88[si + 0x73] &= ~g_7b6e;
+			if (g_7c55[si])
+				mod15_0A5B(&g_7c55[si], 3);
+			else
+			{
+				g_a871 = 0;
+				g_a838 = 5;
+				break;
+			}
+		}
+	}
+	mod19_1046(0x1a, 8);
+	if (g_7c55[0])
+		mod22_0C62(g_a5b5, g_a860, 0x73);
+	else
+		g_a838 = 5;
+	fdata_2a88[0x73] &= ~g_7b6e;
+	g_a5b3 -= 0x30;
+	g_a5b5 += 0x30;
+	mod1_0000(di, &bp_2, &bp_4);
+	g_a5b7 += ((g_a85e - bp_4) >> 1) - 4;
+	mod19_0EB1(di);
+	mod22_0A84();
+	g_a83c = g_a840 = (unsigned)arg8 / 6;
+	if (g_a83c != 0)
+		return;
+	if (g_a838 != 0)
+		return;
+	g_a838 = 5;
+	if (g_7c5f)
+		mod22_0C62(g_a5b5 - 0x18, g_a860 + 0x28, 0x78);
+	mod22_0A84();
 }
