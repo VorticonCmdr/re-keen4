@@ -1722,3 +1722,32 @@ draw (DCC6): mod16_1629(...).
 BLOCKER: ~10 post-les cross-segment reads (di=*fp; es=c923; es:[di+off]) -- same
 family as @0C629; expect WIP on es-reload order unless the @0C7A4 index form holds.
 Draw tail identical to @0D7EB/@0D812.
+
+## K4_MOD07 remaining blockers (investigated exhaustively this session)
+35/42 byte-exact + @0D3A2 (link-pad) = 36 effective.  The 6 WIP functions are
+blocked on two systematic bcc codegen variances that resist C-level control:
+
+**1. Far-char byte-test vs promote** (@0CE50 48, @0C629 89, @0C252 partial, and
+@0D9B0 when written).  Image loads the far char to a register and promotes to
+int before testing (`mov al; mov ah,0; test ax,imm` / `cbw; or ax,ax`); my bcc
+byte-tests in memory (`test byte [mem],imm` / `cmp byte [mem],0` / `or al,al`).
+- NOT a compiler version issue: whole-module tally is bc31 35/42, bc30 33/42,
+  bc20 5/42 -> bc31 is confirmed the shipping compiler (keep it).
+- The image has BOTH forms in one module (@0DDD9 `==1` byte-compares & matched;
+  @0D9B0 truthiness promotes), so the promote IS producible by bc31, but no
+  source form found yields it: ==0/!=0/&&/||/&0x80, (int) casts, named int/
+  unsigned temps, register-var tile, >=0x80 -- all byte-optimize.  Unfound
+  construct.  Do NOT re-run this search.
+
+**2. Switch dead-code replication** (@0D219 20, @0D659 64).  Image emits extra
+unreachable epilogue/jmp copies at a case exit; bcc emits one.  The guard-return
+form (`if(!cond)return; body; break;`) gives the correct branch directions but
+one jmp; the if-then-break/else-return form adds structure but flips the branch
+(je<->jne).  Resisted every break/return arrangement tried.
+
+**3. Also WIP:** @0D159 (bx-cache reload, 63) -- image keeps g_a858 cached in bx
+across global stores; bcc reloads.
+
+CRACKED this session (reusable): [[far-read-si-di-order]] (single-use tile:
+object->SI/tile->DI via 1st/2nd register locals; fixed @0CC43, @0C5B2); es-order
+via index-first MK_FP(seg, idx) (fixed @0C629's load order, improved 94->89).
