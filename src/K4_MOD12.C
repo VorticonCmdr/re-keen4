@@ -732,3 +732,64 @@ void Func12C13(obj *o)
 	}
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
+
+//===========================================================================
+// @12C5E - spawn object (class 0x3890) with a direction selector.
+//===========================================================================
+void Func12C5E(int x, int y, int dir)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x20;
+	g_a85a->f2 = 2;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = y << 8;
+	switch (dir)
+	{
+	case 0:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 0xffff;
+		break;
+	case 1:
+		g_a85a->fe = 1;
+		g_a85a->f10 = 0;
+		break;
+	case 2:
+		g_a85a->fe = 0;
+		g_a85a->f10 = 1;
+		break;
+	case 3:
+		g_a85a->fe = 0xffff;
+		g_a85a->f10 = 0;
+		break;
+	}
+	mod6_118C(g_a85a, 0x3890);
+}
+
+//===========================================================================
+// @12CF8 - contact: smash a class-2 block (class 0x38ae) and stun.
+//===========================================================================
+void Func12CF8(obj *a, obj *b)
+{
+	if (b->f0 == 2)
+	{
+		mod6_120A(a, 0x38ae);
+		mod18_09E5(0x25);
+		mod7_13E9();
+	}
+}
+
+//===========================================================================
+// @12D27 - spawn object (class 0x38ea); remember spawn row in f3e.
+//===========================================================================
+void Func12D27(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 0x18;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = g_a85a->f3e = (y << 8) + 0xff00;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x38ea);
+}
