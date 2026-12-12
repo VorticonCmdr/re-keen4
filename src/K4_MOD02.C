@@ -39,6 +39,10 @@ extern int	ScaleSprite(int arg);		// @0472A (fwd)
 // --- @0472A (ScaleSprite) ---
 extern int	g_74ea,g_74ec,g_74e6,g_74e8;
 
+// --- @04AF1 (mask-stream builder) ---
+extern byte	g_22a[];			// OR-mask table @DGROUP 0x22a
+extern byte	g_232[];			// AND-mask table @DGROUP 0x232
+
 // --- @0483E (view-render loop) ---
 extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
 extern int	g_a0db;
@@ -433,4 +437,57 @@ L7:
 			return;
 	}
 	g_a0a1 = xf / 8;
+}
+
+
+//=============================================================================
+// @04AF1 CompileMask - build OR/AND plane-mask byte stream from word runs
+//=============================================================================
+void CompileMask(word far *src, byte far *dest)
+{
+	register unsigned si;
+	int		di;
+	int		mask;
+	int		n;
+
+	mask = si = 0;
+	for (;;)
+	{
+		di = *src++;
+		if (di == -1)
+		{
+			*dest++ = mask;
+			*dest = 0;
+			return;
+		}
+		si += di;
+		if (si > 7)
+		{
+			*dest++ = mask;
+			mask = 0;
+			n = (si >> 3) - 1;
+			while (n--)
+				*dest++ = 0;
+			si &= 7;
+		}
+		di = *src++;
+		if (di == -1)
+		{
+			*dest++ = mask;
+			*dest = 0;
+			return;
+		}
+		mask |= g_22a[si];
+		si += di;
+		if (si > 7)
+		{
+			*dest++ = mask;
+			mask = 0xff;
+			n = (si >> 3) - 1;
+			while (n--)
+				*dest++ = 0xff;
+			si &= 7;
+		}
+		mask &= g_232[si];
+	}
 }
