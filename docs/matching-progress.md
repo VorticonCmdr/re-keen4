@@ -721,3 +721,21 @@ while(1) back-edge after it. A clean `if(!c) break; S;` instead gives just
 `je exit; S; jmp loop` with NO dead tail. So two dead jumps (one to exit, one
 to loop top) after the body's loop-back are the tell of the continue/break form
 (K4_MOD03 @06390 object-restore loop).
+
+## K4_MOD03.C progress: 10/N functions, 1641 b (41% of module-3 code 0x61B6-0x7159)
+MATCHED & committed: @061B6, @06213, @06243, @06283 (SaveTheGame),
+@06390 (LoadTheGame 645b), @06616, @06634 (ScanInfoPlane), @066F1, @06711,
+@06743 (SetupGameLevel). K4_MOD03 stays DISABLED in modules.txt until complete.
+
+### NEXT TARGET @0681F (large, object-array setup; calls mod1:0000):
+  di = arg; { long free = mod15_0EEF(); }  // [bp-6]=dx hi, [bp-8]=ax lo
+  if (free >= 0x800) { g_a83a=0; g_a838=5; goto music; }   // 06844
+  else { g_a83a=0; g_a838=0; for(si=0;si<6;si++){          // 06852 loop
+      mod13_10F9(si+0x73);                                  // 06862
+      *(byte far*)MK_FP(0x2a88,si+0x73) &= ~(byte)g_7b6e;   // fardata 0x2a88!
+      if (g_7c55[si]) mod15_0A5B(&g_7c55[si], 3);           // 0688B
+  } ... }
+  Then "Too many..." error path (mod19_1046(0x1a,8), mod22_0C62), and
+  06903: adjust g_a5b3/g_a5b5 by 0x30, call mod1:0000(di,&bp_2,&bp_4).
+Note: references FAR DATA segment 0x2a88 (a plane/tile-attribute array) and
+g_7c55[] (song/chunk purge table) - Stage-5 data.
