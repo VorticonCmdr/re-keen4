@@ -1751,3 +1751,20 @@ across global stores; bcc reloads.
 CRACKED this session (reusable): [[far-read-si-di-order]] (single-use tile:
 object->SI/tile->DI via 1st/2nd register locals; fixed @0CC43, @0C5B2); es-order
 via index-first MK_FP(seg, idx) (fixed @0C629's load order, improved 94->89).
+
+### Third blocker: global-pointer bx-cache (@0D159, 63 diffs)
+Image loads g_a858 into bx once (for `g_a858->f1c` guard) and reuses bx for the
+later `g_a858->f6=0; g_a858->f20=3` stores, across intervening stores to OTHER
+near globals (cb37, c653, a85c).  My bc31 reloads g_a858 after those stores
+(conservative aliasing).  Caching in a local pointer makes it an SI register var
+(push si, worse).  Not controllable in C.
+
+NOTE on compiler identity: the shipping compiler is MORE aggressive than bc31
+here (keeps the pointer in bx) but LESS aggressive on byte-promote (naive
+load+promote for far-char tests), and differs on switch dead-code replication.
+So it is not simply an older/newer bc -- it is a distinct optimizer build.
+bc31 remains the closest available (K4_MOD07: bc31 35/43, bc30 33, bc20 5).
+All three differences are optimizer-level and block full byte-exactness of ~8
+K4_MOD07 functions (and the analogous ones in every game module), so Stage 6
+RESULT: MATCH is unreachable with the available toolchain until the exact
+shipping compiler build is sourced.
