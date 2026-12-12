@@ -106,6 +106,8 @@ extern int	g_c647;				// [0xc647] event
 extern int	g_c649;				// [0xc649] latch
 extern int	g_c64b;				// [0xc64b] event
 extern int	g_cb3d;				// [0xcb3d]
+extern int	g_a854;				// [0xa854] game mode
+extern int	g_cb37;				// [0xcb37]
 extern void	Func0C39C(obj *o);		// @0C39C RESCUED
 extern obj	*g_7af0;			// [0x7af0]
 extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
@@ -274,17 +276,64 @@ void Func0BFD5(obj *o)
 	switch (g_a852)
 	{
 	case -1:
-		if (Func0BDC2(o))
-			return;
-		if (g_c63f == 0)
-			if (Func0BEA7(o))
-				return;
-		o->f1c = (objtype *)0xc02;
+		if (!Func0BDC2(o) && (g_c63f != 0 || !Func0BEA7(o)))
+			o->f1c = (objtype *)0xc02;
 		break;
 	case 1:
-		if (Func0BDC2(o))
-			return;
-		o->f1c = (objtype *)0xc3e;
+		if (!Func0BDC2(o))
+			o->f1c = (objtype *)0xc3e;
+		break;
+	}
+}
+
+//===========================================================================
+// @0C105 - the "fall through the floor" / exit animation: in game mode 8 with
+//          no pending event, advance a staged counter (f3e) through three
+//          timed phases, swapping the sprite each phase; otherwise hand off to
+//          the master think.
+//===========================================================================
+void Func0C105(obj *o)
+{
+	if (g_a854 != 8 || g_c64b != 0 || g_c647 != 0 || g_c643 != 0)
+	{
+		o->f3e = o->f40 = 0;
+		o->f1c = (objtype *)0x98c;
+		Func0BFD5(o);
+		return;
+	}
+	if ((o->f36 & 0xfff8) != 0x18)
+		o->f3e += g_a5ce;
+	switch (o->f40)
+	{
+	case 0:
+		if (o->f3e > 0xc8)
+		{
+			o->f40++;
+			o->f1c = (objtype *)0x9aa;
+			o->f3e = 0;
+		}
+		break;
+	case 1:
+		if (o->f3e > 0x12c)
+		{
+			o->f40++;
+			o->f3e = 0;
+			if (g_cb37 == 1)
+			{
+				g_cb37 = 2;
+				o->f1c = (objtype *)0xa7c;
+			}
+			else
+				o->f1c = (objtype *)0x9c8;
+		}
+		break;
+	case 2:
+		if (o->f3e > 0x2bc)
+		{
+			o->f40++;
+			o->f1c = (objtype *)0xad6;
+			o->f3e = 0;
+		}
 		break;
 	}
 }

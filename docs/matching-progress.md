@@ -1498,3 +1498,17 @@ multiply-reassociation `(int)`-cast finding.
     away. My bcc DOES emit this dead-return pattern (reproduced in matched
     K4_MOD12 @12406 from a nested `if(A){if(B)}else{if(C)}`), so it's producible
     — the switch form just isn't triggering it yet. Needs the exact trigger.
+
+### K4_MOD07 7/42 — switch dead-return CRACKED
+@0BFD5 and @0C105 now byte-exact (1102/1102 for the first 7 functions).
+- Dead-return trigger found: `case K: if(cond){body} break;` makes bcc keep a
+  dead break-target retf (reached from if-skip + body-end). Early-return cases
+  (`if(x)return; body; break;`) merge. The shipped binary HAS the dead returns,
+  so rewrite early-exit case logic as a single guarded assignment:
+  @0BFD5 case -1 = `if (!Func0BDC2(o) && (g_c63f != 0 || !Func0BEA7(o)))
+  o->f1c = 0xc02;` (same jne bytes as the early-return reading AND the dead
+  return). New memory [[switch-break-dead-return]].
+- Shared-zero `o->f3e = o->f40 = 0;` → xor + two stores (f40 first).
+- Block order: the small C128 block is an early-return guard on the NEGATED
+  condition (`if (a854!=8 || c64b!=0 || c647!=0 || c643!=0){...; return;}`),
+  placing it before the large switch body, matching the image's short jne/je.
