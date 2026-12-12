@@ -963,3 +963,19 @@ Lessons learned reconstructing it:
    `nop; push cs; call near`; OBJ emits `9a`+reloc; objdiff matches both. Needs
    Func9034 DEFINED in the file (stub for now) so the ref resolves same-segment.
 Module 4: 6/24 fully matched + @0775F 40/98 + Func9034 stub (placeholder).
+
+## @07E23 scope (ServiceDebugKeys, 717 b) - NEXT, fully decoded
+Main debug/function-key service. Series of `if(flag){action}` blocks:
+ - F-key gate [0xc7d9]/[0xc701]; pause [0xc6c7]: mod18_0B09; VW window "PAUSED"
+   (g_60c); clear [0xc6c7]; mod18_0AFE; then wait on scancode [0xa5c7].
+ - scancode branches: cmp byte[0xa5c7] vs 0x3b(F1),0x3c,0x41,0x43(=restore?),1.
+ - save/restore: mod22_008E; mod18_0B09; CPUTS(g_613 "C:>"); IN wait; mod22_00AA(2);
+   mod22_00E7([0xa5d0]); object g_a856->[0x3e,0x40,0x42,0x44]=0xffff (reset box).
+ - panel toggles via mod18_073F/07C4 ([0xc6b7]/[0xc6bb]/else), mod13_0B0A.
+ - backward calls (defined): Func792A (@0803F), Func7DAE (@0802D).
+ - FORWARD same-seg calls (need in-file stubs): Func8833 (0x16e3), Func91D4
+   (0x2084), Func9209 (0x20b9) -- emit `nop; push cs; call near`.
+ - tail: if([0xc703]) mod14_08B6; mod1_0223(0); return (void).
+Needs: obj struct for g_a856 (fields at 0x3e..0x46), new externs for the many
+[0xc6xx]/[0xa5xx] flags & strings (g_60c,g_613), mod18_0AFE/0B09/073F/07C4,
+mod22_008E/00AA, mod16_0132/0D44/183E, mod20_2580, mod5_09A5, mod13_0B0A, CPUTS.
