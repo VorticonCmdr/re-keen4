@@ -25,6 +25,10 @@ extern int	g_c931;			// [0xc931] current row
 extern word	arrA[];			// [-0x36a5] per-row x positions
 extern word	arrB[];			// [-0x36c9] per-row x positions (alt side)
 
+extern void	Quit(char *msg);			// mod1:0223
+extern void	vw_077A(char far *s,unsigned *w,unsigned *h);	// mod22:077A = VW_MeasurePropString
+extern void	vw_0E05(char far *s);			// mod22:0E05 (draw prop string)
+
 //===========================================================================
 
 /*
@@ -266,4 +270,50 @@ void ScanChar(void)
 	c = *scan++;
 	if (c == '\n')
 		NextLine();
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= HandleWord - read one whitespace-delimited word, wrap and draw it
+=
+=====================
+*/
+
+void HandleWord(void)
+{
+			char		word[0x50];
+			unsigned	wwidth,wheight,newpos;
+register	int			wordindex;
+
+	word[0] = *scan++;
+	wordindex = 1;
+	while (*scan > 32)
+	{
+		word[wordindex] = *scan++;
+		if (++wordindex == 0x50)
+			Quit((char *)0x720);	/* "PageLayout: Word limit exceeded" - Stage5 string */
+	}
+	word[wordindex] = 0;
+
+	vw_077A((char far *)word,&wwidth,&wheight);
+
+	while (px + wwidth > arrB[g_c931])
+	{
+		NextLine();
+		if (g_c927)
+			return;
+	}
+
+	newpos = px + wwidth;
+	vw_0E05((char far *)word);
+	px = newpos;
+
+	while (*scan == ' ')
+	{
+		px += 7;
+		scan++;
+	}
 }
