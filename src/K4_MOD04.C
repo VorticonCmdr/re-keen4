@@ -1373,7 +1373,22 @@ void Func9034(unsigned points)
 	}
 }
 
-// Forward-reference stubs (placeholders so Func7E23's same-segment calls
-// resolve; replaced by the real functions when reconstructed).
-void Func91D4(void) { }
+// ---- @091D4 StopMusic support -------------------------------------------
+extern void	mod15_0A5B(int *p, int n);	// mod15:0A5B MM_SetLock/FreePtr
+extern int	g_c917[];			// @0xc917 cached-song handles [6]
+
+//===========================================================================
+// @091D4 StopMusic - stop the SC music and release the six cached song lumps.
+//===========================================================================
+void Func91D4(void)
+{
+	register int	i;
+
+	mod18_0B09();
+	for (i = 0; i < 6; i++)
+		if (g_c917[i] != 0)
+			mod15_0A5B(&g_c917[i], 3);
+}
+
+// Forward-reference stub (placeholder; real @09209 StartMusic to follow).
 void Func9209(int a) { (void)a; }

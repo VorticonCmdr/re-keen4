@@ -1137,3 +1137,11 @@ play sound mod18_09E5(0x11), g_7aec++ (lives), `g_7ad6 *= 2`.
 KEY: the compound `long *= 2` emits the F_LXMUL helper (xor cx,cx; mov bx,2; lcall),
 but `long = long * 2L` is optimized to inline `shl dx,1; rcl ax,1`. Use `*=` to
 force the helper. Module 4: 19/24 (+ @0775F 40/98, stub 91D4, 9209).
+
+## @091D4 MATCHED (StopMusic, 53 b) - verified by direct byte compare
+Stops SC music (mod18_0B09) then frees the six cached song lumps:
+`for(i=0;i<6;i++) if(g_c917[i]) mod15_0A5B(&g_c917[i], 3);`. Loop counter -> SI.
+NOTE: objdiff --resync mis-anchors this (and @09209/@09308) to the wrong image
+slot because @09089 (331 b) is still a gap in the OBJ; verified instead by masked
+byte-compare at image 0x91D4 (0 real diffs). Reconstructing @09089 restores the
+sequential alignment. Module 4: 20/24 bytes-correct (19 via resync + this).
