@@ -522,3 +522,24 @@ g_a5cc,g_a5ce; yscale_a0dd[] (@0xa0dd, [bx-0x5f23]). F_LDIV extern; mod23_07DE,
 mod14_0F51. The near `call 0x12a` target must be resolved (same-module func).
 
 Big single-pass transcription next (all-or-nothing per objdiff). Module 2: 4/22.
+
+### @0483E RESOLVED: DrawView 691 b byte-exact (5/22), 5 iterations
+
+Transcribed from the decode in one session. Fixes/idioms learned:
+- TimeCount is a `long` (g_a5bf:g_a5c1 = low:high at 0xa5bf; lasttimecount a long
+  at 0xa5ca). `g_ltc = g_tc` compiles to batched loads (mov ax,[hi]; mov dx,[lo])
+  then stores - that batching is the long-copy tell. `while (g_tc == g_ltc);`
+  gives the high-word-first long compare. The frame-wait low-word delta is
+  `(unsigned)y - (unsigned)g_ltc` with `long y` the whole-long snapshot local.
+- `a = b = 0;` chained assignment reuses ax (xor ax,ax; two stores) vs two
+  immediate stores for separate `a=0; b=0;`.
+- `K - var` as `neg+add`: write `-var + K` (unary minus) to get
+  `mov ax,[var]; neg ax; add ax,K` instead of `mov ax,K; sub ax,[var]`.
+- A statement after an inner if/else that the image DUPLICATES into both branches
+  must be written inside each branch (not at the merge) to match.
+- MK_FP(seg,const) deref `*(int far*)MK_FP(g,2)` -> mov es,[g]; mov ax,es:[2]
+  (matched first try). `abs(x)` inlines to cwd;xor;sub (matched first try).
+- long fixed-point `(int)((long)a * (x) / c)` emits F_LXMUL then F_LDIV
+  (the mod0:0613 helper), divisor pushed first.
+
+K4_MOD02: 5/22 functions, 1679 bytes. Module still disabled (17 funcs to go).

@@ -39,6 +39,17 @@ extern int	ScaleSprite(int arg);		// @0472A (fwd)
 // --- @0472A (ScaleSprite) ---
 extern int	g_74ea,g_74ec,g_74e6,g_74e8;
 
+// --- @0483E (view-render loop) ---
+extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
+extern int	g_a0db;
+extern long	g_tc;				// TimeCount @0xa5bf (long)
+extern long	g_ltc;				// lasttimecount @0xa5ca (long)
+extern unsigned	g_a5ce;
+extern unsigned	yscale_a0dd[];			// 0xa0dd ([bx-0x5f23])
+extern void	mod23_07DE(int a,int b);	// mod23:07DE
+extern int	mod14_0F51(void);		// mod14:0F51
+void		BlitHudSprite(int arg6,unsigned x);	// same-module (fwd)
+
 //===========================================================================
 
 /*
@@ -278,4 +289,148 @@ int ScaleSprite(int y)
 		return g_74e8 - (g_a0b1 >> 1);
 	}
 	return -0x28;
+}
+
+
+//=============================================================================
+// @0483E DrawView - fixed-point view-render loop (map/sprite column scaler)
+//=============================================================================
+void DrawView(void)
+{
+	int		xf;		/* [bp-2]  */
+	int		xb;		/* [bp-4]  */
+	int		h;		/* [bp-6]  */
+	unsigned	i;		/* [bp-8]  */
+	unsigned	lim;		/* [bp-0xa]*/
+	int		dstoff;		/* [bp-0xc]*/
+	int		w140;		/* [bp-0xe]*/
+	int		t10;		/* [bp-0x10]*/
+	int		t12;		/* [bp-0x12]*/
+	int		yidx;		/* [bp-0x14]*/
+	unsigned	yseg;		/* [bp-0x16]*/
+	int		srcoff;		/* [bp-0x18]*/
+	int		c1;		/* [bp-0x1a]*/
+	int		c2;		/* [bp-0x1c]*/
+	int		c3;		/* [bp-0x1e]*/
+	int		sstride;	/* [bp-0x20]*/
+	int		dstride;	/* [bp-0x22]*/
+	long		y;		/* [bp-0x26]..[bp-0x24] */
+
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,5
+	asm	out	dx,ax
+	asm	sti
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,4
+	asm	out	dx,ax
+	asm	sti
+	g_a0d7 = *(int far *)MK_FP(g_a0f1, 2) + 0xc8;
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,0x104
+	asm	out	dx,ax
+	asm	sti
+	t10 = 0x78 - *(int far *)MK_FP(g_a0f3, 2);
+	w140 = 0x140;
+	t12 = t10 - w140;
+	lim = abs(t12);
+	g_a0a3 = g_74e4 = 0;
+	g_ltc = g_tc;
+	while (g_tc == g_ltc)
+		;
+	g_ltc = g_tc;
+	for (i = 0; i <= lim; i += g_a5ce)
+	{
+		xf = (int)((long)g_a0d7 * (lim - i) / lim);
+		BlitHudSprite(i, xf);
+		xb = w140 + (int)((long)t12 * i / lim);
+		xb += xf & 7;
+		h = (xb + 0x800) / 8 + 0xff00;
+		yidx = (xb + 0x800) & 7;
+		yseg = yscale_a0dd[yidx];
+		srcoff = 0;
+		dstoff = g_a0a3 + xf / 8;
+		if (h > 0)
+		{
+			c1 = (h + 1) / 2;
+			if (h & 1)
+				dstoff--;
+			c2 = 0x15 - c1;
+			c3 = 0;
+		}
+		else
+		{
+			if (-g_a0db + 0x28 < h)
+			{
+				c1 = 0;
+				c2 = 0x15;
+				c3 = 0;
+				srcoff -= h;
+			}
+			else
+			{
+				c1 = 0;
+				c2 = (g_a0db + h) / 2;
+				c3 = 0x15 - c2;
+				srcoff -= h;
+			}
+		}
+		sstride = g_a0db - 2 * c2;
+		dstride = 0xf8 - 2 * (c1 + c2 + c3);
+		asm	cli
+		asm	mov	dx,0x3c4
+		asm	mov	ax,0x202
+		asm	out	dx,ax
+		asm	sti
+		asm	mov	di,[dstoff]
+		asm	mov	es,[g_a830]
+		asm	mov	si,[srcoff]
+		asm	mov	[g_a0d9],si
+		asm	mov	ds,[yseg]
+		asm	mov	dx,0xc8
+L5:
+		asm	xor	ax,ax
+		asm	mov	cx,[c1]
+		asm	rep	stosw
+		asm	mov	cx,[c2]
+		asm	rep	movsw
+		asm	xor	ax,ax
+		asm	mov	cx,[c3]
+		asm	rep	stosw
+		asm	test	dx,1
+		asm	jne	L6
+		asm	mov	si,ss:[g_a0d9]
+		asm	jmp	L7
+L6:
+		asm	add	si,[sstride]
+		asm	mov	ss:[g_a0d9],si
+L7:
+		asm	add	di,[dstride]
+		asm	dec	dx
+		asm	jne	L5
+		asm	mov	ax,ss
+		asm	mov	ds,ax
+		mod23_07DE(g_a0a3 + xf / 8, xf & 7);
+		g_74e4 ^= 1;
+		if (g_74e4)
+			g_a0a3 = 0x7c;
+		else
+			g_a0a3 = 0;
+		do
+		{
+			y = g_tc;
+			g_a5ce = (unsigned)y - (unsigned)g_ltc;
+		} while (g_a5ce < 2);
+		g_ltc = y;
+		if (mod14_0F51())
+		{
+			if (g_a5c7 != 0x3b)
+				g_a5c7 = 0x39;
+		}
+		if (g_a5c7 != 0)
+			return;
+	}
+	g_a0a1 = xf / 8;
 }
