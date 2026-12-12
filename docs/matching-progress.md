@@ -360,33 +360,36 @@ Remaining Stage-4 externs to resolve at Stage 5 (names TBD, far targets masked):
   helpers mod4:20B9/2084, mod13:14AF/1601/14CF/1544, mod14:0F51, mod16:0132,
   mod23:07DE/0AD7, mod15:0990.
 
-## K4_MOD01.C progress: 6/10 functions (Stage 4)
+## K4_MOD01.C: COMPLETE - 9/9 functions, 1792 bytes (Stage 4), ENABLED
 
-Module 1 (MAIN) has 10 functions (more than the earlier 8 estimate; two sit
-after switch jump tables). Matched byte-exact so far (in image order):
+Module 1 (MAIN) has 9 functions (not 10: @0424B's `je` past its own retf made
+the EGA-combine one function). All byte-exact, in image order:
   @3D60 USL_MeasureMultiline, @3DD3 ShutdownId, @3DFB InitGame, @3F83 Quit,
-  @407D RunTED, @409D MemError.
+  @407D RunTED, @409D MemError, @411F DemoLoop, @0424B CombineEGA, @04401 main.
+K4_MOD01 is the 2nd fully-matched game module (after K4_MOD05).
+Total now 11 modules at 100% (37,160 bytes).
 
-Remaining (decoded, next session), in image order so the module links in order:
-- @411F (~284 b) attract/demo-loop dispatcher. If [0x7b5e]: mod3:0063,
-  mod13:0B0A, save [0x7b5c]->[0x7aea], [0x474a]=2, a US_CheckParm parm scan over
-  table@0xAE (sets [0x474a]=idx+1, breaks on 0xffff), mod3:0D8F, push cs;call
-  RunTED(@407D). Then di=0; [0x7af2]=0; loop { bx=di++; if(bx>6) break; switch
-  via jump table @cs:[0x4dd] -> mod2 screen fns (0x18a1,0x19b3,0x1a1a,0x1d35,
-  0xfcc with 0..3 args); state [0x7af2] (==5/6) controls exit }. Jump table
-  (8 words) at seg off 0x4DC.
-- @0424B (~46 b) open "EGAGRAPH.CK4" (mod0:3172 open, mode 0x8802), close on
-  0xffff; else return handle.
-- @0427A (~390 b) EGA combine: puts("Combining EGA1.CK4 ..."), rename EGA1->
-  EGAGRAPH (CM.LIB RENAME), open EGAGRAPH (mod0:3172), lseek, open EGA2,
-  flength(di), then a copy loop in 0x7d00-byte chunks: mod13:00E6 (read) /
-  mod13:0132 (write) on [bp-4..-0xa] (a long length counter), closes. Many
-  CM.LIB calls (PUTS/RENAME/LSEEK/FLENGTH/CLOSE) + mod0:1D67.
-- @04401 (~96 b) DEMO/JOYPAD parm checks (mod19:06A9) -> flags [0x7af4]/[0x7a9a];
-  calls @3DFB(InitGame via push cs;call 0x9b) and @409D(MemError), checks
-  [0x7b5a]/[0x7b5e], Quit("Demo loop exited???").
+Key reconstructions:
+- @411F DemoLoop: attract state machine. Parm scan uses `if ((parm=US_CheckParm
+  (argv[si],SkillStrings))==0xffff) continue; g_474a=parm+1; break;` - assignment-
+  in-condition for the register compare (cmp ax,0xffff), +1 outside the if for
+  the [bp-2] reload. switch(di++) 7-case jump table -> mod2 screen fns; case 6
+  resets di=0. [0x7af2]-state inner while loop. di=0 before g_7af2=0.
+- @0424B CombineEGA: if EGAGRAPH.CK4 missing, rename EGA1->it + append EGA2 in
+  0x7d00-byte chunks (mod13 far read/write), delete EGA2. All open() checks use
+  `if ((h=open(..))==0xffff)` for the register (ax/si/di) compare; dst/src are
+  register (si/di, declared dst-first). `while(remaining){if(remaining>0x7d00L)..}`.
+- @04401 main: CombineEGA; DEMO/JOYPAD parm checks; InitGame; MemError;
+  if(g_7b5a||g_7b5e) g_7a98=1; DemoLoop; Quit.
+
+NOTE: module 1 references mod2 screen fns (0x446 seg): 0FCC,18A1,19B3,1A1A(int),
+1D35, and mod3 (0x61b): 0063,0D8F. Module 2 is the intro/screen/story module
+(0x4461-0x61B6, ~7.5 KB) - the natural next Stage-4 target.
 
 Codegen facts confirmed this session (reusable):
+- Assignment-in-condition `if ((v=f())==K)` forces a REGISTER compare (cmp ax,K);
+  a plain `v=f(); if(v==K)` gives a MEMORY compare (cmp [bp-x],K). Put a later use
+  of v OUTSIDE the if to force a reload (separate basic block) rather than ax reuse.
 - A far func-ptr table `tbl[i]=mod2fn` stores segment (high word) first; direct
   assignment matches - no struct needed.
 - `if (expr >= CONST) return;` (early-return) gives Borland's `jl;jne` long-
