@@ -133,3 +133,40 @@ at Keen 4's boundary. src/ID_US.H is in place and wired into ID_HEADS.H (verifie
 not to disturb the six matched modules). The first US_1 function (image 19852)
 selects among string constants by sign of arg[bp+8] and a flag - identify it in
 id_us.c to anchor the re-split.
+
+## Stage 4 kickoff - game-module map (modules 0-12)
+
+From `work/segmap.txt` + disasm. Columns: linear range, size, far-calls-OUT, exposed
+entry points (targets), relocs. Game logic has **no source sibling** - Keen Dreams
+`kd_*.c` is only a loose structural guide; reconstruct from the image.
+
+| Mod | Range | Size | callsOut | targets | Role (from strings/calls) |
+|----|-------|------|------|------|------|
+| 0 | 00000-03D60 | 15712 | 314 | 55 | C0M startup + main region (handled with library startup; 6 relocs only at very top) |
+| 1 | 03D60-04461 | 1793 | 68 | 5 | **MAIN**: demo save/record ("Save as demo #(0-9):"), EGA file combine, "/LAUNCH", "Demo loop exited???", story/ending text ("and an extra keen!"). First func = multi-line text measure via an indirect routine ptr `[0x43bc]` (char far*,word*w,word*h) - a stored measure fn pointer |
+| 2 | 04461-061B6 | 7509 | 12 | 6 | few calls out; story/level text |
+| 3 | 061B6-07159 | 4003 | 10 | 5 | "load game!", "meet your feet," (story) |
+| 4 | 07159-096CC | 9587 | 79 | 8 | demo record menu, VBL/purge debug |
+| 5 | 096CC-0A335 | 3177 | 5 | 2 | **most isolated** (2 targets, 5 callsOut) - good first target; warp/VBL/border debug menus |
+| 6 | 0A335-0BD7E | 6729 | 169 | 18 | heavy caller, "Active Objects", "_FarWrite doesn't support 64K" |
+| 7 | 0BD7E-0DE5B | 8413 | 21 | 4 | "clipping ON", "keys, 99 shots," (debug/HUD) |
+| 8 | 0DE5B-0EE55 | 4090 | 30 | 8 | "free spots in objarray!", ending text |
+| 9 | 0EE55-0FFD6 | 4481 | 6 | 6 | isolated; "bad level number", memory msgs |
+| 10 | 0FFD6-10D58 | 3458 | 11 | 10 | warp menu, "obclass", demo record |
+| 11 | 10D58-11F80 | 4648 | 9 | 9 | cheat toggles, "an extra keen!" |
+| 12 | 11F80-12FC1 | 4161 | 11 | 9 | HUD ("9 shots,"), level(1-18) |
+
+**Far data**: 1F210 (272 b table), then level-name strings from 1F320: "Episode Four",
+"Secret of Shadowlands", "Border Village", "Slug Village", "The Perilous Pit", "Cave of the
+Descendents", "Chasm of Chills", "Crystalus", "Hillville"... (Keen 4 map/level names).
+
+**Module-ID caveat**: string refs resolve into a shared DGROUP string pool, so a module
+"referencing" a string is noisy - use the **far-call-out graph** (which engine funcs it
+calls) + **far-data refs** to pin roles, not raw string lists.
+
+**Recommended start order**: Module 5 (most isolated: only 2 exposed funcs, 5 calls out) or
+Module 1's self-contained text helpers (no game structs). Both avoid the game-object struct
+layout, which is the Stage-4<->Stage-5 entanglement: struct-member offsets like `obj->x`
+compile to real `[bx+N]` displacements that objdiff does NOT mask, so any function touching
+game objects needs the exact Stage-5 struct layout first. Pure utility/text/menu funcs match
+without it.
