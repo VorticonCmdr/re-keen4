@@ -210,3 +210,41 @@ register	int		x,rowmax;
 		break;
 	}
 }
+
+//===========================================================================
+
+/*
+=====================
+=
+= NextLine - advance to the next layout row, or seek the next page break
+=
+=====================
+*/
+
+void NextLine(void)
+{
+	char	c;
+
+	if (++g_c931 == 0x12)
+	{
+		g_c927 = 1;
+		for (;;)
+		{
+			if (*scan == '^')
+			{
+				c = toupper(scan[1]);
+				if (c == 'E' || c == 'P')
+				{
+					g_c927 = 1;
+					return;
+				}
+			}
+			scan++;
+		}
+	}
+	else
+	{
+		px = arrA[g_c931];
+		py += 10;
+	}
+}
