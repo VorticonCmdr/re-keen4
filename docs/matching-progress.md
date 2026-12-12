@@ -1102,3 +1102,13 @@ isolated tests):
 - g_a5ce declared unsigned (forces jbe/jae in the oscillator deltas; imul low word
   is sign-agnostic so `d6*g_a5ce` still emits imul).
 Module 4: 15/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).
+
+## @08EE0 MATCHED (InitObjArray, 115 b)
+Keen-4 variant of Keen Dreams InitObjArray (kd_play.c). Links the free list
+(`objarray[i].prev = &objarray[i+1]; objarray[i].next = 0;` for i<100), then
+`objfreelist = &objarray[0]`, zeroes lastobj + two extra Keen-4 globals
+(g_c637, g_c639), and GetNewObj()s the player (g_a858) and score (g_a856) objs.
+Keen 4 OMITS the `objarray[MAXACTORS-1].prev = NULL` post-loop fixup that KDREAMS
+has. Confirmed obj layout: next@0x48, prev@0x4a; objarray base 0xa889, stride 0x4c.
+Each loop iteration emits THREE `imul 0x4c` (no index CSE across the two stores).
+Module 4: 16/24 fully matched (+ @0775F 40/98, + stubs 8F53, 91D4, 9209).

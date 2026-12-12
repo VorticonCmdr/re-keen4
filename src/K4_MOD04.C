@@ -17,7 +17,7 @@ typedef struct obj {
 	int		f44;		/* 0x44 */
 	int		f46;		/* 0x46 */
 	struct obj	*next;		/* 0x48 */
-	int		f4a;		/* 0x4a */
+	struct obj	*prev;		/* 0x4a */
 } obj;					/* size 0x4c */
 
 extern obj	*g_a858;			// object list head @0xa858
@@ -1272,6 +1272,45 @@ scrolled:
 	g_a87d = g_c6a5 + 4;
 	if (g_a87d < 0)
 		g_a87d = 0;
+}
+
+// ---- @08EE0 InitObjArray support ----------------------------------------
+extern obj	*g_objfreelist;			// @0xa885 objfreelist
+extern obj	*g_lastobj;			// @0xa887 lastobj
+extern obj	*g_a85a;			// @0xa85a new
+extern obj	g_objarray[];			// @0xa889 object pool [100]
+extern int	g_c637, g_c639;			// extra Keen-4 globals
+void		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
+
+//===========================================================================
+// @08EE0 InitObjArray - clear the object list, link the free list, allocate
+// the player and score objects.
+//===========================================================================
+void Func8EE0(void)
+{
+	int	i;
+
+	for (i = 0; i < 0x64; i++)
+	{
+		g_objarray[i].prev = &g_objarray[i + 1];
+		g_objarray[i].next = 0;
+	}
+	g_c637 = 0;
+	g_objfreelist = &g_objarray[0];
+	g_lastobj = 0;
+	g_c639 = 0;
+	Func8F53(0);
+	g_a858 = g_a85a;
+	Func8F53(0);
+	g_a856 = g_a85a;
+}
+
+//===========================================================================
+// @08F53 - stub (placeholder; real GetNewObj body to follow).
+//===========================================================================
+void Func8F53(int usedummy)
+{
+	(void)usedummy;
 }
 
 //===========================================================================
