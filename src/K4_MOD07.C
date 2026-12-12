@@ -71,6 +71,8 @@ extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
 extern unsigned	g_a86d;				// [0xa86d] map tile-ptr segment (plane 2)
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
+extern unsigned	g_a864;				// [0xa864] map height (tiles)
+extern void	mod1_0223(char *msg);		// mod1:0223 (error/quit message)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
@@ -596,4 +598,46 @@ void Func0C629(obj *o)
 		fp = (unsigned far *)MK_FP(g_a86d, 0) + (g_c9a7[lo] >> 1) + hi;
 		*fp ^= 0x1f;
 	}
+}
+
+//===========================================================================
+// @0C7A4 - place the keyholder's companion object: draw tile+0x12 at the
+//          keyholder cell, spawn a new object there, validate the cell is
+//          inside the map (warn "bad spot" if not), then scan downward
+//          counting matching tiles to size f3e, and start behavior 0x17ec.
+//===========================================================================
+void Func0C7A4(obj *o)
+{
+	int		chunk;
+	unsigned	info, hi, lo, idx;
+	unsigned far	*fp;
+	unsigned	first;
+	int		di;
+
+	idx = (g_c9a7[o->f32] >> 1) + o->f34;
+	chunk = *(unsigned far *)MK_FP(g_a86b, idx << 1) + 0x12;
+	info = *(unsigned far *)MK_FP(g_a86d, idx << 1);
+	hi = info >> 8;
+	lo = info & 0xff;
+	mod16_0F13((void far *)&chunk, 1, o->f34, o->f32, 1, 1);
+	mod18_09E5(0x12);
+	GetNewObj(0);
+	g_a85a->fa = hi;
+	g_a85a->fc = lo;
+	if (hi > g_a866 || hi < 2 || lo > g_a864 || lo < 2)
+		mod1_0223("Keyholder points to a bad spot!");
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[lo] >> 1) << 1) + hi;
+	first = *fp;
+	di = 1;
+	fp += g_a866;
+	while (*fp == first)
+	{
+		di++;
+		fp += g_a866;
+	}
+	g_a85a->f3e = di;
+	g_a85a->f2 = 2;
+	g_a85a->f6 = 0;
+	g_a85a->f0 = 1;
+	mod6_118C(g_a85a, 0x17ec);
 }
