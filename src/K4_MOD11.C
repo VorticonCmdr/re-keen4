@@ -87,7 +87,9 @@ extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
+extern int	mod6_1260(obj *ob);		// mod6:1260
 extern int	g_a5ca;				// [0xa5ca]
+extern obj	*g_7af0;			// [0x7af0]
 int		abs(int v);
 
 //===========================================================================
@@ -592,4 +594,62 @@ void Func1168A(obj *a, obj *b)
 	mod6_120A(a, 0x2f8a);
 	a->f0 = 0x21;
 	a->f18 -= 0x20;
+}
+
+//===========================================================================
+// @116D0 - main think: when not wedged against a wall, chase the player or
+//          pick a random heading, choose the matching sprite, then draw.
+//===========================================================================
+void Func116D0(obj *o)
+{
+	int	dy;
+
+	if (o->f3a != 0)
+		o->f18 = 0;
+	if (o->f36 != 0)
+	{
+		o->f40++;
+		if (mod6_1260(o) != 0)
+			mod18_09E5(0x10);
+		o->f18 = 0xffce;
+		if (g_7af0 == o)
+		{
+			o->f40 = 0;
+			if (g_a858->f22 < o->f22 - 0x40)
+				o->fe = 0xffff;
+			else if (g_a858->f26 > o->f26 + 0x40)
+				o->fe = 1;
+			else
+				o->fe = 0;
+			o->f16 = o->fe * 0x18;
+		}
+		else if (o->f40 <= 2 || o->f3e == 0)
+		{
+			o->f3e = 1;
+			o->fe = o->f16 = 0;
+			mod6_120A(o, 0x2f12);
+		}
+		else
+		{
+			o->f3e = 0;
+			dy = mod21_0038();
+			if (dy < 0x64)
+				o->fe = 0xffff;
+			else if (dy < 0xc8)
+				o->fe = 1;
+			else
+				o->fe = 0;
+			o->f16 = o->fe * 0x18;
+		}
+		if (o->fe != 0)
+			mod6_120A(o, 0x2f4e);
+		else
+			mod6_120A(o, 0x2f12);
+	}
+	if (o->f38 != 0 || o->f3c != 0)
+	{
+		o->fe = -o->fe;
+		o->f16 = -o->f16;
+	}
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
