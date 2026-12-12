@@ -24,6 +24,18 @@ extern memptr	dstsegs[];			// 0xa0cd
 extern pictype	_seg *g_a5d4;			// [0xa5d4] pic-table (seg ptr)
 extern void	mod13_10F9(int chunk);		// CA_CacheGrChunk
 
+// --- @0458A (EGA HUD/sprite blitter) ---
+extern unsigned	g_a0a3,g_a0a5,g_a0af,g_a0b3,g_a0ad,g_a0b7,g_a0ab;
+extern unsigned	g_a0b1;
+extern int	g_a0a7,g_a0b5;
+extern byte	g_a0a9;
+extern unsigned	g_a82e,g_a830,g_74ee;
+extern int	g_74e4;
+extern int	arr74e0[];			// 0x74e0
+extern unsigned	arr5fd2[];			// 0x5fd2
+extern int	ylook_a5d6[];			// 0xa5d6 (accessed [bx-0x5a2a])
+extern int	ScaleSprite(int arg);		// @0472A (fwd)
+
 //===========================================================================
 
 /*
@@ -97,4 +109,116 @@ void ExpandSprite(int index)
 	for (si=0; si<count; si++)
 		*dst++ = *src++ << 1;
 	MM_FreePtr(&grsegs[chunk]);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= BlitHudSprite  (@0458A) - EGA plane-masked blit of a scaled sprite into the
+=   status area; three inline-asm sections (map-mask, plane-clear, plane blit).
+=
+=====================
+*/
+
+void BlitHudSprite(int arg6,unsigned x)
+{
+		int	plane;
+		int	base;
+		int	y;
+		int	top;
+		int	ht;
+		int	count;
+		int	srcskip;
+		int	dest;
+
+	plane = x & 7;
+	base = g_a0a3 + (x >> 3) + (0x14 - ((unsigned)g_a0b5 >> 1));
+	asm	cli
+	asm	mov	dx,0x3c4
+	asm	mov	ax,0x0c02
+	asm	out	dx,ax
+	asm	sti
+	y = ScaleSprite(arg6);
+	top = y + g_a0b1;
+	if (top < 0)
+		top = 0;
+	ht = arr74e0[g_74e4];
+	if (top < 0xc8 && ht > top)
+	{
+		count = ht - top;
+		dest = base + ylook_a5d6[top];
+		asm	mov	es,[g_a830]
+		asm	mov	bx,[g_a82e]
+		asm	sub	bx,[g_a0b3]
+		asm	sub	bx,[g_a0b3]
+		asm	mov	di,[dest]
+		asm	mov	dx,[count]
+		asm	mov	si,[g_a0b3]
+		asm	xor	ax,ax
+L1:
+		asm	mov	cx,si
+		asm	rep	stosw
+		asm	add	di,bx
+		asm	dec	dx
+		asm	jne	L1
+	}
+	if (top > 0xc8)
+		top = 0xc8;
+	arr74e0[g_74e4] = top;
+	g_a0a7 = g_a0b1;
+	srcskip = 0;
+	if (y < 0)
+	{
+		srcskip = -y * (g_a0b5 * 2);	/* WIP: image = -y in ax, then shl dx,1;
+		    Borland's SU tie-break evaluates g_a0b5*2 into ax first (2-byte diff) */
+		g_a0a7 += y;
+		y = 0;
+	}
+	else if (y + g_a0b1 > 0xc8)
+		g_a0a7 = 0xc8 - y;
+	g_a0a5 = srcskip + g_a0af;
+	if (g_a0a7 <= 0)
+		return;
+	g_a0ab = arr5fd2[plane];
+	g_74ee = base + ylook_a5d6[y];
+	asm	mov	bx,[srcskip]
+	asm	push	bp
+	asm	mov	bp,[g_a0ab]
+	asm	mov	es,[g_a830]
+	asm	mov	ds,[g_a0b7]
+	asm	mov	ah,4
+	asm	mov	ss:[g_a0a9],ah
+L2:
+	asm	mov	dx,0x3c4
+	asm	mov	al,2
+	asm	out	dx,ax
+	asm	mov	dx,ss:[g_a0a7]
+	asm	mov	di,ss:[g_74ee]
+L3:
+	asm	mov	cx,ss:[g_a0b5]
+	asm	xor	al,al
+L4:
+	asm	mov	si,[bx]
+	asm	add	bx,2
+	asm	xor	ah,ah
+	asm	or	ax,[bp+si]
+	asm	stosb
+	asm	mov	al,ah
+	asm	loop	L4
+	asm	stosb
+	asm	mov	word ptr es:[di],0
+	asm	add	di,ss:[g_a0ad]
+	asm	dec	dx
+	asm	jne	L3
+	asm	mov	bx,ss:[g_a0a5]
+	asm	mov	ah,ss:[g_a0a9]
+	asm	shl	ah,1
+	asm	mov	ss:[g_a0a9],ah
+	asm	cmp	ah,0x10
+	asm	jne	L2
+	asm	pop	bp
+	asm	mov	ax,ss
+	asm	mov	ds,ax
 }

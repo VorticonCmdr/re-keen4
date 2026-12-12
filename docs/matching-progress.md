@@ -428,3 +428,29 @@ NEXT (the gate for the rest of the module):
   Inline asm disables register-var allocation for the whole function, so the C
   parts use only [bp-x] stack locals (confirmed in the image).
 - Then @0472A (~276 b) and 17 more functions.
+
+### @0458A update: 220/418 bytes; blocked on one multiply (WIP in tree)
+
+The inline-asm TRANSCRIPTION TECHNIQUE works (asm#1 map-mask and asm#2 rep-stosw
+clear match byte-exact). Reusable technique:
+- Per-line `asm <instr>` (NOT a `asm { }` block - the block form rejects labels).
+- Loop targets are C labels (`L1:` on its own line); `asm jne L1` jumps to them.
+- Globals after `mov ds,..` use an explicit SS override: `asm mov dx,ss:[g_x]`
+  produces the 0x36 prefix; `mov ss:[g_x],ah` -> `36 88 26 <off>`.
+- `asm mov word ptr es:[di],0`, `asm rep stosw`, `asm loop L4`, `asm or ax,[bp+si]`
+  all assemble to the expected bytes.
+- Param order: a far func's first param is [bp+6], second [bp+8]. BlitHudSprite
+  is (int arg6, unsigned x) - x is the SECOND param.
+- `(unsigned)g_a0b5 >> 1` gives `shr` (signed int >>1 gives `sar`).
+
+BLOCKER (documented for next attempt): `srcskip = -y * (g_a0b5 * 2)`. The image
+compiles this as `mov ax,[bp-6]; neg ax; mov dx,[0xa0b5]; shl dx,1; imul dx`
+(-y in ax FIRST, g_a0b5*2 in dx). Borland here instead evaluates the shl-doubling
+into ax first (Sethi-Ullman tie-break: a `*2`/`<<1` subexpr has weight 1 = -y's
+weight, and Borland evaluates the shl one first). Only a weight-2 right operand
+(`g_a0b5 + g_a0b5`) makes -y go first - but that emits `add dx,[g_a0b5]`, not
+`shl`. No pure-C expression tried yields BOTH -y-first AND shl. Tried: `*2`,
+`<<1`, `2*g_a0b5`, operand swap, `(int)`/`(short)` casts, `+0`, volatile.
+Likely needs a different original construct (macro/var layout) or acceptance.
+BlitHudSprite is committed as WIP (module 2 stays disabled; does not affect the
+11 enabled modules at 100%).
