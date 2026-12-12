@@ -13,7 +13,7 @@
 #BD7E   K4_MOD07.C
 #DE5B   K4_MOD08.C
 #EE55   K4_MOD09.C
-#FFD6   K4_MOD10.C
+FFD6   K4_MOD10.C
 #10D58  K4_MOD11.C
 #11F80  K4_MOD12.C
 # --- ID_* engine modules 13-23 (alphabetical by prefix) ---

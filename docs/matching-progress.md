@@ -1258,3 +1258,17 @@ f2e>=fc && f32<=fc+4) -> f1c=visible; else rf_0D63 - NOT an OR-chain to a return
 block (that inverts the branch/block layout).
 Matched @102D2 (spawn 0x2012), @1033D (face-player + sound mod18:09E5).  Module 10:
 16/16 funcs so far, 932 b; ~28 funcs remain.  Still DISABLED until all match.
+
+## K4_MOD10.C COMPLETE & ENABLED (44/44, 3458 b)
+All 44 actor spawn/behavior/contact functions matched.  Key reusable findings:
+- A single `register obj *` parameter lands in DI (SI saved as the pair, unused)
+  = the "phantom SI".  A plain param promoted across a call lands in SI.
+- Object coords fa(0x0a)/fc(0x0c) UNSIGNED; most field compares are jb/ja.
+- Face-player branch layout: write the test so the FALL-THROUGH matches the image
+  (e.g. `if(a->fa > player->fa) fe=-1; else fe=1;`) or branches invert.
+- Chain `fieldA = fieldB = 0` stores fieldB first (RHS-inward); pick the order to
+  match the image's store sequence.
+- Near class pointers (0x1dfc etc.) are DGROUP immediates (Stage-5 symbols); table
+  g_1fa0[] indexed by anim id.  Many mod6:* helpers set think/contact behavior.
+Enabled set now 12 modules, 54647 bytes, 100%.  Game modules done: 1,2,3,5,10.
+Module 4 still 23/24 (@0775F); 6-9,11,12 unstarted; ID_US_2 pending.
