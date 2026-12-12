@@ -149,3 +149,53 @@ int Func0BDC2(obj *o)
 	}
 	return 0;
 }
+
+//===========================================================================
+// @0BEA7 - react to the tile under the player's hand column: climb a pole
+//          (prop 5/6/0xf) or mount a platform edge (prop 2/0x20), aligning
+//          to the tile and switching to the matching state.
+//===========================================================================
+int Func0BEA7(obj *o)
+{
+	int	prop;
+	int	prop2;
+	unsigned	d;
+
+	prop = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 +
+		((unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f2e] >> 1) << 1))[o->f34]];
+	if (prop == 5 || prop == 6 || prop == 0xf)
+	{
+		d = ((unsigned)o->f34 << 8) - 0x40;
+		if (o->fa != d)
+		{
+			o->f3e = d;
+			o->f1c = (objtype *)0xe3c;
+		}
+		else
+			o->f1c = (objtype *)0xde2;
+		g_c63f = 1;
+		return 1;
+	}
+	if (prop == 2 || prop == 0x20)
+	{
+		d = ((unsigned)o->f34 << 8) + 0x60;
+		prop2 = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 +
+			(((unsigned far *)MK_FP(g_a86b, (g_c9a7[o->f2e] >> 1) << 1)) - 1)[o->f34]];
+		if (prop2 == 2 || prop2 == 0x20)
+			d -= 0x100;
+		if (o->fa != d)
+		{
+			o->f3e = d;
+			o->f1c = (objtype *)0xe3c;
+		}
+		else
+		{
+			g_c653 = 0x6e;
+			o->f1c = (objtype *)0xe5a;
+			o->f20 = 0;
+		}
+		g_c63f = 1;
+		return 1;
+	}
+	return 0;
+}

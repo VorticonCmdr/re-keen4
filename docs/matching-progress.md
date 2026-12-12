@@ -1447,8 +1447,8 @@ MOD08/09, ID_US_2 -> Stage 6 (link + verify.py RESULT: MATCH + jump-table pads).
 
 ## K4_MOD07 (module 7, base 0xBD7E) — WIP
 
-Done (2/42, in address order): @0BD7E (spawn player, 68 B), @0BDC2 (pole-grab
-timer check, 229 B). Both byte-exact.
+Done (3/42, in address order): @0BD7E (spawn player, 68 B), @0BDC2 (pole-grab
+timer check, 229 B), @0BEA7 (tile-property react, 253 B). All byte-exact.
 
 ### @0BDC2 idioms (resolved, matched)
 - Long-timer gate compiled from `if (g_time < g_cb39) g_cb39 = 0; else if
@@ -1460,7 +1460,7 @@ timer check, 229 B). Both byte-exact.
   local, then `fp += o->f34; *fp` (the image advances the stored pointer in
   place via `add [bp-off],ax; les bx,[bp-off]; es:[bx]`), NOT `fp[o->f34]`.
 
-### @0BEA7 (tile-property reaction, ~253 B) — BLOCKED on two bcc nuances
+### @0BEA7 (tile-property reaction, 253 B) — RESOLVED, matched
 Reconstruction is structurally complete (logic verified: pole props 5/6/0xf
 snap to `f34*256-0x40`; platform props 2/0x20 to `f34*256+0x60`, minus 0x100 if
 the left neighbour is also solid; sets f3e/f1c state + g_c63f/g_c653) but two
