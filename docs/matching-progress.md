@@ -1003,3 +1003,17 @@ Signature (int p1,int p2,int p3,int p4,long val); locals `int len;[bp-2]` +
 `char buf[0x14];[bp-0x16]` (scalar before array per frame rule). SI/DI tie-break:
 mark ONLY the loop counter `register` (->SI); p1 auto-allocates to DI. Module 4:
 9/24 fully matched (4063/4138 b).
+
+## @0816F scope (score/status screen draw, 1274 b) - NEXT, partially decoded
+Draws a tile-bordered dialog then the score/status readout. Patterns:
+ - Box border: mod22_0AA4(x,y,tile) corners(0x36,0x38,0x3c,0x3e)+edges(0x37,0x3d
+   top/bottom, 0x39,0x3b left/right) via two si loops; VWB_Bar(mod22_0DBC) fill.
+ - Repeated readout block: set g_a5b7/a5b5/a5b3 (print x/width/color); sprintf
+   (0x3d37, ds:g_7b0a) from a level-indexed long table [bx+0x18f4/0x18f6] where
+   bx=g_7aea<<2; US_MeasureString (mod1:0000 -> &[bp-0xc],&[bp-0xa]) to center;
+   US_Print(mod19_0EB1); VWB_Bar; Func80F0(x,y,ndigits,tilebase,longval) for the
+   number (longs from g_7ad2/g_7ad4, g_7ad6/g_7ad8, etc.).
+ - Backward call Func80F0 (@0833C, defined). New externs: SPRINTF(0x3d37),
+   mod1_0000 (US_MeasureString), many strings (g_617,g_620,g_626,...), level
+   tables g_18f4/g_18f6, score longs g_7ad2.. ; locals int[bp-0xc],[bp-0xa].
+Module 4 unchanged at 9/24; this is the next target.
