@@ -1247,3 +1247,14 @@ routines; class ptrs are near DGROUP immediates like 0x1dfc/0x1ece, Stage-5 symb
 (SI push/pop never written, o in DI, g_a858 in BX) - register-reservation family
 of @0775F, not reproducible from C.  Module 10 has several such; not a quick-complete
 target.  Module stays disabled until all ~44 match.
+
+## PHANTOM-SI SOLVED + K4_MOD10 16/16 (through @1033D)
+@10004 MATCHED: the "phantom SI" (SI push/pop never written, param in DI, base in
+BX) is simply `register obj *o` - a single register POINTER parameter lands in DI
+(not SI), and Borland pairs the SI save even though SI is unused.  No dead/aliased
+variable needed.  Object coords fa(0x0a)/fc(0x0c) are UNSIGNED (compares use jb/ja).
+The screen test is an AND-chain of the ON-screen condition (f30>=fa && f2c<=fa+5 &&
+f2e>=fc && f32<=fc+4) -> f1c=visible; else rf_0D63 - NOT an OR-chain to a returning
+block (that inverts the branch/block layout).
+Matched @102D2 (spawn 0x2012), @1033D (face-player + sound mod18:09E5).  Module 10:
+16/16 funcs so far, 932 b; ~28 funcs remain.  Still DISABLED until all match.

@@ -20,9 +20,9 @@ typedef struct obj {
 	int		f4;		/* 0x04 */
 	int		f6;		/* 0x06 */
 	char		pad8[2];	/* 0x08-0x09 */
-	int		fa;		/* 0x0a x (<<8 fixed) */
-	int		fc;		/* 0x0c y (<<8 fixed) */
-	char		pad0e[2];	/* 0x0e-0x0f */
+	unsigned	fa;		/* 0x0a x (<<8 fixed) */
+	unsigned	fc;		/* 0x0c y (<<8 fixed) */
+	int		fe;		/* 0x0e */
 	int		f10;		/* 0x10 */
 	char		pad12[0x0a];	/* 0x12-0x1b */
 	objtype		*f1c;		/* 0x1c class def (near ptr) */
@@ -54,6 +54,9 @@ extern int	GetNewObj(int usedummy);	// mod4:1E03 (@08F53)
 extern void	rf_0D63(int a,int b,int c,int d,int e,int f);	// mod16:0D63
 extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
 extern int	g_1fa0[];			// [0x1fa0] anim-base table
+extern int	mod21_0038(void);		// mod21:0038 (random/timer)
+extern unsigned	g_a5ce;				// [0xa5ce] tics
+extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -69,28 +72,20 @@ void Func0FFD6(int tilex, int tiley)
 }
 
 //===========================================================================
-// @10004 - if object o overlaps the main object's tile window, mark it
-// (f1c=0x1ece); otherwise hand it to rf_0D63.
-// WIP (right SIZE, 93 b, so later funcs align; body not byte-exact yet): the
-// image holds o in DI, reserves SI (Borland pairs si+di saves) but leaves SI
-// UNWRITTEN, and keeps the compare base (g_a858) in BX.  The `register obj *m`
-// below forces o->DI at the correct size, but materialises m in SI where the
-// image uses BX - a phantom-SI quirk (same register-reservation family as
-// @0775F).  Also B/D compares want field-left (cmp mem,ax; ja).  Deferred.
+// @10004 - if object o is within the active tile window, mark it visible
+// (f1c=0x1ece); otherwise hand it to rf_0D63 (off-screen).
+// Note: `register obj *o` lands o in DI and reserves SI (Borland pairs si+di
+// saves even though SI is unused here) - matching the image's phantom-SI.
 //===========================================================================
-void Func10004(obj *o)
+void Func10004(register obj *o)
 {
-	register obj *m = g_a858;
-
-	if (m->f30 < o->fa
-		|| m->f2c > o->fa + 5
-		|| m->f2e < o->fc
-		|| m->f32 > o->fc + 4)
-	{
+	if (g_a858->f30 >= o->fa
+		&& g_a858->f2c <= o->fa + 5
+		&& g_a858->f2e >= o->fc
+		&& g_a858->f32 <= o->fc + 4)
+		o->f1c = (objtype *)0x1ece;
+	else
 		rf_0D63(8, 0x3c, o->fa, o->fc, 6, 4);
-		return;
-	}
-	o->f1c = (objtype *)0x1ece;
 }
 
 //===========================================================================
@@ -170,4 +165,69 @@ void Func10224(obj *o)
 {
 	if (++o->f1e == o->f42)
 		o->f1e = o->f40;
+}
+
+//===========================================================================
+// @1023F - spawn object (class 0x1fb8); fe set by sign of mod21_0038().
+//===========================================================================
+void Func1023F(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 6;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 0;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xfe8f;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x1fb8);
+}
+
+//===========================================================================
+// @102AA - mark object visible (class 0x1ff4) if g_a5ce*8 exceeds the timer.
+//===========================================================================
+void Func102AA(obj *o)
+{
+	int v = mod21_0038();
+
+	if ((g_a5ce << 3) > v)
+		o->f1c = (objtype *)0x1ff4;
+}
+
+//===========================================================================
+// @102D2 - spawn object (class 0x2012); fe set by sign of mod21_0038().
+//===========================================================================
+void Func102D2(int x, int y)
+{
+	GetNewObj(0);
+	g_a85a->f0 = 5;
+	g_a85a->f2 = 1;
+	g_a85a->f20 = 2;
+	g_a85a->fa = x << 8;
+	g_a85a->fc = (y << 8) + 0xff8f;
+	if (mod21_0038() < 0x80)
+		g_a85a->fe = 1;
+	else
+		g_a85a->fe = 0xffff;
+	g_a85a->f10 = 1;
+	mod6_118C(g_a85a, 0x2012);
+}
+
+//===========================================================================
+// @1033D - occasionally turn to face the player (class 0x204e) + play sound.
+//===========================================================================
+void Func1033D(obj *o)
+{
+	if (mod21_0038() < 0x10)
+	{
+		if (o->fa < g_a858->fa)
+			o->fe = 1;
+		else
+			o->fe = 0xffff;
+		o->f1c = (objtype *)0x204e;
+		mod18_09E5(0x2e);
+	}
 }
