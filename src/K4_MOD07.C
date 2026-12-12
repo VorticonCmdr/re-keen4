@@ -493,3 +493,32 @@ void Func0C39C(obj *o)
 	if (o->f1c == (objtype *)0x10b2 || o->f1c == (objtype *)0x10ee)
 		o->f42 = 0;
 }
+
+//===========================================================================
+// @0C548 - ease g_c9a5 toward the target delta (o->f3e - o->fa) by one step of
+//          (g_a5ce << 4); on arrival zero f3e, react to the tile, set the
+//          default sprite.
+//===========================================================================
+void Func0C548(obj *o)
+{
+	int		di;
+
+	di = o->f3e - o->fa;
+	if (di < 0)
+	{
+		g_c9a5 -= g_a5ce << 4;
+		if (g_c9a5 > di)
+			return;
+	}
+	else if (di > 0)
+	{
+		g_c9a5 += g_a5ce << 4;
+		if (g_c9a5 < di)
+			return;
+	}
+	g_c9a5 = di;
+	o->f3e = 0;
+	if (Func0BEA7(o))
+		return;
+	o->f1c = (objtype *)0x98c;
+}
