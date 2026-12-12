@@ -64,6 +64,12 @@ extern void	mod8_0A05(int x, int y);				// mod8:0A05
 extern unsigned	g_7aa0[];			// type dispatch table @0x7aa0
 extern unsigned	g_a86b, g_a86d;			// plane segments
 extern int	g_a844;				// @0xa844
+extern int	g_a846;				// @0xa846
+extern long	g_a5bf, g_a5ca;			// time-count longs
+extern void	mod22_016F(void);			// mod22:016F
+extern void	mod22_01C2(void);			// mod22:01C2
+extern void	mod16_0C3B(void (*cb)());		// mod16:0C3B (far fn ptr)
+void		Func6711(void);				// @06711 callback
 
 //=============================================================================
 // @061B6 - set flag on two grseg chunk ranges
@@ -297,5 +303,28 @@ void Func6634(void)
 				}
 			}
 		}
+	}
+}
+
+//=============================================================================
+// @066F1 - reset demo-record state, register parser callback
+//=============================================================================
+void Func66F1(void)
+{
+	mod22_016F();
+	g_a846 = 0;
+	mod16_0C3B(Func6711);
+}
+
+//=============================================================================
+// @06711 - on second call, stop recording and snapshot time count
+//=============================================================================
+void Func6711(void)
+{
+	if (++g_a846 == 2)
+	{
+		mod22_01C2();
+		mod16_0C3B(0);
+		g_a5bf = g_a5ca;
 	}
 }
