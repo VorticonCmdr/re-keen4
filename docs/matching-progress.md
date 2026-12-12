@@ -1582,3 +1582,18 @@ the far-map `les; mov di,es:[bx]` read, NOT present in plain-arithmetic funcs
 (@0C548 clean).  This blocks @0C252 AND @0C5B2 and will recur in tile-reading
 game code -- the next focused scratch-isolation target (like the epilogue crack
 this session).  Added extern mod4_1897.
+
+### K4_MOD07 @0C629 reconstructed (logic/layout verified; codegen-detail WIP)
+@0C629 (379 B) draw-object-cell: idx=(g_c9a7[o->f2e]>>1)+o->f34; tile=map[idx];
+chunk=tile+(signed)tileprop[tile+0x3942]; info=info_map[idx]; hi=info>>8;
+lo=info&0xff; prop2=(uchar)tileprop[tile+0x44a6]; mod16_0F13(&chunk,1,o->f34,
+o->f2e,1,1); mod18_09E5(0x15); if(prop2==0xf){ for(di=lo;di<lo+2;di++){ fp=...
+col base; for(si=hi-(di!=lo);si<g_a866;si++){ inner=*fp++; pb=(signed)tileprop
+[inner+0x3942]; if(pb==0)break; inner+=pb; mod16_0F13(&inner,1,di,si,1,1);} } }
+else { fp=info_map base; *fp ^= 0x1f; }.
+VERIFIED: prologue + sub sp,0x16 (11 locals, exact frame via declaration order)
++ idx computation match through +0x1e.  Remaining (177 byte-diffs): (1) far-read
+load order -- image does `bx=idx; shl; es=seg; es:[bx]` (index-first) vs our
+`es=seg; bx=idx` (seg-first) for ((far*)MK_FP(seg,0))[idx]; (2) the inner-loop
+far-ptr-with-conditional push/pop codegen (`-(di!=lo?1:0)` on the pointer).
+Both are bcc evaluation-order/scheduling details to iterate.  Logic is complete.

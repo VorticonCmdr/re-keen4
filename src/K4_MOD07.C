@@ -544,3 +544,57 @@ void Func0C5B2(obj *o)
 	o->f6 = 1;
 	mod4_1897(o);
 }
+
+//===========================================================================
+// @0C629 - draw the object's current map cell: blit the foreground tile, play
+//          a sound, and either (prop2==0xf) re-blit the masked overlay column
+//          by column across the sprite's span, or XOR the info-plane cell.
+//===========================================================================
+void Func0C629(obj *o)
+{
+	unsigned	prop2;
+	unsigned	tile;
+	int		chunk;
+	unsigned	info;
+	unsigned	hi;
+	unsigned	lo;
+	unsigned	idx;
+	unsigned far	*fp;
+	int		inner;
+	char		pb;
+	int		di;
+	int		si;
+
+	idx = (g_c9a7[o->f2e] >> 1) + o->f34;
+	tile = ((unsigned far *)MK_FP(g_a86b, 0))[idx];
+	chunk = tile + ((signed char far *)MK_FP(g_c923, 0))[tile + 0x3942];
+	info = ((unsigned far *)MK_FP(g_a86d, 0))[idx];
+	hi = info >> 8;
+	lo = info & 0xff;
+	prop2 = ((unsigned char far *)MK_FP(g_c923, 0))[tile + 0x44a6];
+	mod16_0F13((void far *)&chunk, 1, o->f34, o->f2e, 1, 1);
+	mod18_09E5(0x15);
+	if (prop2 == 0xf)
+	{
+		for (di = lo; di < lo + 2; di++)
+		{
+			fp = (unsigned far *)MK_FP(g_a86b, 0)
+				+ (g_c9a7[di] >> 1) + hi - (di != lo ? 1 : 0);
+			for (si = hi - (di != lo ? 1 : 0); si < g_a866; si++)
+			{
+				inner = *fp;
+				fp++;
+				pb = ((signed char far *)MK_FP(g_c923, 0))[inner + 0x3942];
+				if (pb == 0)
+					break;
+				inner += pb;
+				mod16_0F13((void far *)&inner, 1, di, si, 1, 1);
+			}
+		}
+	}
+	else
+	{
+		fp = (unsigned far *)MK_FP(g_a86d, 0) + (g_c9a7[lo] >> 1) + hi;
+		*fp ^= 0x1f;
+	}
+}
