@@ -398,3 +398,33 @@ Codegen facts confirmed this session (reusable):
   with `if (FP_OFF(far_array))` - the far array's offset is 0 and Borland can't
   fold a link-time offset. (Inline asm is NOT usable: it disables register-var
   allocation for the whole function.)
+
+## K4_MOD02.C progress: 2/22 functions (Stage 4)
+
+Module 2 = intro/screen/story + HUD/sprite blitting (0x4461-0x61B6, 22 funcs).
+Matched byte-exact:
+- @4461 CheckDemoState (90 b): attract-loop exit-state dispatcher. g_a5c7 is
+  `char` so `if (g_a5c7==0)` -> direct `cmp byte [mem],0`.
+- @44BB ExpandSprite (207 b): cache chunkTable[i], read pic dims from the _seg
+  pic-table @0xa5d4, MM_GetPtr a word buffer, expand bytes->doubled words, free.
+  unsigned `a-K` -> `sub`; signed -> `add -K`. _seg ptr indexing (offset before
+  seg-load). `tbl[i]=local=expr` stores local first. size `count*2` 16-bit widened.
+
+NEXT (the gate for the rest of the module):
+- @0458A (~416 b) EGA HUD/sprite blitter - HARD, has THREE inline `asm` blocks:
+  * C setup: plane=x&7; base=g_a0a3+(x>>3)+(0x14-g_a0b5/2); call @0472A(arg6)->y;
+    top=y+g_a0b1 clamped [0,0xc8]; ht=arr74e0[arr74e4]; count=ht-top;
+    dest=base+ylook_a5d6[top]; g_a0a7=g_a0b1; srcskip and g_a0a5=srcskip+g_a0af.
+  * asm #1 @045B7: cli; mov dx,0x3c4; mov ax,0x0c02; out dx,ax; sti  (SC_MAPMASK=0x0c)
+  * asm #2 @0460E: es=[0xa830]; bx=[0xa82e]-2*[0xa0b3]; di=dest; dx=count;
+    si=[0xa0b3]; xor ax,ax; L: mov cx,si; rep stosw; add di,bx; dec dx; jne L
+  * asm #3 @046BF..0471F: the plane blit. push bp; bp=[0xa0ab]; es=[0xa830];
+    ds=[0xa0b7]; ah=4; ss:[0xa0a9]=ah; (plane loop) dx=0x3c4; al=2; out dx,ax;
+    dx=ss:[0xa0a7]; di=ss:[0x74ee]; cx=ss:[0xa0b5]; (row loop) si=[bx]; bx+=2;
+    or ax,[bp+si]; stosb; al=ah; loop; stosb; es:[di]=0; di+=ss:[0xa0ad]; dec dx;
+    jne rowloop; bx=ss:[0xa0a5]; ah=ss:[0xa0a9]<<1; cmp 0x10; jne planeloop;
+    pop bp; ds=ss.  Uses g_a0a3/a5/a7/a9(byte)/ab/ad/af/b1/b3/b5/b7, g_a82e/a830,
+    g_74ee, g_74e4, arr74e0[], arr5fd2[] (@0x5fd2, plane*2), ylook @0xa5d6.
+  Inline asm disables register-var allocation for the whole function, so the C
+  parts use only [bp-x] stack locals (confirmed in the image).
+- Then @0472A (~276 b) and 17 more functions.
