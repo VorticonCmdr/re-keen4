@@ -70,6 +70,9 @@ extern void	mod6_1315(obj *ob);		// mod6:1315
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
+extern int	mod6_05F9(obj *ob,int a);	// mod6:05F9
+extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
+extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
 
 //===========================================================================
 // @0FFD6 - spawn an object of class @0x1dfc at (tilex,tiley).
@@ -444,4 +447,45 @@ void Func105F9(obj *a, obj *b)
 		g_a85a->f18 = 0xffc8;
 		mod6_118C(g_a85a, 0x2198);
 	}
+}
+
+//===========================================================================
+// @1074B - face player; if far enough below and flag set, become class 0x224c.
+//===========================================================================
+void Func1074B(register obj *o)
+{
+	if (o->fa < g_a858->fa)
+		o->fe = 1;
+	else
+		o->fe = 0xffff;
+	if (o->f28 >= g_a858->f28 + 0x300
+		&& g_a858->f36 != 0
+		&& mod6_05F9(o, 0x224c) != 0)
+	{
+		o->f1c = (objtype *)0x224c;
+		o->f6 = 2;
+		o->f18 = 0xfff8;
+		o->f3e = 0;
+	}
+}
+
+//===========================================================================
+// @107A9 - face/aim at player, play directional move sounds.
+//===========================================================================
+void Func107A9(obj *o)
+{
+	if (o->f3e == 0)
+	{
+		if (o->fa < g_a858->fa)
+			o->fe = 1;
+		else
+			o->fe = 0xffff;
+		mod6_149F(o, o->fe, 0x10);
+		if (o->fc < g_a858->fc)
+		{
+			mod6_1517(o, 1, 0x10);
+			return;
+		}
+	}
+	mod6_1517(o, 0xffff, 0x10);
 }
