@@ -1642,3 +1642,35 @@ Two params: a=[bp+6]->DI, b=[bp+8]->SI.  Outer switch(b->f0) binary-search
 Jump table at linear 0xD38A (12 words, all 0x1507->0xD277).  New externs:
 g_13dc[],g_140c[],g_13f4[],g_7ae2[],g_13d4[],g_7ada,g_7aec,g_7af0,mod4_1EE4,
 mod9_07DB,mod6_0D33,mod6_0DA0,mod9_0647.
+
+### K4_MOD07 @0D659 (349 B code + 52 B table) full decode (tile-scan dispatcher)
+One param si=[bp+6]; register di=column.  Locals: [bp-2]=row, [bp-6]:[bp-4]=far
+map ptr, [bp-8]=row stride, [bp-0xa]=prop, [bp-0xc]=tmp.
+  if (g_cb37 == 1) g_cb37 = 0;
+  fp = (unsigned far*)MK_FP(g_a86b, ((g_c9a7[si->f2e]>>1)<<1) + si->f2c*2);
+  stride = g_a866 - (si->f30 - si->f2c + 1);          // [bp-8]
+  for (row = si->f2e; row <= si->f32; row++) {         // [bp-2]; outer cond @D7A6
+    for (di = si->f2c; di <= si->f30; di++, fp++) {    // inner; fp+=2 bytes/col
+      tile = *fp;                                       // les bx,[bp-6]; es:[bx]
+      prop = ((unsigned char far*)MK_FP(g_c923,0))[tile + 0x44a6] & 0x7f;  // POST-LES CROSS-SEG (blocker!)
+      if (prop == 0) continue;
+      switch (prop) {   // jump table @D7B7, cases 3..0x1c (prop-3), holes->default
+      case 3:  Func0D159(); break;
+      case 4:  Func0D5AF(di, row); break;              // call cs:0x183f=@0D5AF
+      case 7: case 8: case 9: case 0xa:
+        if (si->f32 != row) return;
+        if (si->f36 == 0) return;
+        if (si->f1c != (objtype*)0xe1e) return;
+        if (g_7ae2[prop-7] == 0) return;
+        tmp = (di<<8) - 0x40;                           // di<<8 + 0xffc0
+        if (si->fa == tmp) { g_7ae2[prop-7]--; mod6_120A(si,0xe1e); break; }
+        si->f3e = tmp; si->f1c = (objtype*)0xe3c; return;
+      case 0x10: if (g_cb37 == 0) g_cb37 = 1; break;
+      case 0x15:..case 0x1c: Func0D4E5(di, row, prop-0x11); break;  // call cs:0x1775=@0D4E5
+      /* default (5,6,0xb-0xf,0x11-0x14): no-op */ }
+    }
+    fp += stride;                                       // [bp-6] += stride*2
+  }
+Row advance: [bp-6] += [bp-8]<<1.  Blocker: the prop read is the post-les cross-
+segment es-reload (a86b map ptr -> es=c923) that resisted all C forms in @0C629;
+expect a WIP checkpoint on the es-reload order + the cbw/&0x7f promotion.
