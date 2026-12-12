@@ -34,6 +34,17 @@ extern memptr	g_7b75,g_7f81,g_7f83,g_7c63,g_7c65;	// MM_SetLock targets
 extern byte	g_6025;					// [0x6025]
 extern byte	far fardata_2032[];			// far table @ 20320
 
+// --- Quit (@3F83) ---
+extern int	getch(void);
+extern void	gotoxy(int x,int y);
+extern int	bioskey(int cmd);
+extern void	mod13_1575(void);			// mod13:1575
+extern void	vw_02DD(int x);				// mod22:02DD
+extern int	us_06A9(char *parm);			// mod19:06A9 (parm check)
+extern void	mod0_057D(int x);			// mod0:057D
+extern unsigned	g_a06d;					// [0xa06d] saved text-screen seg
+extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
+
 //===========================================================================
 
 /*
@@ -161,4 +172,49 @@ register unsigned	seg;
 	vw_00AA(2);
 	vw_00E7(3);
 	vw_030D(0);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= Quit  (@3F83) - shut down, optionally print an error, return to DOS/TED5
+=
+=====================
+*/
+
+void Quit(char *error)
+{
+	unsigned	screen;
+
+	if (!error)
+	{
+		mod13_1575();
+		ca_10F9(0x127f);
+	}
+	screen = g_a06d;
+	vw_030D(0);
+	vw_02DD(0x28);
+	ShutdownId();
+	if (error && *error)
+	{
+		puts(error);
+		if (g_7b5e)
+		{
+			getch();
+			execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);
+		}
+		else if (us_06A9("windows"))
+			bioskey(0);
+		mod0_057D(1);
+	}
+	if (!g_7b5a)
+	{
+		movedata(screen,7,0xb800,0,0xfa0);
+		gotoxy(1,0x18);
+		if (us_06A9("windows"))
+			bioskey(0);
+	}
+	mod0_057D(0);
 }
