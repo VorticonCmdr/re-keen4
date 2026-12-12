@@ -1597,3 +1597,28 @@ load order -- image does `bx=idx; shl; es=seg; es:[bx]` (index-first) vs our
 `es=seg; bx=idx` (seg-first) for ((far*)MK_FP(seg,0))[idx]; (2) the inner-loop
 far-ptr-with-conditional push/pop codegen (`-(di!=lo?1:0)` on the pointer).
 Both are bcc evaluation-order/scheduling details to iterate.  Logic is complete.
+
+### K4_MOD07 @0C629 progress: 177 -> 96 hard-diffs (far-read load-order crack)
+CRACKED the far-read load-order idiom (saved to memory far-read-load-order):
+- Simple map read: `*(unsigned far *)MK_FP(g_a86b, idx << 1)` gives the image's
+  index-first order (`bx=idx; shl; es=seg; es:[bx]`), vs `MK_FP(seg,0)[idx]` which
+  is segment-first.  Applied to the tile & info reads.
+- Loop far-pointer: `MK_FP(g_a86b, (g_c9a7[di]>>1)<<1) + hi - cond` materializes the
+  segment between the g_c9a7 term and the hi term, and the `- cond` becomes a far-ptr
+  word subtract -- matches the image's push/pop/adjust sequence.
+- Fixed the inner mod16_0F13 call arg order: image passes (si, di) not (di, si).
+Prologue, sub sp,0x16, idx reads, and loop fp computation now all byte-exact through
++0xfc (186 bytes).
+
+REMAINING (96 diffs, all from +0xfd onward, two post-`les` bcc-scheduling anomalies
+that resist every C-level lever tried -- same class as the far-read si/di swap):
+(1) The inner `*fp++` read uses `les bx,[bp-0x12]` (loads es=map seg); the following
+    property read from g_c923 is INDEX-first in the image (`bx=inner; es=g_c923`) but
+    bcc here reloads es FIRST (`es=g_c923; bx=inner`).  The same C form
+    `MK_FP(g_c923,0)[inner+0x3942]` is index-first at the top of the function (chunk
+    read, matched) but segment-first after the les.  No lever flips it post-les.
+(2) The char zero-test `if ((pb = (signed char)...) == 0)`: image emits `cbw; or ax,ax;
+    je` (promotes to int, 1 byte longer); bcc here emits `or al,al; je`.  Scratch-tested
+    char/int/assign-test/separate/int-cast/loop-context forms -- bcc never emits the
+    redundant cbw for a char==0 test under these flags.  This 1-byte difference cascades
+    the rest.  Logic fully verified; blocked on bcc codegen scheduling.
