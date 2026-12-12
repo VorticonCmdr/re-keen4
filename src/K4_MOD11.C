@@ -85,6 +85,7 @@ extern void	mod16_0D44(void);		// mod16:0D44
 extern int	g_c9a5;				// [0xc9a5]
 extern void	mod6_1701(obj *ob);		// mod6:1701
 extern int	g_c6ab;				// [0xc6ab]
+extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 int		abs(int v);
 
 //===========================================================================
@@ -140,5 +141,61 @@ void Func10E06(obj *o)
 	{
 		o->fe = 0xffff;
 		o->f1c = (objtype *)0x26de;
+	}
+}
+
+//===========================================================================
+// @10E26 - aim behavior: pick class by player range, fire when lined up.
+//===========================================================================
+void Func10E26(obj *o)
+{
+	int	dx;
+	int	dy;
+
+	dx = g_a858->fa - o->fa;
+	dy = g_a858->f28 - o->f28;
+	if (dx < -768 || dx > 0x300)
+	{
+		if (mod21_0038() < 6)
+		{
+			o->f1c = (objtype *)0x26fc;
+			return;
+		}
+	}
+	if (dy < -256 || dy > 0x100)
+		return;
+	if ((o->fe == 1 && dx > 0x80 && dx < 0x180) ||
+	    (o->fe == -1 && dx < -0x80 && dx > -512))
+	{
+		mod18_09E5(5);
+		o->f1c = (objtype *)0x27ec;
+	}
+}
+
+//===========================================================================
+// @10EAF - contact: push a class-3 object (class 0x2882).
+//===========================================================================
+void Func10EAF(obj *a, obj *b)
+{
+	if (b->f0 == 3)
+		mod6_1695(a, b, 0x2882);
+}
+
+//===========================================================================
+// @10ECE - contact with the player (class 2): block unless facing away.
+//===========================================================================
+void Func10ECE(obj *a, obj *b)
+{
+	if (b->f0 == 2)
+	{
+		if ((a->fe == 1 && a->fa > b->fa) ||
+		    (a->fe == -1 && a->fa < b->fa))
+			;
+		else
+			mod7_13E9();
+	}
+	else
+	{
+		Func10EAF(a, b);
 	}
 }
