@@ -739,3 +739,16 @@ MATCHED & committed: @061B6, @06213, @06243, @06283 (SaveTheGame),
   06903: adjust g_a5b3/g_a5b5 by 0x30, call mod1:0000(di,&bp_2,&bp_4).
 Note: references FAR DATA segment 0x2a88 (a plane/tile-attribute array) and
 g_7c55[] (song/chunk purge table) - Stage-5 data.
+
+### Idiom (v): unsigned near-data globals for direct memory ops
+A near-data global written as `g += reg_expr` emits `add [mem],ax` only if the
+global is declared `unsigned`; as signed `int` Borland emits load-add-store
+(`mov dx,[mem]; add dx,ax; mov [mem],dx`). Likewise `g - imm` as an rvalue
+arg emits `sub ax,imm` when g is unsigned, but `add ax,-imm` when signed int.
+Window/coord globals (g_a5b5, g_a5b7) are unsigned. (A `+= const` to memory is
+`add [mem],const` either way, so flipping to unsigned is safe for matched fns.)
+Also confirmed: far-data symbol in its own segment (e.g. seg 0x2a88) declared
+`extern unsigned char far fdata_2a88[];` gives relocated SEG load + disp16
+index (`and es:[si+off],dl`), both reloc bytes masked by objdiff.
+
+## K4_MOD03.C now 11/11, 2022 b (@0681F done). NEXT: @0699C (long dec loop).

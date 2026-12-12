@@ -92,6 +92,7 @@ extern void	mod22_0C62(int a, int b, int c);	// mod22:0C62
 extern void	mod1_0000(char *a, unsigned *b, unsigned *c);	// mod1:0000
 extern long	g_a838, g_a83c, g_a840;			// long counters
 extern memptr	g_7c55[];				// song purge table @0x7c55
+extern memptr	g_7c57[];				// @0x7c57 (overlaps g_7c55+2; reconcile Stage 5)
 extern int	g_7c5f;					// @0x7c5f
 extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
 extern int	g_a5b3;					// window var
@@ -449,4 +450,22 @@ void Func681F(char *di, int arg8)
 	if (g_7c5f)
 		mod22_0C62(g_a5b5 - 0x18, g_a860 + 0x28, 0x78);
 	mod22_0A84();
+}
+
+//=============================================================================
+// @0699C - demo/level countdown step (advances song index)
+//=============================================================================
+void Func699C(void)
+{
+	if (--g_a840 != 0)
+		return;
+	if (g_a838 > 4L)
+		return;
+	g_a840 = g_a83c;
+	if (g_7c57[(int)g_a838])
+	{
+		mod22_0C62(g_a5b5 - 0x18, g_a860 + 0x28, (int)g_a838 + 0x74);
+		mod22_0A84();
+	}
+	g_a838++;
 }
