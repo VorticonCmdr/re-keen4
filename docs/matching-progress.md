@@ -583,3 +583,19 @@ Needs full trace of the far-ptr table construction next turn.
 a0000-segment screen writes, sorted-offset merge with -1 sentinels.
 
 K4_MOD02: 6/22 (1899 b). 16 to go. Module still disabled.
+
+### @04BCD RESOLVED: BuildScaleTables 258 b byte-exact (7/22), 3 iterations
+
+Idioms learned:
+- Far-pointer locals: a `far *` occupies 4 bytes (offset at the LOWER [bp] addr,
+  segment at the higher). Declaration order still top-of-frame first, so the
+  first-declared far ptr gets [bp-4]/[bp-2], the second [bp-8]/[bp-6]. (Had to
+  declare src before dest.)
+- `_disable(); outport(port,val); _enable();` INTRINSICS emit cli / mov dx,port;
+  mov ax,val; out dx,ax / sti WITHOUT disabling register-var allocation - use
+  these (not inline asm) when the function needs si/di as register vars.
+- `si = si + di` (explicit) emits `mov ax,si; add ax,di; mov si,ax`; `si += di`
+  emits the in-place `add si,di`. The image used the explicit form here.
+- MK_FP(seg,const)[idx] and ((far*)MK_FP(s,4))[row]=FP_OFF(p) matched as written.
+
+K4_MOD02: 7/22 (2157 b). 15 to go. Module still disabled.

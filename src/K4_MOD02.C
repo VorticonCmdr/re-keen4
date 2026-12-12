@@ -39,6 +39,10 @@ extern int	ScaleSprite(int arg);		// @0472A (fwd)
 // --- @0472A (ScaleSprite) ---
 extern int	g_74ea,g_74ec,g_74e6,g_74e8;
 
+// --- @04BCD (scaled-offset-table precompiler) ---
+extern unsigned	g_a0ef;				// [0xa0ef] output buffer segment
+extern void	mod15_071B(unsigned *p, unsigned long size);	// MM_GetPtr
+
 // --- @04AF1 (mask-stream builder) ---
 extern byte	g_22a[];			// OR-mask table @DGROUP 0x22a
 extern byte	g_232[];			// AND-mask table @DGROUP 0x232
@@ -489,5 +493,52 @@ void CompileMask(word far *src, byte far *dest)
 			si &= 7;
 		}
 		mask &= g_232[si];
+	}
+}
+
+
+//=============================================================================
+// @04BCD BuildScaleTables - precompute per-scanline scaled-offset tables
+//=============================================================================
+void BuildScaleTables(void)
+{
+	word far	*src;		/* [bp-4]=off, [bp-2]=seg */
+	word far	*dest;		/* [bp-8]=off, [bp-6]=seg */
+	int		row;		/* [bp-0xa] */
+	register int	si;
+	register int	di;
+
+	mod15_071B(&g_a0ef, 0x7530L);
+	dest = (word far *)MK_FP(g_a0ef, 0x194);
+	for (row = 0; row < 0xc8; row++)
+	{
+		((word far *)MK_FP(g_a0ef, 4))[row] = FP_OFF(dest);
+		si = 0;
+		_disable();
+		outport(0x3ce, 0x104);
+		_enable();
+		src = (word far *)MK_FP(g_a0f3, ((word far *)MK_FP(g_a0f3, 4))[row]);
+		di = *src++;
+		do
+		{
+			*dest++ = si;
+			si = si + di;
+			di = *src++;
+		} while (di != -1);
+		si += 0x50;
+		_disable();
+		outport(0x3ce, 4);
+		_enable();
+		src = (word far *)MK_FP(g_a0f1, ((word far *)MK_FP(g_a0f1, 4))[row]);
+		src++;
+		di = *src++;
+		do
+		{
+			*dest++ = si;
+			si = si + di;
+			di = *src++;
+		} while (di != -1);
+		*dest++ = si;
+		*dest++ = 0xffff;
 	}
 }
