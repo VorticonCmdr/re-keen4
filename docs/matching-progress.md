@@ -802,3 +802,24 @@ pad; objdiff may under-report the trailing fn until Stage-6 link. This is the
 single hardest fn in the module; after it, ENABLE K4_MOD03 (first full game
 module). Cross-module calls: mod2_1BE4 (play level), mod4_21B8/21B8,
 mod18_0AF1/09E5, mod9_0BA7, mod16_0132, mod5_0B2D, mod14_0EED/08B6.
+
+### @06F3F full case decode (for focused reconstruction next):
+Pre-switch (goto state machine, backward gotos): head does Func6743(1) retry +
+OOM prints; L_6FC4(0xe14): g_a85c=0; mod18_0AF1; mod4_21B8; if(g_7af2!=6)
+{memset(g_7ae2,0,8); } mod22_0982; if(g_7b5e){ if(g_7af2==6) goto L_6FC4;
+if(g_7af2==1) goto reload(0x6F56); mod1_031D(); } g_a844=0xffff; switch.
+Case 1(702F): Func6BAE(); break(0xf6a). Case 3(7036): if(g_a86f)mod18_09E5(0xd);
+g_a844=g_a86f; g_7aa0[g_a86f]=1; mod9_0BA7(); if(g_7ae0!=8){g_7aea=0;break;}
+Func61B6()[push cs;call]; mod16_0132; mod22_0982; mod5_0B2D;
+mod2_1BE4(g_7ad2,g_7ad4,g_7ae0); return. Cases 2/7/13(709C): if(g_a86f==0) goto
+0x70DF; mod18_09E5(0xd); g_7aea=0; g_a844=g_a86f; g_7aa0[g_a86f]=1;
+if(g_7af4==0) break; if(g_a86f!=2) break; mod14_08B6(); return. 0x70DF block
+(shared): si=g_a836; g_a836=g_a834; mod19_1046(0x1a,8); g_a5b7+=0x19;
+mod19_0EB1(0x389 "One moment"); g_a836=si; break. Case 8(7112): mod14_08B6();
+return. Default/break(0x711A=0xf6a): if(g_7aec<0) goto 0x7124 else goto
+reload(0x6F56). 0x7124: Func6093()[push cs;call 0x93=0x6093?]; 
+mod2_1BE4(g_7ad2,g_7ad4,g_7ae0); return. Needs gotos; jump table must emit
+bytes: 0e7f 0eec 0e86 0f6a 0d9a 0e14 0eec 0f62 0f6a 0f6a 0f6a 0f6a 0eec.
+New externs needed: g_474a,g_a85c,g_7b5e,g_a834,g_a836,g_7af4,g_7ad2,g_7ad4,
+g_7ae0,g_335,g_358,g_389, mod18_0AF1/09E5, mod4_21B8, mod9_0BA7, mod16_0132,
+mod5_0B2D, mod2_1BE4, mod1_031D, Func6093 (same-module @0x6093).
