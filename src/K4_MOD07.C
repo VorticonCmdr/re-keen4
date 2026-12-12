@@ -82,6 +82,18 @@ extern void	mod8_0C78(unsigned x,unsigned y,int frame);	// mod8:0C78 (draw sprit
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
 extern int	g_13be[];			// DGROUP @0x13be per-direction speed table
 extern int	g_13d0[];			// DGROUP @0x13d0 per-direction x-velocity table
+extern int	g_13dc[];			// DGROUP @0x13dc council-sound table
+extern int	g_13d4[];			// DGROUP @0x13d4
+extern int	g_13f4[];			// DGROUP @0x13f4 council-state table
+extern int	g_140c[];			// DGROUP @0x140c council-frame table
+extern int	g_7ae2[];			// [0x7ae2] per-council found-flags
+extern int	g_7ada;				// [0x7ada]
+extern int	g_7aec;				// [0x7aec]
+extern void	mod4_1EE4(int a);		// mod4:1EE4
+extern void	mod9_07DB(void);		// mod9:07DB
+extern void	mod9_0647(void);		// mod9:0647
+extern void	mod6_0D33(obj *a,obj *b);	// mod6:0D33
+extern void	mod6_0DA0(obj *a,obj *b,int c);	// mod6:0DA0
 extern char	g_1424[];			// DGROUP data @0x1424
 extern void	mod7_13E9(void);		// mod7:13E9
 extern int	g_c9a3;				// [0xc9a3]
@@ -1152,4 +1164,82 @@ void Func0D159(void)
 	mod18_09E5(0x17);
 	g_a858->f18 = 0xffd8;
 	g_a858->f16 = 0x10;
+}
+
+//===========================================================================
+// @0D219 - council-member contact dispatcher.  Two objects: a (the Keen that
+//          touched it) and b (the council member).  Branch on the council
+//          member's state (b->f0) to run the right rescue animation/logic.
+//===========================================================================
+void Func0D219(obj *a, obj *b)
+{
+	switch (b->f0)
+	{
+	case 4:
+		switch (b->f3e)
+		{
+		case 0:
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+		case 5:
+		case 6:
+		case 7:
+		case 8:
+		case 9:
+		case 10:
+		case 11:
+			mod18_09E5(g_13dc[b->f3e]);
+			b->f0 = 1;
+			b->f20 = 3;
+			b->f1e = g_140c[b->f3e];
+			mod4_1EE4(g_13f4[b->f3e]);
+			if (b->f3e < 4)
+				g_7ae2[b->f3e]++;
+			else if (b->f3e == 0xa)
+				g_7aec++;
+			else if (b->f3e == 0xb)
+				g_7ada += g_13d4[g_7aee];
+			mod6_120A(b, 0x1f28);
+		}
+		break;
+	case 6:
+		if (a->f36 == 0)
+			break;
+		if (g_a86f == 0xe)
+		{
+			mod9_07DB();
+			mod16_0D44();
+			mod4_1E7D(b);
+		}
+		else
+		{
+			mod18_09E5(0x1f);
+			g_7af2 = 3;
+		}
+		break;
+	case 0x21:
+		if (b->f44 != 0xf)
+			break;
+		/* fall through */
+	/* NOTE: image emits TWO dead epilogue copies after case 0x14's mod6_0D33
+	   (switch-break-dead-return replication); bcc here emits one, so the tail
+	   cases 0xf/0x18/0x11 + jump table cascade -4 B.  Logic byte-exact to +0x137. */
+	case 0x14:
+		if (g_7af0 == 0)
+			mod6_0D33(a, b);
+		break;
+	case 0xf:
+		mod6_0DA0(a, b, 0);
+		break;
+	case 0x18:
+		mod9_0647();
+		mod4_1E7D(b);
+		mod16_0D44();
+		break;
+	case 0x11:
+		g_7af2 = 7;
+		break;
+	}
 }
