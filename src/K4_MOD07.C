@@ -916,3 +916,48 @@ void Func0CCF9(obj *o)
 	}
 	Func0CB9D(o);
 }
+
+//===========================================================================
+// @0CD8C - climb one rung up the gem post: if the tile above is still post
+//          (prop&0x7f==1) branch on card direction, otherwise finish at the
+//          top (land anim, x-velocity from g_13d0, step the row up).
+//===========================================================================
+void Func0CD8C(obj *o)
+{
+	unsigned far	*fp;
+	unsigned	row;
+
+	row = (o->f28 - 0x40) >> 8;
+	fp = (unsigned far *)MK_FP(g_a86b, (g_c9a7[row] >> 1) << 1) + o->f34;
+	if ((((unsigned char far *)MK_FP(g_c923, 0))[*fp + 0x44a6] & 0x7f) != 1)
+	{
+		mod18_09E5(0x14);
+		o->f1c = (objtype *)0x11a2;
+		g_cb3d = 0;
+		o->f16 = g_13d0[g_a850];
+		o->f18 = 0;
+		o->f6 = 1;
+		o->f32--;
+		return;
+	}
+	switch (g_a852)
+	{
+	case -1:
+		o->f1c = (objtype *)0xf0e;
+		o->f10 = 0xffff;
+		break;
+	case 0:
+		o->f1c = (objtype *)0xef0;
+		o->f10 = 0;
+		break;
+	}
+	Func0CB9D(o);
+}
+
+//===========================================================================
+// @0CE41 - grab complete: mark the object active (f6=1).
+//===========================================================================
+void Func0CE41(obj *o)
+{
+	o->f6 = 1;
+}
