@@ -1544,3 +1544,51 @@ frame:
 draw:
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
 }
+
+//===========================================================================
+// @0DCE9 - council-member walk think: apply facing/pose housekeeping, run the
+//          turn/step animation (f3a), and on contact states (f36) either hand
+//          off to the rescue trigger or start the hop-back bounce.  Redraws.
+//===========================================================================
+void Func0DCE9(obj *si)
+{
+	if ((si->f38 != 0 && si->fe == -1) || (si->f3c != 0 && si->fe == 1))
+		si->f16 = 0;
+	if (si->f3a != 0)
+	{
+		if (si->f3a == 0x11)
+		{
+			si->fc -= 0x20;
+			si->f24 -= 0x20;
+			si->f16 = 0;
+			si->fa = (unsigned)(si->f34 << 8) - 0x20;
+		}
+		else if (g_c6ad == 0)
+		{
+			mod18_09E5(0xf);
+			if (si->f3a > 1)
+			{
+				si->f18 += 0x10;
+				if (si->f18 < 0)
+					si->f18 = 0;
+			}
+			else
+				si->f18 = 0;
+			g_cb3d = 0;
+		}
+	}
+	if (si->f36 != 0)
+	{
+		si->f14 = 0;
+		if ((si->f36 & 0xfff8) == 8)
+			Func0D159();
+		else if (si->f36 != 0x19 || g_cb3d == 0)
+		{
+			si->f18 = 0xffd0;
+			g_cb3d = 0x18;
+			mod18_09E5(7);
+			mod6_120A(si, 0x112a);
+		}
+	}
+	mod16_1629(&si->f46, si->fa, si->fc, si->f1e, 0, si->f20);
+}
