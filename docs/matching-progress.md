@@ -230,3 +230,27 @@ K4_MOD05 5/13); approach + layout rules proven. Neither module enabled in module
 (0x9A1A+) is the `^P`/`^E` page end-marker detection (sets [0xc927]=1 on "^E"/"^P"). This is a
 page/text-command formatter (color [0x6025], position [0x6020]/[0x6022], pics mod22:0C62/0DBC).
 Reconstruct with each case decoded; expect a switch-pad align byte after the jump table.
+
+**@97EA FULL DECODE** (code 0x97EA-0x99EF then jump table; a separate func starts @0x9A17).
+`sub sp,0xa` (5 word locals v2/v4/v6/v8/va at [bp-2..-0xa]). Dispatch:
+`scan++; c=toupper(*scan); switch(c)`. Case bodies in SOURCE order = image order:
+- `case 'B'` @981B: scv2=ScanNumber(); scv3=ScanNumber(); v6=ScanNumber(); v8=ScanNumber();
+  mod22_0DBC(scv3,scv2,v6,v8,4); ScanToEOL(); break;
+- `case 'E': case 'P'` @985B: g_c927=1; scan--; break;  (end-of-page marker)
+- `case 'C'` @986B: scan++; t=toupper(*scan); if(t>='0'&&t<='9') fontcolor=t+0xd0;
+  else if(t>='A'&&t<='F') fontcolor=t+0xc9; fontcolor^=4; scan++; break;  (fontcolor=[0x6025])
+- `case 'L'` @98BC: py=[0x6022]=ScanNumber(); g_c931=(py-10)/10; [0x6022]=g_c931*10+10;
+  [0x6020]=ScanNumber(); while(*scan++!='\n'); break;  (INLINE eol loop, not a call)
+- `case 'T'` @98F5: ScanPicCommand(); break;   (call 0xc8=09788)
+- `case 'G'` @98FF: ScanThree(); mod22_0C62(scv3&0xfff8,scv2,scv1); then world-map grid place:
+    es=[0xa5d4]; v6 = es:[(scv1<<2)-0x18] << 3;  v8 = es:[(scv1<<2)-0x16];
+    va = scv3 + ((v6 - (v6<0))>>1);   // signed /2 via cdq;sub ax,dx;sar
+    si = (va<=0xa0)? scv3-8 : scv3+v6+8;
+    v4 = (scv2-10)/10; if(v4<0)v4=0;  di=(scv2+v8-10)/10; if(di>=0x12)di=0x11;
+    for(v2=v4; v2<=di; v2++) if(va<=0xa0) arrB[v2]=si; else arrA[v2]=si;  // arrA=[-0x36a5],arrB=[-0x36c9]
+    if (arrA[g_c931] > [0x6020]) [0x6020]=arrA[g_c931];
+    break;
+- default @99EA: break;
+Globals: fontcolor[0x6025], px[0x6020], py[0x6022], g_c927(done), g_c931(row), arrA[-0x36a5],
+arrB[-0x36c9], es-seg [0xa5d4]. mod22_0DBC/0C62 = VW draw (far, masked). This is a world-map
+page/text-command formatter. All-or-nothing (jump table needs every case) - write all cases.
