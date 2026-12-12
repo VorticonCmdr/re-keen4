@@ -92,6 +92,8 @@ extern int	g_7aec;				// [0x7aec]
 extern void	mod4_1EE4(int a);		// mod4:1EE4
 extern void	mod9_07DB(void);		// mod9:07DB
 extern void	mod9_0647(void);		// mod9:0647
+extern void	mod6_0B49(obj *o);		// mod6:0B49
+extern int	g_7b60;				// [0x7b60]
 extern void	mod6_0D33(obj *a,obj *b);	// mod6:0D33
 extern void	mod6_0DA0(obj *a,obj *b,int c);	// mod6:0DA0
 extern char	g_1424[];			// DGROUP data @0x1424
@@ -1272,4 +1274,48 @@ void Func0D3A2(obj *o, obj *o2)
 		mod6_0DA0(o, o2, 0);
 		break;
 	}
+}
+
+//===========================================================================
+// @0D43D - resolve Keen (o) vs the pole/handhold object g_7af0: if their
+//          boxes no longer overlap, drop the grab; otherwise snap Keen onto
+//          the pole and copy its facing/animation, latching a grab (f36=0x19).
+//===========================================================================
+void Func0D43D(obj *o)
+{
+	obj	*d = g_7af0;
+
+	if (o->f26 < d->f22 || o->f22 > d->f26)
+	{
+		g_7af0 = 0;
+		return;
+	}
+	if (o->f14 < 0)
+	{
+		g_7af0 = 0;
+		if (d->f14 < 0)
+		{
+			g_c9a5 = 0;
+			g_c9a3 = d->f14;
+			mod6_0B49(o);
+			return;
+		}
+		return;
+	}
+	g_c9a5 = d->f12;
+	g_c9a3 = d->f24 - o->f28 - 0x10;
+	mod6_0B49(o);
+	if (g_7b60 != 0)
+	{
+		o->fa &= 0xff80;
+		o->fa |= d->fa & 0x7f;
+	}
+	else
+		o->fa |= d->fa & 0x1f;
+	if (o->f3a != 0)
+	{
+		g_7af0 = 0;
+		return;
+	}
+	o->f36 = 0x19;
 }
