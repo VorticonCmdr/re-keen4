@@ -395,3 +395,80 @@ void PageLayout(boolean shownumber)
 
 	fontcolor = oldfontcolor;
 }
+
+//===========================================================================
+
+/*
+=====================
+=
+= BackPage - scan backwards for the previous ^P
+=
+=====================
+*/
+
+void BackPage(void)
+{
+	pagenum--;
+	do
+	{
+		scan--;
+		if (*scan == '^' && toupper(*(scan + 1)) == 'P')
+			return;
+	} while (1);
+}
+
+//===========================================================================
+
+/*
+=====================
+=
+= CacheLayoutGraphics - scan the whole layout file, mark & cache all graphics
+=
+=====================
+*/
+
+void CacheLayoutGraphics(void)
+{
+	char far	*bombpoint, far *textstart;
+	char		ch;
+
+	textstart = scan;
+	bombpoint = scan + 30000;
+	numpages = pagenum = 0;
+
+	CA_MarkGrChunk(0x50);
+	CA_MarkGrChunk(0x51);
+	CA_MarkGrChunk(0x52);
+	CA_MarkGrChunk(0x53);
+	CA_MarkGrChunk(0x54);
+
+	do
+	{
+		if (*scan == '^')
+		{
+			ch = toupper(*++scan);
+			if (ch == 'P')
+				numpages++;
+			if (ch == 'E')
+			{
+				CA_CacheMarks(0);
+				scan = textstart;
+				return;
+			}
+			if (ch == 'G')
+			{
+				ScanThree();
+				CA_MarkGrChunk(scv1);
+			}
+			if (ch == 'T')
+			{
+				ScanFour();
+				CA_MarkGrChunk(scv1);
+			}
+		}
+		else
+			scan++;
+	} while (scan < bombpoint);
+
+	Quit("CacheLayoutGraphics: No ^E to terminate file!");
+}
