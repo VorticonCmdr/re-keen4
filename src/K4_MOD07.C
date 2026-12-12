@@ -1444,8 +1444,8 @@ void Func0D659(obj *si)
 					return;
 				}
 				/* WIP: image emits break jmp + a dead jmp here (switch dead-code
-				   replication); guard form keeps the correct je branch but one
-				   jmp.  64 diffs; not controllable in C (see @0D219). */
+				   replication); guard and if/else-break forms both give the
+				   correct je branch but one jmp.  64 diffs; see @0D219. */
 				g_7ae2[prop - 7]--;
 				mod6_120A(si, 0xe1e);
 				break;
