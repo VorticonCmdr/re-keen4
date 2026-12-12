@@ -972,7 +972,8 @@ void Func8669(void)
 }
 
 // ---- @08833 status-screen presenter support -----------------------------
-extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98, g_a5ce;
+extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98;
+extern unsigned	g_a5ce;					// unsigned: forces jbe/jae in @08C0F
 extern char	g_66d[];
 extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
 extern void	mod16_06CF(void);			// mod16:06CF
@@ -1134,6 +1135,129 @@ void Func8AC5(obj *o)
 	else if (tmp <= -256)
 		tmp = 0xff01;
 	mod16_13C5(di, tmp);
+	g_c6a7 = g_c7d1 + 0x15 - 1;
+	g_c6a5 = g_c7cf + 0xe - 1;
+	g_a883 = g_c7d1 - 4;
+	if (g_a883 < 0)
+		g_a883 = 0;
+	g_a881 = g_c6a7 + 4;
+	if (g_a881 < 0)
+		g_a881 = 0;
+	g_a87f = g_c7cf - 4;
+	if (g_a87f < 0)
+		g_a87f = 0;
+	g_a87d = g_c6a5 + 4;
+	if (g_a87d < 0)
+		g_a87d = 0;
+}
+
+// ---- @08C0F follow-object scroll (per-class) support ---------------------
+extern int	g_7af2, g_c6ab;
+extern unsigned	g_c7cd, g_c7cb, g_c7c9;			// map clip bounds
+extern void	mod7_13E9(void);			// mod7:13E9
+
+//===========================================================================
+// @08C0F - scroll to follow an object, with per-object-class special cases.
+//===========================================================================
+void Func8C0F(obj *o)
+{
+	int		h;	/* [bp-2] horizontal delta */
+	int		d4;	/* [bp-4] */
+	int		d6;	/* [bp-6] */
+	int		d8;	/* [bp-8] */
+	register int	v;	/* -> DI vertical delta */
+	register obj	*p = o;	/* -> SI */
+
+	if (g_a85c != 0)
+		return;
+	if (((unsigned *)p)[0x11] < g_c7cd || ((unsigned *)p)[0x13] > g_c7cb + 0x1400)
+	{
+		g_7af2 = 2;
+		return;
+	}
+	if (((unsigned *)p)[0x14] > g_c7c9 + 0xd00)
+	{
+		((int *)p)[6] -= (int)(((unsigned *)p)[0x14] - (g_c7c9 + 0xd00));
+		mod18_09E5(0x14);
+		g_c6ab = 0;
+		mod7_13E9();
+		return;
+	}
+	h = v = 0;
+	if (((unsigned *)p)[5] < g_c7d5 + 0x900)
+		h = ((unsigned *)p)[5] - (g_c7d5 + 0x900);
+	else if (((unsigned *)p)[5] > g_c7d5 + 0xc00)
+		h = ((unsigned *)p)[5] - (g_c7d5 + 0xc00);
+	if (((unsigned *)p)[0xe] == 0xc20)
+	{
+		if (g_c63b + g_a5ce > 0xa7)
+			d4 = 0xa7 - g_c63b;
+		else
+			d4 = g_a5ce;
+		g_c63b += d4;
+		v = -d4 << 4;
+	}
+	else if (((unsigned *)p)[0xe] == 0xc7a)
+	{
+		if (g_c63b - g_a5ce < 0x21)
+			d4 = g_c63b - 0x21;
+		else
+			d4 = g_a5ce;
+		g_c63b -= d4;
+		v = d4 << 4;
+	}
+	if (((int *)p)[0x1b] != 0 || p->f6 == 0 || ((unsigned *)p)[0xe] == 0x12ec)
+	{
+		if (!(((unsigned *)p)[0xe] == 0x1328 || ((unsigned *)p)[0xe] == 0x1346
+		      || ((unsigned *)p)[0xe] == 0x1364 || ((unsigned *)p)[0xe] == 0x1382))
+		{
+			v += ((int *)p)[0xa];
+			d8 = g_c7d3 + v + (g_c63b << 4);
+			if (((unsigned *)p)[0x14] == d8)
+				goto scrolled;
+			if (((unsigned *)p)[0x14] < d8)
+				d4 = d8 - ((unsigned *)p)[0x14];
+			else
+				d4 = ((unsigned *)p)[0x14] - d8;
+			d6 = (d4 << 4) >> 7;
+			if (d6 > 0x30)
+				d6 = 0x30;
+			d6 = d6 * g_a5ce;
+			if (d6 < 0x10)
+			{
+				if (d4 < 0x10)
+					d6 = d4;
+				else
+					d6 = 0x10;
+			}
+			if (((unsigned *)p)[0x14] < d8)
+				v -= d6;
+			else
+				v += d6;
+		}
+	}
+	else
+	{
+		g_c63b = 0x8c;
+	}
+scrolled:
+	d4 = (((unsigned *)p)[0x14] - 0x200) - (g_c7d3 + v);
+	if (d4 < 0)
+		v += d4;
+	d4 = (((unsigned *)p)[0x14] + 0x200) - (g_c7d3 + v + 0xc80);
+	if (d4 > 0)
+		v += d4;
+	if (h == 0 && v == 0)
+		return;
+	if (h >= 0x100)
+		h = 0xff;
+	else if (h <= -256)
+		h = 0xff01;
+	if (v >= 0x100)
+		v = 0xff;
+	else if (v <= -256)
+		v = 0xff01;
+	mod16_13C5(h, v);
 	g_c6a7 = g_c7d1 + 0x15 - 1;
 	g_c6a5 = g_c7cf + 0xe - 1;
 	g_a883 = g_c7d1 - 4;

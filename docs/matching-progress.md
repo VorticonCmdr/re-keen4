@@ -1084,3 +1084,21 @@ Follows an object with the refresh window (H+V deltas, clamp +/-255), shares
   (= 0xff00 as a signed int). The SET `di = 0xff01` is fine (truncates to -255).
 - early `if (g_a85c != 0) return;` and `if (di==0 && tmp==0) return;` -> jmp epilogue.
 Module 4: 14/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).
+
+## @08C0F MATCHED (follow-object scroll, per-class, 545 b)
+The module's hardest function: follows an object with per-obclass special cases
+(obclass 0xc20/0xc7a oscillators, a 0x1328.. group, a general chase with signed
+imul/sar), then the shared clamp+bounds tail. New idioms (all verified via
+isolated tests):
+- `int_lvalue -= (unsigned_expr)` emits load/sub/store; cast to `(int)(...)` to
+  get the direct `sub [mem],reg`. (op= is the direct form; the type mismatch
+  was defeating it.)
+- `h = v = 0` chained-zero shares one `xor ax`+two stores; `v=0; h=0` emits a
+  separate `xor di,di` + `mov [mem],0`.
+- CSE RELOAD via goto: `if (f28==d8) goto L; if (f28<d8)...` reloads `o->f28` for
+  each compare (separate basic blocks), matching the image; a nested
+  `if (f28!=d8){ if(f28<d8).. }` lets Borland reuse ax. The Keen source used a goto.
+- unsigned `f28 - 0x200` -> `sub ax,0x200`; int -> `add ax,0xfe00`.
+- g_a5ce declared unsigned (forces jbe/jae in the oscillator deltas; imul low word
+  is sign-agnostic so `d6*g_a5ce` still emits imul).
+Module 4: 15/24 fully matched + @0775F 40/98 + 2 stubs (91D4, 9209).
