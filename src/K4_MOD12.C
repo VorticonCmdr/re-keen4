@@ -37,7 +37,7 @@ typedef struct obj {
 	unsigned	f24;		/* 0x24 */
 	unsigned	f26;		/* 0x26 */
 	unsigned	f28;		/* 0x28 */
-	char		pad2a[2];	/* 0x2a-0x2b */
+	unsigned	f2a;		/* 0x2a */
 	unsigned	f2c;		/* 0x2c */
 	unsigned	f2e;		/* 0x2e */
 	unsigned	f30;		/* 0x30 */
@@ -80,6 +80,8 @@ extern void	mod6_149F(obj *ob,int a,int b);	// mod6:149F
 extern void	mod6_1517(obj *ob,int a,int b);	// mod6:1517
 extern int	g_7af2;				// [0x7af2]
 extern int	g_c9a5;				// [0xc9a5]
+extern void	mod6_1701(obj *ob);		// mod6:1701
+extern int	g_c6ab;				// [0xc6ab]
 int		abs(int v);
 
 //===========================================================================
@@ -557,4 +559,47 @@ void Func12884(obj *o)
 	g_a85a->f16 = 4;
 	mod6_118C(g_a85a, 0x36ec);
 	mod18_09E5(0x2a);
+}
+
+//===========================================================================
+// @128E6 - wander; randomly flip, and despawn once off the bottom.
+//===========================================================================
+void Func128E6(obj *o)
+{
+	mod6_1701(o);
+	if (mod21_0038() < g_a5ce << 4)
+		o->f16 = -o->f16;
+	if (o->fc < 0x300)
+		mod4_1E7D(o);
+}
+
+//===========================================================================
+// @12922 - contact: hatch class-0x16/class-2, else latch onto b and chase it.
+//===========================================================================
+void Func12922(obj *a, obj *b)
+{
+	if (b->f0 == 0x16)
+	{
+		mod6_120A(b, 0x3692);
+	}
+	else if (b->f0 == 2 && g_c6ab == 0)
+	{
+		b->f0 = 1;
+		b->f6 = 0;
+		mod18_09E5(0x17);
+		mod6_120A(b, 0x36b0);
+	}
+	else
+	{
+		return;
+	}
+	a->f40 = a->fa;
+	a->f42 = a->fc;
+	a->f44 = (int)b;
+	if (b->f2a < a->f2a)
+		a->fe = 0xffff;
+	else
+		a->fe = 1;
+	mod6_120A(a, 0x35fc);
+	a->f6 = 0;
 }
