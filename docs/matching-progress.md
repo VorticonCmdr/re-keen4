@@ -359,3 +359,39 @@ Remaining Stage-4 externs to resolve at Stage 5 (names TBD, far targets masked):
   artchunks[0x716], arttext[0x7b6f], g_a07d[0xa07d], g_7bcd, g_7bcf, g_a5d2[0xa5d2];
   helpers mod4:20B9/2084, mod13:14AF/1601/14CF/1544, mod14:0F51, mod16:0132,
   mod23:07DE/0AD7, mod15:0990.
+
+## K4_MOD01.C progress: 6/10 functions (Stage 4)
+
+Module 1 (MAIN) has 10 functions (more than the earlier 8 estimate; two sit
+after switch jump tables). Matched byte-exact so far (in image order):
+  @3D60 USL_MeasureMultiline, @3DD3 ShutdownId, @3DFB InitGame, @3F83 Quit,
+  @407D RunTED, @409D MemError.
+
+Remaining (decoded, next session), in image order so the module links in order:
+- @411F (~284 b) attract/demo-loop dispatcher. If [0x7b5e]: mod3:0063,
+  mod13:0B0A, save [0x7b5c]->[0x7aea], [0x474a]=2, a US_CheckParm parm scan over
+  table@0xAE (sets [0x474a]=idx+1, breaks on 0xffff), mod3:0D8F, push cs;call
+  RunTED(@407D). Then di=0; [0x7af2]=0; loop { bx=di++; if(bx>6) break; switch
+  via jump table @cs:[0x4dd] -> mod2 screen fns (0x18a1,0x19b3,0x1a1a,0x1d35,
+  0xfcc with 0..3 args); state [0x7af2] (==5/6) controls exit }. Jump table
+  (8 words) at seg off 0x4DC.
+- @0424B (~46 b) open "EGAGRAPH.CK4" (mod0:3172 open, mode 0x8802), close on
+  0xffff; else return handle.
+- @0427A (~390 b) EGA combine: puts("Combining EGA1.CK4 ..."), rename EGA1->
+  EGAGRAPH (CM.LIB RENAME), open EGAGRAPH (mod0:3172), lseek, open EGA2,
+  flength(di), then a copy loop in 0x7d00-byte chunks: mod13:00E6 (read) /
+  mod13:0132 (write) on [bp-4..-0xa] (a long length counter), closes. Many
+  CM.LIB calls (PUTS/RENAME/LSEEK/FLENGTH/CLOSE) + mod0:1D67.
+- @04401 (~96 b) DEMO/JOYPAD parm checks (mod19:06A9) -> flags [0x7af4]/[0x7a9a];
+  calls @3DFB(InitGame via push cs;call 0x9b) and @409D(MemError), checks
+  [0x7b5a]/[0x7b5e], Quit("Demo loop exited???").
+
+Codegen facts confirmed this session (reusable):
+- A far func-ptr table `tbl[i]=mod2fn` stores segment (high word) first; direct
+  assignment matches - no struct needed.
+- `if (expr >= CONST) return;` (early-return) gives Borland's `jl;jne` long-
+  compare branch order; `if (expr < CONST){}` gives `jg;jl` (different bytes).
+- An unfoldable always-false guard (`mov ax,0; or ax,ax; je`) is reproducible
+  with `if (FP_OFF(far_array))` - the far array's offset is 0 and Borland can't
+  fold a link-time offset. (Inline asm is NOT usable: it disables register-var
+  allocation for the whole function.)
