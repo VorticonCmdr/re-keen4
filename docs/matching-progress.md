@@ -752,3 +752,14 @@ Also confirmed: far-data symbol in its own segment (e.g. seg 0x2a88) declared
 index (`and es:[si+off],dl`), both reloc bytes masked by objdiff.
 
 ## K4_MOD03.C now 11/11, 2022 b (@0681F done). NEXT: @0699C (long dec loop).
+
+### Idiom (w): unsigned globals and forward-branch sizing
+`(unsigned long)g` where g is a signed int global emits `cwd` (sign-extend, +1
+byte) vs an unsigned g's zero-extend (`push 0`). That extra byte can push a
+forward conditional jump (an if-body skip) just past the rel8 limit (127),
+making Borland emit the inverted long form (`jge X; jmp end`) instead of the
+image's short `jl end`. Fix: declare the global unsigned. (g_a862 demo size.)
+A whole-function size mismatch of a few bytes with an otherwise byte-identical
+body is the tell: look for a sign/zero-extend or a shr/sar earlier.
+
+## K4_MOD03.C 15/15 (2552 b). NEXT: @06BAE (demo playback setup).
