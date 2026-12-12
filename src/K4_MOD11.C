@@ -315,3 +315,32 @@ void Func110ED(int x, int y)
 	g_a85a->f40 = 8;
 	mod6_118C(g_a85a, 0x2af8);
 }
+
+//===========================================================================
+// @1115D - aim behavior: occasionally re-face / change class; fire when
+//          the player is level and in front.
+//===========================================================================
+void Func1115D(obj *o)
+{
+	int	dx;
+	int	dy;
+
+	if (mod21_0038() < 0x20)
+		o->fe = (g_a858->fa < o->fa) ? 0xffff : 1;
+	if (mod21_0038() < 8)
+	{
+		o->f1c = (objtype *)0x2b70;
+		return;
+	}
+	if (mod21_0038() > 0x40)
+		return;
+	dx = g_a858->fa - o->fa;
+	dy = g_a858->fc - o->fc;
+	if (dy < -256 || dy > 0x100)
+		return;
+	if ((o->fe == 1 && dx > 0) || (o->fe == -1 && dx < 0))
+	{
+		o->f1c = (objtype *)0x2b70;
+		mod18_09E5(0x21);
+	}
+}
