@@ -69,6 +69,8 @@ extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
+extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
+extern void	mod8_0D45(obj *ob);		// mod8:0D45
 
 //===========================================================================
 // @11F80 - spawn object (class 0x31e2).
@@ -156,4 +158,51 @@ void Func11FEB(obj *o)
 	o->fe = -o->fe;
 	o->f16 = o->fe * 0x14;
 	o->f18 = 0xffe8;
+}
+
+//===========================================================================
+// @1219C - snap to the first class-4 object, or spawn fallback (mod4:1E7D).
+//===========================================================================
+void Func1219C(obj *o)
+{
+	obj *d;
+
+	o->f3e = 0;
+	for (d = g_a858->next; d; d = d->next)
+	{
+		if (d->f0 == 4)
+		{
+			o->fa = d->fa - 0x80;
+			o->fc = d->fc;
+			mod6_118C(o, 0x3296);
+			return;
+		}
+	}
+	mod4_1E7D(o);
+}
+
+//===========================================================================
+// @121EB - contact: wake a class-4 (->1) or convert a class-3 to class 0x21.
+//===========================================================================
+void Func121EB(obj *a, obj *b)
+{
+	if (b->f0 == 4)
+	{
+		b->f0 = 1;
+		b->f20 = 3;
+		mod6_120A(b, 0x33c2);
+		mod18_09E5(0x1d);
+		return;
+	}
+	if (b->f0 == 3)
+	{
+		a->f3e = 0;
+		a->f40 = 0;
+		a->f42 = 0;
+		a->f44 = a->f0;
+		a->f0 = 0x21;
+		mod8_0D45(b);
+		mod6_120A(a, 0x3386);
+		a->f18 -= 0x10;
+	}
 }
