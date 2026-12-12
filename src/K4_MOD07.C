@@ -107,6 +107,8 @@ extern int	g_c649;				// [0xc649] latch
 extern int	g_c64b;				// [0xc64b] event
 extern int	g_cb3d;				// [0xcb3d]
 extern int	g_a854;				// [0xa854] game mode
+extern int	g_7af4;				// [0x7af4]
+extern void	mod14_08B6(void);		// mod14:08B6
 extern int	g_cb37;				// [0xcb37]
 extern void	Func0C39C(obj *o);		// @0C39C RESCUED
 extern obj	*g_7af0;			// [0x7af0]
@@ -336,4 +338,36 @@ void Func0C105(obj *o)
 		}
 		break;
 	}
+}
+
+//===========================================================================
+// @0C1CC - world-map walk-off handler: fire the level load, and if not already
+//          in the normal play mode, reset and switch to the walk sprite.
+//===========================================================================
+void Func0C1CC(obj *o)
+{
+	if (g_7af4 != 0)
+	{
+		g_7af2 = 8;
+		mod14_08B6();
+	}
+	if (g_a854 != 8 || g_c64b != 0 || g_c647 != 0)
+	{
+		o->f3e = o->f40 = 0;
+		o->f1c = (objtype *)0xba8;
+	}
+}
+
+//===========================================================================
+// @0C20A - unless a quiet world-map idle state holds, run the master think.
+//===========================================================================
+void Func0C20A(obj *o)
+{
+	if (g_a852 == -1 && g_a850 == 0
+		&& (g_c64b == 0 || g_c649 != 0)
+		&& (g_c647 == 0 || g_c645 != 0)
+		&& g_c643 == 0)
+		return;
+	o->f1c = (objtype *)0x98c;
+	Func0BFD5(o);
 }
