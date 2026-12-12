@@ -254,3 +254,40 @@ Reconstruct with each case decoded; expect a switch-pad align byte after the jum
 Globals: fontcolor[0x6025], px[0x6020], py[0x6022], g_c927(done), g_c931(row), arrA[-0x36a5],
 arrB[-0x36c9], es-seg [0xa5d4]. mod22_0DBC/0C62 = VW draw (far, masked). This is a world-map
 page/text-command formatter. All-or-nothing (jump table needs every case) - write all cases.
+
+## SESSION: K4_MOD05 sibling found + 12/15 functions matched (1935 b)
+
+**MAJOR: the structural sibling for module 5 is Wolf3D `work/ref/wolf3d/WOLFSRC/WL_TEXT.C`**
+(id's "PageLayout" text/help presenter, shared source lineage with Keen 4 module 5).
+Official id source = allowed. This made the structured functions near-mechanical.
+
+Name map (my name @addr = sibling name):
+- ScanToEOL @96CC = RipToEOL ; ScanNumber @96DF = ParseNumber
+- ScanThree @9745 = ParsePicCommand (3 nums) ; ScanFour @9763 = ParseTimedCommand (4 nums)
+- ScanPicCommand @9788 = TimedPicCommand ; ScanCommand @97EA = HandleCommand
+- NextLine @9A17 = NewLine ; ScanChar @9A7C = HandleCtrls ; HandleWord @9A9E = HandleWord
+- PageLayout @9B52 ; BackPage @9D33 ; CacheLayoutGraphics @9D61  (all match sibling)
+
+Global map (all masked, names Stage-5): scv0..3 [0xc929/b/d/f] = picdelay/picnum/picy/picx;
+scan [0xc933] = text (far); g_c927 [0xc927] = layoutdone; g_c931 [0xc931] = rowon;
+arrA [-0x36a5] = leftmargin[]; arrB [-0x36c9] = rightmargin[]; px/py/fontcolor [0x6020/22/25];
+pagenum [0xc981]; numpages [0xc97f]; str [0x7b0a]; str2 [0x7af6]. vw_0C62=VWB_DrawPic,
+vw_0DBC=VWB_Bar, vw_077A=VW_MeasurePropString, vw_0E05=VWB_DrawPropString.
+CA_MarkGrChunk macro (grneeded[]|=ca_levelbit) + CA_CacheMarks already in ID_CA.H.
+
+**Codegen rule confirmed:** real string literals and extern far-data refs emit OBJ
+relocations, which objdiff masks - so NO magic-offset casts are needed; write clean C.
+Also: `unsigned` locals (not int) were required for HandleWord's wrap test ordering.
+
+**REMAINING 3 functions (Keen-specific, NO clean sibling - next session):**
+- @9E5C (~0x208 b): interactive 4-item menu selector. VWB_Bar/DrawPic window + cursor
+  pic 0x2d at (0x30, sel*0x18+0x30); input loop via mod14:08B6/09CC/0907; keys
+  0x48/0x50/1/0x1c (up/down/esc/enter) + joystick (si, 0x28 thresholds); clamps [0xc925]
+  (selection) to 0..3; returns selection / -1 / 0xffff.
+- @0A065 (~0x18b b + jump table @0A1D9): page-nav driver. 10-entry switch `jmp cs:[bx*2+0xb19]`
+  on scancode-0x48; saves/restores screen globals [0xa5d2/a834/a836]; EGA `out 3c4,0f02`;
+  loads article via far table [bx+0x7b6f]; calls @0A1F0 (near) + BackPage; mod13/15/16/23.
+- @0A1F0 (~0x145 b): text/victory sequencer. Caches 0x30/0x2f/0x1287; article ptr [0xa07d];
+  mod4:20B9/2084 (level), sprite-cache loops (mod14:0F51 + mod23:0AD7, count 0x46), mod15:0990.
+These 3 are heavily Stage-5-entangled (menu-item + article far tables, screen globals) and
+interactive/hardware - decode is mapped above; reconstruct next session.
