@@ -930,3 +930,16 @@ seg-load (mov es,..) vs index-compute (mov bx,..) for a variable-index far deref
 => @077C1 (global seg [0xc923], loop) should MATCH; @0775F needs a different
    lever (revisit). Lesson: var-index far reads match best over a global seg
    in a loop; a local/register-cached seg with multiple accesses may not.
+
+## @077C1 MATCHED (361 b) - validates the ES-first finding
+Func77C1 (WallDebug tile-property scan, 361 b) reconstructed byte-exact on the
+first compile. Confirms: var-index far reads over a GLOBAL segment (g_c923) in a
+loop schedule ES-first == image (unlike @0775F's local/register-cached case).
+Structure: US window + "WORKING"; cache loop chunks 0x787..0x796 (mod13_10F9);
+main for(si=0;si<0xb64) over tiles, skip if g_89a5[si]==0, else read 4 wall-
+property planes at far offsets 0xbb2/0x227a/0x1716/0x2dde (&7), call Func775F for
+each nonzero (offsets +0x6b/+0x73/+0x72/+0x7a), and for planes 3&4 log a message
+line (STRCPY/LTOA1 radix10/STRCAT/mod1_0223) when value>1. Notes: unsigned char
+far* for the zero-extended byte reads; di>1 is signed (jle); string helpers are
+non-inlined externs (NOT <string.h> intrinsics); data addrs are DGROUP fixups
+(objdiff-masked). Module 4: 5/24 fully matched + @0775F 40/98.

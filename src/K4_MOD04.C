@@ -298,3 +298,63 @@ void Func775F(int p6, int p8)
 		((int far *)MK_FP(seg6, 0))[i + 0x10] |= save;
 	}
 }
+
+// ---- @077C1 WallDebug tile-property scan support ------------------------
+extern unsigned	g_c923;				// map plane segment @0xc923
+extern char	g_4a4[], g_4ac[], g_4cf[];	// "WORKING" + WallDebug fmt strings
+extern char	g_7af6[], g_7b0a[];		// scratch number + message buffers
+extern void	mod19_0E13(char *s);		// mod19:0E13 US_CPrint-ish
+extern void	mod13_10F9(int chunk);		// mod13:10F9
+extern void	mod1_0223(char *s);		// mod1:0223 debug log line
+extern char	*STRCPY(char *d, char *s);	// CM.LIB strcpy (far call, not inlined)
+extern char	*STRCAT(char *d, char *s);	// CM.LIB strcat
+extern char	*LTOA1(int v, char *b, int r);	// CM.LIB itoa/ltoa
+
+//===========================================================================
+// @077C1 WallDebug - scan every tile, report & merge its wall-property planes.
+// Four planes at far offsets 0xbb2/0x227a/0x1716/0x2dde in the map segment
+// (g_c923); planes 3 & 4 also log a message line for values > 1.
+//===========================================================================
+void Func77C1(void)
+{
+	int	si;
+	int	di;
+
+	mod22_0982();
+	mod19_1046(0x18, 3);
+	mod19_0E13(g_4a4);
+	mod22_0A84();
+	for (si = 0x787; si < 0x797; si++)
+		mod13_10F9(si);
+	for (si = 0; si < 0xb64; si++)
+	{
+		if (g_89a5[si] == 0)
+			continue;
+		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0xbb2] & 7;
+		if (di != 0)
+			Func775F(si, di + 0x6b);
+		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x227a] & 7;
+		if (di != 0)
+			Func775F(si, di + 0x73);
+		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x1716] & 7;
+		if (di > 1)
+		{
+			STRCPY(g_7b0a, g_4ac);
+			LTOA1(si, g_7af6, 10);
+			STRCAT(g_7b0a, g_7af6);
+			mod1_0223(g_7b0a);
+		}
+		if (di != 0)
+			Func775F(si, di + 0x72);
+		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x2dde] & 7;
+		if (di > 1)
+		{
+			STRCPY(g_7b0a, g_4cf);
+			LTOA1(si, g_7af6, 10);
+			STRCAT(g_7b0a, g_7af6);
+			mod1_0223(g_7b0a);
+		}
+		if (di != 0)
+			Func775F(si, di + 0x7a);
+	}
+}
