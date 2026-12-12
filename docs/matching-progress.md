@@ -943,3 +943,23 @@ line (STRCPY/LTOA1 radix10/STRCAT/mod1_0223) when value>1. Notes: unsigned char
 far* for the zero-extended byte reads; di>1 is signed (jle); string helpers are
 non-inlined externs (NOT <string.h> intrinsics); data addrs are DGROUP fixups
 (objdiff-masked). Module 4: 5/24 fully matched + @0775F 40/98.
+
+## @0792A MATCHED (DebugKeys, 1156 b) - largest fn in module 4
+Func792A (debug/cheat key dispatcher) reconstructed byte-exact. ~16 blocks, each
+`if (Keyboard[sc] && DebugOk) { action; return 1; }`: border color, object list
+(->Func7159), item-give variants, god mode, free items, jump cheat, memory
+(->Func71DD), no-clip, video dump (->Func763C), slow motion, sprite test
+(->Func72B7), extra-VBL count, warp-to-level, wall debug (->Func77C1), reset.
+Lessons learned reconstructing it:
+ - US_CenterWindow(width,height): the disassembler GROUPS the 2nd push's
+   `mov ax,width` between the two pushes; always verify both args from bytes.
+ - 3 text-input blocks do `g_a5b7 += 6` after CenterWindow (easy to miss).
+ - US_LineInput idiom: image materializes `ok = !LineInput(...)` (neg;sbb;inc;
+   store) then `if(!ok){ parse }`; MUST be `if(!ok){body} return 1;` (one shared
+   tail return), NOT `if(ok) return 1;` (that emits an extra early return).
+ - Range tests: `di>=0` -> `or di,di; jl`; `di>0` -> `or di,di; jle` (warp uses
+   >0 i.e. jle, NOT >=1 which gives cmp di,1/jl). Match the exact cmp.
+ - Forward same-segment call (free-items -> Func9034 @9034): image is
+   `nop; push cs; call near`; OBJ emits `9a`+reloc; objdiff matches both. Needs
+   Func9034 DEFINED in the file (stub for now) so the ref resolves same-segment.
+Module 4: 6/24 fully matched + @0775F 40/98 + Func9034 stub (placeholder).

@@ -8,7 +8,9 @@
 typedef struct obj {
 	int		f0;		/* 0x00 */
 	int		f2;		/* 0x02 obclass */
-	char		pad4[0x44];	/* 0x04 */
+	int		f4;		/* 0x04 */
+	int		f6;		/* 0x06 (no-clip flag) */
+	char		pad8[0x40];	/* 0x08 */
 	struct obj	*next;		/* 0x48 */
 	int		f4a;		/* 0x4a */
 } obj;					/* size 0x4c */
@@ -357,4 +359,210 @@ void Func77C1(void)
 		if (di != 0)
 			Func775F(si, di + 0x7a);
 	}
+}
+
+// ---- @0792A DebugKeys dispatcher support --------------------------------
+extern int	g_c729, g_c725, g_c709, g_c6ed, g_c70d, g_c6f7, g_c711,
+		g_c72d, g_c72b, g_c6fb, g_c707, g_c6f1, g_c727, g_c6eb,
+		g_c6f3, g_c721, g_c6b3;			// key / debug-gate flags
+extern int	g_c6ab, g_c6ad, g_c6af;			// god / jump / slow toggles
+extern int	g_3bd6, g_7b5e, g_7af2, g_6020, g_6022;
+extern int	g_a87b, g_7aea, g_7aec, g_7ada, g_7ade;
+extern int	g_7ae2[];				// free-items count table
+extern char	g_4f2[], g_508[], g_515[], g_521[], g_52d[], g_53b[],
+		g_54a[], g_559[], g_569[], g_578[], g_588[], g_5a8[];
+extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
+extern void	mod3_0862(void), mod3_08F6(void), mod1_031D(void), mod7_13E9(void);
+extern long	ATOL(char *s);				// CM.LIB atol
+void		Func9034(int which);			// fwd (defined later, same seg)
+
+//===========================================================================
+// @0792A DebugKeys - debug/cheat key dispatcher (border, god, warp, ...).
+//===========================================================================
+int Func792A(void)
+{
+	int	ok;
+	int	si;
+	int	di;
+
+	if (g_c729 && g_c6b3)			/* border color */
+	{
+		mod22_0982();
+		mod19_1046(0x18, 3);
+		g_a5b7 += 6;
+		mod19_0CED(g_4f2);
+		mod22_0A84();
+		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
+		if (!ok)
+		{
+			di = ATOL(g_7b0a);
+			if (di >= 0 && di <= 15)
+				mod22_00E7(di);
+		}
+		return 1;
+	}
+	if (g_c725 && g_c6b3)			/* object list */
+	{
+		Func7159();
+		return 1;
+	}
+	if (g_c709 && g_c6b3)
+	{
+		if (g_3bd6 == 0)
+			mod3_0862();
+		else if (g_3bd6 == 1)
+		{
+			mod3_08F6();
+			g_7af2 = 2;
+		}
+		return 1;
+	}
+	if (g_c6ed && g_c6b3)
+	{
+		if (g_7b5e)
+			mod1_031D();
+		g_7af2 = 2;
+	}
+	if (g_c70d && g_c6b3)			/* god mode */
+	{
+		mod22_0982();
+		mod19_1046(0xc, 2);
+		if (g_c6ab)
+			mod19_0E13(g_508);
+		else
+			mod19_0E13(g_515);
+		mod22_0A84();
+		mod14_0EED();
+		g_c6ab ^= 1;
+		return 1;
+	}
+	if (g_c6f7)				/* free items */
+	{
+		mod22_0982();
+		mod19_1046(0xc, 3);
+		mod19_0E13(g_521);
+		for (si = 0; si < 4; si++)
+			g_7ae2[si] = 0x63;
+		g_7ada = 0x63;
+		g_7ade = 1;
+		mod22_0A84();
+		mod14_0EED();
+		Func9034(0xbb8);
+		return 1;
+	}
+	if (g_c711)				/* jump cheat */
+	{
+		g_c6ad ^= 1;
+		mod22_0982();
+		mod19_1046(0x12, 3);
+		if (g_c6ad)
+			mod19_0E13(g_52d);
+		else
+			mod19_0E13(g_53b);
+		mod22_0A84();
+		mod14_0EED();
+		return 1;
+	}
+	if (g_c72d)				/* memory */
+	{
+		Func71DD();
+		return 1;
+	}
+	if (g_c72b)				/* no clipping */
+	{
+		mod22_0982();
+		mod19_1046(0x12, 3);
+		if (g_a858->f6 != 0)
+		{
+			mod19_0E13(g_54a);
+			g_a858->f6 = 0;
+		}
+		else
+		{
+			mod19_0E13(g_559);
+			g_a858->f6 = 1;
+		}
+		mod22_0A84();
+		mod14_0EED();
+		return 1;
+	}
+	if (g_c6fb)				/* video page dump */
+	{
+		mod14_08B6();
+		Func763C();
+		return 1;
+	}
+	if (g_c707 && g_c6b3)			/* slow motion */
+	{
+		g_c6af ^= 1;
+		mod22_0982();
+		mod19_1046(0x12, 3);
+		if (g_c6af)
+			mod19_0E13(g_569);
+		else
+			mod19_0E13(g_578);
+		mod22_0A84();
+		mod14_0EED();
+		return 1;
+	}
+	if (g_c6f1)				/* sprite test */
+	{
+		Func72B7();
+		return 1;
+	}
+	if (g_c727)				/* extra VBLs */
+	{
+		mod22_0982();
+		mod19_1046(0x1e, 3);
+		g_a5b7 += 6;
+		mod19_0CED(g_588);
+		mod22_0A84();
+		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
+		if (!ok)
+		{
+			di = ATOL(g_7b0a);
+			if (di >= 0 && di <= 8)
+				g_a87b = di;
+		}
+		return 1;
+	}
+	if (g_c6eb && g_c6b3)			/* warp to level */
+	{
+		mod22_0982();
+		mod19_1046(0x1a, 3);
+		g_a5b7 += 6;
+		mod19_0CED(g_5a8);
+		mod22_0A84();
+		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
+		if (!ok)
+		{
+			di = ATOL(g_7b0a);
+			if (di > 0 && di <= 18)
+			{
+				g_7aea = di;
+				g_7af2 = 4;
+			}
+		}
+		return 1;
+	}
+	if (g_c6f3)				/* wall debug */
+	{
+		Func77C1();
+		return 1;
+	}
+	if (g_c721)
+	{
+		g_7aec = 0;
+		mod7_13E9();
+		return 0;
+	}
+	return 0;
+}
+
+//===========================================================================
+// @09034 - stub (placeholder so Func792A's same-segment call resolves).
+//===========================================================================
+void Func9034(int which)
+{
+	(void)which;
 }
