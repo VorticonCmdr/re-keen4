@@ -1449,3 +1449,12 @@ void Func0D659(obj *si)
 		}
 	}
 }
+
+//===========================================================================
+// @0D7EB - redraw the actor's masked sprite at its current position/frame via
+//          the shape bookkeeping record embedded at offset 0x46.
+//===========================================================================
+void Func0D7EB(obj *o)
+{
+	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
+}
