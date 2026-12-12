@@ -248,3 +248,22 @@ void NextLine(void)
 		py += 10;
 	}
 }
+
+//===========================================================================
+
+/*
+=====================
+=
+= ScanChar - consume one char; a newline advances to the next row
+=
+=====================
+*/
+
+void ScanChar(void)
+{
+	char	c;
+
+	c = *scan++;
+	if (c == '\n')
+		NextLine();
+}
