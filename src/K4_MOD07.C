@@ -95,6 +95,7 @@ extern int	g_c6ab;				// [0xc6ab]
 extern int	g_c6ad;				// [0xc6ad]
 extern int	g_7aee;				// [0x7aee] demo/record mode flag
 extern void	mod6_1315(obj *ob);		// mod6:1315
+extern void	mod6_1394(obj *ob);		// mod6:1394
 extern void	mod6_158F(obj *ob);		// mod6:158F
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
@@ -720,4 +721,82 @@ void Func0C8CB(obj *o)
 	}
 	if (g_a852 == -1)
 		Func0BDC2(o);
+}
+
+//===========================================================================
+// @0CA39 - start the pole-dismount hop: set upward velocity, scripted rise
+//          over 0x18 tics, play the jump sound.
+//===========================================================================
+void Func0CA39(obj *o)
+{
+	o->f18 = 0xffd0;
+	g_c9a3 = o->f18 * 6;
+	g_cb3d = 0x18;
+	mod18_09E5(7);
+}
+
+//===========================================================================
+// @0CA65 - horizontal ride/pole tick: drive the ride animation, advance the
+//          x-scroll accumulator g_c9a5 by f16*tics, set facing, then fire the
+//          one-shot keycard / exit-door events.
+//===========================================================================
+void Func0CA65(obj *o)
+{
+	if (g_cb3d != 0)
+	{
+		if (g_c64b != 0 || g_cb3d <= 9)
+			mod6_1394(o);
+		else
+			mod6_1296(o);
+		if (g_cb3d <= g_a5ce)
+			g_cb3d = 0;
+		else
+			g_cb3d -= g_a5ce;
+		if (g_cb3d == 0 && o->f1c->t1c != 0)
+			o->f1c = (objtype *)o->f1c->t1c;
+	}
+	else
+	{
+		if (g_7aee == 1)
+			mod6_1315(o);
+		else
+			mod6_1296(o);
+	}
+	if (g_a850 != 0)
+	{
+		if (o->f16 == 0)
+			o->fe = g_a850;
+		mod6_13FE(o, g_a850, 0x18);
+	}
+	else
+	{
+		g_c9a5 = g_c9a5 + o->f16 * (int)g_a5ce;
+		if (o->f16 > 0)
+			o->fe = 1;
+		else if (o->f16 < 0)
+			o->fe = 0xffff;
+	}
+	if (o->f3a == 0x11)
+		o->f16 = g_c9a5 = 0;
+	if (g_c643 != 0 && g_c641 == 0)
+	{
+		g_c641 = 1;
+		switch (g_a852)
+		{
+		case -1:
+			o->f1c = (objtype *)0x1238;
+			return;
+		case 0:
+			o->f1c = (objtype *)0x11de;
+			return;
+		case 1:
+			o->f1c = (objtype *)0x1292;
+			return;
+		}
+	}
+	if (g_c647 != 0 && g_c645 == 0)
+	{
+		g_c645 = 1;
+		o->f1c = (objtype *)0x11a2;
+	}
 }
