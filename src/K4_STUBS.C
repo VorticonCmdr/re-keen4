@@ -323,6 +323,4 @@ char ylook_a5d6[1];
 char yscale_a0dd[1];
 
 /* ---- function stubs ---- */
-void mod0_30A0(){}
 void mod0_057D(){}
-void mod0_310A(){}

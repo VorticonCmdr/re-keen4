@@ -93,7 +93,7 @@ extern word g_a866;
 /* cross-module far prototypes */
 extern void far mod6_118C(objtype *, int);
 extern void far mod13_0B90(word seg, word a, word b, void far *p, int n);
-extern char * far	mod0_30A0(long v, char *buf, int radix);
+extern char *ltoa(long value, char *string, int radix);  /* CM.LIB (near buf, _FAR=near in medium) */
 extern int far strlen(char *s);
 extern char * far strcpy(char *d, char *s);
 extern void far mod16_1629(void *, int, int, int, int, int);

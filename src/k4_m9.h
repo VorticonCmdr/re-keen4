@@ -91,7 +91,7 @@ extern int g_7af2;
 
 /* cross-module far prototypes */
 extern void far mod4_1D90(void);
-extern void far mod0_310A(void *, int, int);
+extern void *memset(void *, int, unsigned);  /* CM.LIB (manual decl -> no -O intrinsic inline) */
 extern void far mod7_000E(int, int, int);
 extern void far mod8_000B(void);
 extern void far mod8_0512(int, int);

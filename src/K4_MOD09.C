@@ -20,7 +20,7 @@ void F_EE55(void)
 	register unsigned x;
 
 	mod4_1D90();
-	mod0_310A(g_cbbd, 0, 0x4a);
+	memset(g_cbbd, 0, 0x4a);
 	ptr = (unsigned far *)MK_FP(g_a86d, 0);
 	for (y = 0; y < g_a864; y++) {
 		for (x = 0; x < g_a866; x++) {
