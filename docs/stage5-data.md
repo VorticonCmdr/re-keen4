@@ -602,3 +602,18 @@ opts in modules.txt; create the 5 binary-asset OBJs (adict/ahead/edict/ehead/mhe
 BSAVE-screen far table; link them right after ID_VW_A.OBJ (standard cat3d.mak order). That places
 AUDIOHEAD/EGAHEAD/MAPHEAD at end of FAR_DATA and audiodict/EGAdict at end of DGROUP _DATA, and the
 whole 64KB far region falls into place with no link-order hacks.
+
+### Next unit: story/level/entry far strings (0x110-0x850, ~0x740B) -- closes the ~0x890 far shift
+Dumped content (far offsets): story block @0x110 ("Episode Four"..."importance...."), level names
+@0x310-0x4C0 ("Shadowlands"..."Bean-with-Bacon Megarocket"), per-level entry texts @0x4C0-0x850
+("Keen enters the Shadowlands"...). Structure:
+- BuildStoryPage (K4_MOD02) reads the story block via a LITERAL MK_FP(0x1f32,0) (matched byte-exact;
+  the paragraph 0x1F32 in the MZ reloc table is from a far-ptr TABLE entry, not this code). So the
+  story block is just far DATA that must exist at paragraph 0x1f32 (far 0x110).
+- Level names reached via g_18f4[] (far-ptr table, DGROUP @0x18f4): g_18f4[worldnum] -> level-name
+  far string. Entry texts via g_1958[] (@0x1958). Each name/entry is at its own paragraph (MZ reloc
+  0x1F52,0x1F53,... single-ref), i.e. the g_18f4/g_1958 pointer entries ARE the relocated segs.
+PLAN: emit the 0x110-0x850 region as a far-data blob landing right after ID_US_A far (0x0-0x110)
+so it occupies 0x110-0x850 (story block at paragraph 0x1f32); then set g_18f4/g_1958 pointer-table
+entries (DGROUP) to the level-name/entry paragraphs (Phase-B relocations). This + the already-done
+K4_MOD09 end-text closes the ~0x890 shift and snaps grneeded/mmblocks to 0x2A880/0x2BB10.
