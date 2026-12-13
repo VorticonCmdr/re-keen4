@@ -529,3 +529,17 @@ HYPOTHESIS to test next: the original uninitialized far buffers are in a class t
 content (ID_US_A, ID_IN5/6/8, fardata_2032, AUDIOHEAD/EGAHEAD/MAPHEAD) packs first (far 0x0..),
 uninitialized buffers follow. Reproducing this ordering is the prerequisite before a far blob can
 be positioned byte-exact.
+
+### RESOLVED (understanding): far order = init-far-first, uninit-far-BSS-last
+Known initialized far content sums to 19606 B (ID_US_A 258 + ID_IN5/6/7/8 420 + fardata_2032 4016
++ AUDIOHEAD 656 + EGAHEAD 14256); with dicts + MAPHEAD that fills ~0x0-0x6000. The uninitialized
+buffers (ID_MM 14400 + ID_CA 4751 + ID_US_2 ~1292 + more = ~22.5 KB) fill 0x6000-ish to the 64 KB
+end. So TLINK in the ORIGINAL groups ALL initialized FAR_DATA first, then the uninitialized far
+buffers (far-BSS) last. Sibling (Keen Dreams) declares these identically (`mmblocktype far
+mmblocks[MAXBLOCKS]`), so it is NOT a declaration difference.
+My build INTERLEAVES the uninitialized buffers by module order (map: US_A, MOD09, ID_CA, ID_IN,
+ID_MM, ID_US_2) -- ID_CA/ID_MM (uninit) land before ID_IN (init). FIX DIRECTION (needs experimental
+TLINK iteration): force the uninitialized far buffers into a class/group that sorts AFTER FAR_DATA
+(a FAR_BSS-like class), or find the TLINK option that appends uninitialized far segments. Once the
+order matches, generate the ~44 KB initialized-far content blob (fardata_2032 + AUDIOHEAD/EGAHEAD/
+MAPHEAD + dicts) and the far region can be made byte-exact.
