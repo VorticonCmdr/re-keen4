@@ -68,3 +68,40 @@ per binary-map.md) and wrap as OMF .OBJ data segments; also the ~4016 B far tabl
 4. Define/stub the 342 data symbols (+5 resource headers) -> first GREEN link + DOSBox boot.
 5. Then match _DATA/_BSS/far tables byte-exact in link order (ddiff), audit objdiff.py.
 6. Keystones (19 bytes) LAST.
+
+## CRITICAL injector finding (2026-12-13): caller offsets have a per-module DELTA
+Caller symbols encode an offset that is NOT the OBJ public offset. Module 2 example:
+| caller name | OBJ public | OBJ offset | delta |
+|-------------|-----------|-----------:|------:|
+| mod2_0FCC | _SetupGameLevel | 0x0FC4 | +8 |
+| mod2_18A1 | _PlayEndSequence | 0x1899 | +8 |
+| mod2_19B3 | _Func5E13 | 0x19AB | +8 |
+| mod2_1A1A | _LoadLevelChunk | 0x1A12 | +8 |
+| mod2_1BE4 | _InsertHighScore | 0x1BDC | +8 |
+| mod2_1D35 | _LoadWorldMap | 0x1D2D | +8 |
+
+All +8 (module 2's naming base is 8 bytes below its OBJ _TEXT offset-0). The delta is
+per-module (reflects each module's naming base vs OBJ layout). A naive injector using
+the name's hex offset would place every alias 8 bytes into the wrong spot.
+
+**Robust injector design:**
+1. Per target module, collect OBJ _TEXT publics (sorted offsets) + the _TEXT segment
+   index and (code) group index from SEGDEF/GRPDEF.
+2. Collect that module's caller offsets (from the undefined-symbol list, parsed by
+   prefix->module + hex suffix). Sort them.
+3. Match sorted caller offsets <-> sorted publics 1:1; verify a CONSISTENT delta
+   (reject/flag if not constant -- means a caller targets a non-public or mid-fn offset).
+4. For each caller name, emit a PUBDEF (rec 0x90): group idx, seg idx=_TEXT, then
+   name=`_<callername>` (bcc's leading underscore), offset = matched public offset,
+   type idx 0; recompute the record checksum; insert the record just before MODEND
+   (0x8A/0x8B). Needs an OMF *writer* added to tools/omf.py (currently read-only).
+5. Run the injector in build.sh after compile, before the TLINK.
+
+Prefix->module map (to parse caller names): mod1..12 / m1..12 / M1..12 = K4_MOD01..12;
+ca_=ID_CA, rf_=ID_RF, mm_=ID_MM, vw_/vwa_=ID_VW, sd_=ID_SD, us_=ID_US_1/2, in_=ID_IN.
+(Engine module numbers for the modN_ form: 13=CA,14=RF,15=MM,16=VW,18=SD,19=US,21=IN;
+confirm each against disasm.py's `mod N:offset` resolver before trusting it.)
+
+Open sub-question: a few caller offsets may target functions that are STATIC (no PUBDEF)
+in the defining module -- those need the defining module to also publish them, or the
+injector to add a PUBDEF at the (delta-adjusted) offset even without a matching public.
