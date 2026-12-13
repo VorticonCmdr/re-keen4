@@ -15,10 +15,18 @@ extern void	mod3_0063(void);		// mod3:0063
 extern void	mod5_09A5(void);		// mod5:09A5
 extern void	mod20_2580(void);		// mod20:2580
 
+// --- DGROUP data tables @0x1EE ---
+char pal_1ee[18]={0x00,0x01,0x02,0x03,0x04,0x10,0x06,0x07,0x1f,0x1f,0x1f,0x1f,0x1f,0x1f,0x1f,0x1f,0x00};
+word chunkTable[4]={0x68,0x69,0x6a,0x6b};
+char pal_208[17]={0x00,0x18,0x18,0x07,0x01,0x01,0x01,0x01,0x11,0x11,0x11,0x11,0x13,0x13,0x13,0x13,0x00};
+char palette2[17]={0x00,0x18,0x18,0x07,0x01,0x01,0x01,0x01,0x11,0x11,0x11,0x11,0x13,0x13,0x13,0x18,0x00};
+byte g_22a[8]={0xff,0x7f,0x3f,0x1f,0x0f,0x07,0x03,0x01};
+byte g_232[8]={0x00,0x80,0xc0,0xe0,0xf0,0xf8,0xfc,0xfe};
+unsigned g_23a[4]={0x0201,0x0804,0x2010,0x8040};
+
 // --- @44BB ---  (grsegs, MM_GetPtr, MM_FreePtr come from ID_CA.H/ID_MM.H)
 typedef struct { word w,h; } pictype;
 
-extern word	chunkTable[];			// DGROUP 0x200
 extern word	widths[],heights[];		// 0xa0c3, 0xa0b9
 extern memptr	dstsegs[];			// 0xa0cd
 extern pictype	_seg *g_a5d4;			// [0xa5d4] pic-table (seg ptr)
@@ -44,8 +52,6 @@ extern unsigned	g_a0ef;				// [0xa0ef] output buffer segment
 extern void	mod15_071B(unsigned *p, unsigned long size);	// MM_GetPtr
 
 // --- @04AF1 (mask-stream builder) ---
-extern byte	g_22a[];			// OR-mask table @DGROUP 0x22a
-extern byte	g_232[];			// AND-mask table @DGROUP 0x232
 
 // --- @0483E (view-render loop) ---
 extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
@@ -679,7 +685,6 @@ term:
 }
 
 extern unsigned	g_a0ed, g_a836;
-extern char	palette2[];
 extern long	g_lasttimecount;	/* 0xa5ca (a5ca=lo, a5cc=hi) */
 extern void	mod22_0641(unsigned a,int b,int c,int d,int e);
 extern void	mod15_0990(unsigned *p);
@@ -811,7 +816,6 @@ void ScaleViewUp(void)
 }
 
 extern unsigned	g_a834;
-extern unsigned	g_23a[4];		/* 0x23a: GC plane-bit table (8 bytes) */
 extern void	mod22_0152(void);
 extern void	mod22_035C(int a, int b, int c);
 extern void	mod23_0AD7(int a);
@@ -982,7 +986,6 @@ extern void	mod16_0132(void);
 extern void	mod14_0EED(void);
 extern void	mod22_035C(int a, int b, int c);
 extern unsigned	g_a836;
-extern char	pal_208[];
 extern unsigned	g_a06f,g_a071;
 extern void	mod15_0A5B(unsigned *p, int purge);
 extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
@@ -1400,7 +1403,7 @@ void ScalerDriver(void)
 	}
 }
 
-extern char	pal_4eb4[], pal_1ee[];
+extern char	pal_4eb4[];
 extern unsigned	g_a5d0, g_a5d2, g_a5af;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
