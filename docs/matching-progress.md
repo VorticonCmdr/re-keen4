@@ -1977,3 +1977,29 @@ TCW.EXE/IMPLIBW/WINSIGHT, dated 1992-01-02) -- no command-line bcc.exe, so no ne
 code generator. Every compiler in the repo is now tested: bc20, bc30, bc31
 (bc31 closest); none reproduces the optimizer residuals. The exact shipping
 Borland build is not present in work/tc, and cannot be obtained from here.
+
+### Module-2 reconstruction banking (this session)
+
+Six module-2 functions reconstructed and banked under docs/wip/ (none enabled:
+module 2 can't fully link byte-exact while ScaleViewUp carries a compiler residual):
+| @image  | name               | size | result |
+|---------|--------------------|------|--------|
+| 0x4E8E  | ScaleViewUp        | 733  | logic-complete, 7 optimizer residuals |
+| 0x57CB  | MakeAndMaskTable   | 110  | **BYTE-EXACT** |
+| 0x5A53  | RemapStringToTiles | 128  | **BYTE-EXACT** |
+| 0x5AD3  | BuildStoryPage     | 235  | **BYTE-EXACT** (co-compiled w/ 0x5A53) |
+| 0x5D01  | PlayEndSequence    | 274  | logic-complete (near-call-coupled) |
+| 0x5E13  | Func5E13           | 103  | logic-complete, reg-sched residual |
+
+**Call-graph coupling (key to future assembly):** the later module-2 functions
+call each other via `push cs; call near`. A function byte-matches only when its
+near-call callees are co-compiled in image order (so the displacement resolves);
+in isolation those become far `lcall` (+1 byte) with wrong displacements. Proven:
+RemapStringToTiles+BuildStoryPage co-compiled = a byte-exact run 0x5A53-0x5BBD.
+=> Final assembly strategy is to build byte-exact CONTIGUOUS RUNS between the few
+compiler-residual functions, not isolated objects. Each run is ready to drop in
+once the exact compiler lands (which also closes the residual functions).
+
+Remaining module-2 functions to bank: 0x516B (dissolve/shuffle, 705), 0x542C (927),
+0x5839 (538), 0x5BBE (indirect compiled-scaler call, 323), 0x5E7A (223),
+0x5F59 (235), 0x6044 (337), 0x6195 (33). Then modules 6/7/8/9 and ID_US_2.
