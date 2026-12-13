@@ -28,7 +28,8 @@
 void InsertHighScore(long score, unsigned count)
 {
 	HiScore	newentry;
-	int	i, j, insertpos;
+	unsigned	i, j;
+	int	insertpos;
 
 	strcpy(newentry.name, g_str242);
 	newentry.score = score;
@@ -55,7 +56,7 @@ void InsertHighScore(long score, unsigned count)
 		Func5F59();
 		mod16_1C51();
 		mod16_1C51();
-		g_a5b7w = (insertpos << 4) + 0x33;
+		g_a5b7w = (i << 4) + 0x33;
 		g_a5b9 = 0x18;
 		mod19_11DB(g_a5b9, g_a5b7w, &g_highscores[insertpos], 0, 1, 0x39, 0x70);
 		g_a5b1x = 0;

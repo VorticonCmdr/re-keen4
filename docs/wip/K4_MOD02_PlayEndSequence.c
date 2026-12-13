@@ -21,8 +21,7 @@ void PlayEndSequence(void)
 	mod22_030D(0);
 	mod22_02DD(0x2a);
 	mod23_07DEb(0, 0);
-	g_a0a3 = 0;
-	g_74e4b = 0;
+	g_a0a3 = g_74e4b = 0;
 	mod13_1575();
 	mod13_10F9b(5);
 	g_a5d2 = 2;
@@ -40,7 +39,7 @@ void PlayEndSequence(void)
 	asm	int	0x10
 	g_a836b = 0;
 	Func5839();
-	if (g_a5c7 == 0)
+	if (!g_a5c7)
 	{
 		mod4_20B9(0xc);
 		Func5BBE();

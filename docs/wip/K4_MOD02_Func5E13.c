@@ -17,7 +17,7 @@ void Func5E13(void)
 	mod22_035C(0, 0, 0x6d);
 	mod23_07DE(g_a834b, 0);
 	mod23_0499(g_a836, g_a834b, 0x2a, 0xe0);
-	mod14_0FA0(0x1a4, 0, 0);
+	mod14_0FA0(0x1a4L, 0);
 	mod13_14FC();
 	CheckDemoState();
 }
