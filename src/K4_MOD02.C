@@ -667,3 +667,135 @@ term:
 		bitacc &= 7;
 	}
 }
+
+extern unsigned	g_a0ed, g_a836;
+extern char	palette2[];
+extern long	g_lasttimecount;	/* 0xa5ca (a5ca=lo, a5cc=hi) */
+extern void	mod22_0641(unsigned a,int b,int c,int d,int e);
+extern void	mod15_0990(unsigned *p);
+
+void ScaleViewUp(void)
+{
+	int		inner;
+	unsigned	i;
+	unsigned	total;
+	unsigned	cur;
+	int		step;
+	unsigned	facc;
+	unsigned	finc;
+	long		tc;
+	byte far	*src;
+	unsigned	viewh;
+	unsigned	e6;
+	unsigned	newpos;
+	int		scrn[2];
+	long		t;
+	register int	si;
+
+	asm	mov	ax,ds
+	asm	mov	es,ax
+	asm	mov	dx,offset palette2
+	asm	mov	ax,0x1002
+	asm	int	0x10
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,0x104
+	asm	out	dx,ax
+	asm	sti
+	t = 0x78L - *(unsigned far *)MK_FP(g_a0f3, 2);
+	BuildScaleTables();
+	mod15_071B(&g_a0ed, 0x1388L);
+	cur = 0x100;
+	step = 0x21;
+	step = 0x21;
+	scrn[0] = scrn[1] = 0xc8;
+	i = 1;
+	total = 0x1e;
+	while (i <= total)
+	{
+		if (i == total)
+		{
+			cur = step;
+			inner = 0;
+			e6 = 4;
+		}
+		else
+		{
+			cur = 0x100 - (0x100 - step) * i / total;
+			inner = (int)(t * (total - i) / total);
+			e6 = (i << 2) / total;
+		}
+		asm	xor	ax,ax
+		asm	xor	dx,dx
+		asm	mov	cx,0x9c4
+		asm	mov	bx,[cur]
+		asm	mov	es,[g_a0ed]
+		asm	xor	di,di
+	fill:
+		asm	mov	es:[di],ah
+		asm	inc	di
+		asm	mov	es:[di],dl
+		asm	inc	di
+		asm	add	ax,bx
+		asm	adc	dx,0
+		asm	loop	fill
+		if (i == total)
+			inner = 0;
+		else
+			inner = (int)(t * (total - i) / total);
+		viewh = *(unsigned far *)MK_FP(g_a0ed, 0x190);
+		facc = 0;
+		finc = 0x10000L / cur;
+		g_a836 = g_a0a3 + g_a0a1;
+		if (e6 > 0)
+			mod22_0641(0, 0, 0x140, e6, 0);
+		asm	cli
+		asm	mov	dx,0x3ce
+		asm	mov	ax,5
+		asm	out	dx,ax
+		asm	sti
+		asm	cli
+		asm	mov	dx,0x3c4
+		asm	mov	ax,0xf02
+		asm	out	dx,ax
+		asm	sti
+		for (si = 0; si < viewh; si++)
+		{
+			src = (byte far *)MK_FP(g_a0ef,
+				*(unsigned far *)MK_FP(g_a0ef, ((facc >> 8) << 1) + 4));
+			RenderMaskedRow((word far *)src, si + e6, inner,
+				(word far *)MK_FP(g_a0ed, 0));
+			facc += finc;
+		}
+		g_a836 = g_a0a3 + g_a0a1;
+		newpos = viewh + e6;
+		if (scrn[g_74e4] > newpos)
+		{
+			mod22_0641(0, newpos, 0x140, scrn[g_74e4] - newpos, 0);
+			scrn[g_74e4] = newpos;
+		}
+		mod23_07DE(g_a0a3 + g_a0a1, 0);
+		g_74e4 ^= 1;
+		if (g_74e4)
+			g_a0a3 = 0x7c;
+		else
+			g_a0a3 = 0;
+		tc = g_tc;
+		g_a5ce = (unsigned)tc - (unsigned)g_lasttimecount;
+		g_lasttimecount = tc;
+		if (g_a5ce > 8)
+			g_a5ce = 8;
+		if (i == total)
+			break;
+		i += g_a5ce;
+		if (i > total)
+			i = total;
+		if (mod14_0F51())
+			if (g_a5c7 != 0x3b)
+				g_a5c7 = 0x39;
+		if (g_a5c7 != 0)
+			return;
+	}
+	mod15_0990(&g_a0ed);
+	mod15_0990(&g_a0ef);
+}

@@ -1873,6 +1873,12 @@ the concrete starting point for the next module-2 work session.
    in the disabled K4_MOD07. Strict `RESULT: MATCH` is further off than the
    `--resync` metric implies — consistent with the compiler-gap conclusion.
 
+> **SUPERSEDED (see "CORRECTION: ScaleViewUp is byte-exact under bc31" at the end of
+> this file).** The "7 compiler residuals" and the whole "compiler-gate" conclusion
+> below were WRONG: every residual was a C-source idiom bug, and ScaleViewUp now
+> matches byte-for-byte with the bc31 already in `work/tc/bc31`. The sections from here
+> to "Strict vs --resync audit" are kept only as a record of the mistake.
+
 ### ScaleViewUp (@0x4E8E) iterated: 599 -> 7 diffs (compiler-gap residual)
 
 Drove the draft from 599 raw byte-diffs to **7 residual instruction diffs** by
@@ -2003,3 +2009,43 @@ once the exact compiler lands (which also closes the residual functions).
 Remaining module-2 functions to bank: 0x516B (dissolve/shuffle, 705), 0x542C (927),
 0x5839 (538), 0x5BBE (indirect compiled-scaler call, 323), 0x5E7A (223),
 0x5F59 (235), 0x6044 (337), 0x6195 (33). Then modules 6/7/8/9 and ID_US_2.
+
+---
+
+## CORRECTION: ScaleViewUp is byte-exact under bc31 — the "compiler gate" was a misdiagnosis
+
+The earlier "7 compiler residuals / `RESULT: MATCH` gated on sourcing the exact 1991
+compiler" conclusion was **wrong**. Prompted by a review pointing out that (a) the target
+is **v1.4 (1993-07-19)**, not Dec-1991 v1.0, and (b) `docs/toolchain.md` already proves
+**bc31** matches `C0M.OBJ` + **107/107** `CM.LIB` modules byte-for-byte, I re-audited
+ScaleViewUp as pure source idioms. Under the **bc31 already in the repo**, fixing only the
+C source took `0x4E8E ScaleViewUp` to **byte-exact: 733/733 bytes, 0 codegen diffs.**
+
+The actual bugs (each previously misattributed to "optimizer behaviour the compiler can't
+reproduce"):
+1. **Double store** — `step = 0x21;` was genuinely assigned **twice** in the source.
+2. **Inner-loop `dx` push / dead `[bp-0x14]` spill** — `[bp-0x16:bp-0x14]` is **one
+   `byte far *src`**, not two `int`s (`yseg`/`yoff`). Splitting it broke the DX:AX codegen.
+3. **`tc`/`a5ca` dx-reuse** — the draft wrote `((unsigned*)&tc)[1]`; taking `&tc` marks it
+   address-taken and disables `-Z`. Real code: one `long g_lasttimecount` at 0xa5ca,
+   `tics = (unsigned)tc - (unsigned)lasttimecount; lasttimecount = tc;` — no `&`.
+4. **scrn init order** — `scrn[0] = scrn[1] = 0xc8;` (not `scrn[1] = scrn[0] = …`).
+5. **Loop control flow** — the real shape is `if (i == total) break;` then the i-update
+   **unguarded**, then `if (g_a5c7 != 0) return;` (the abort path returns **without** the
+   `mod15_0990` cleanup; the normal exit falls through to it). The draft had wrapped the
+   update in `if (i != total)` and used a single `goto done`.
+6. **`unsigned i`** — the loop counter was `int`; making it `unsigned` fixed both the
+   compare form (`jbe`/`ja`) and the accumulate `i += g_a5ce` → `add [bp-4],ax`
+   (add-to-memory) instead of the load-to-reg form.
+
+Residual strict bytes after the fix: **2**, both link-resolved, not codegen — `+0x36` is
+the `&g_a0ed` DGROUP address (0 until linked) and `+0x1b5` is the near-call to
+`RenderMaskedRow`, whose displacement is off by exactly 6 because `RenderMaskedRow` is
+currently built 6 bytes short (its own suspected dead-double-epilogue idiom — next audit
+target). Both vanish once the module links in order with correctly-sized neighbours.
+
+ScaleViewUp is now integrated directly in `src/K4_MOD02.C` (no longer a wip draft). The
+general method for every remaining "compiler-gap" function is in the rewritten
+`docs/compiler-sourcing.md`: look for split long/far* objects, `&local` casts that kill
+`-Z`, duplicated assignments, goto-vs-break epilogues, signed/unsigned counters, and wrong
+control-flow shape — never blame the compiler.

@@ -1,74 +1,55 @@
-# Sourcing the exact Borland compiler for a byte-exact Keen 4 match
+# Compiler sourcing — RETRACTED. The compiler is already in the repo.
 
-Goal: find the exact DOS Borland C++ build id Software used for Keen 4 (Dec 1991),
-so `verify.py RESULT: MATCH` becomes reachable. This brief states the best
-candidate, the evidence, concrete places to look, and a **cheap acceptance test**
-to confirm a candidate before trusting it.
+**Status: this brief's original premise was wrong. Do NOT hunt for another Borland
+compiler.** The correct compiler, Borland C++ 3.1, is already installed at
+`work/tc/bc31`. What looked like "compiler residuals" were **C-source idiom bugs** in
+the reconstructions, closable with the bc31 we have. This file is kept as a record of
+the mistake and its correction.
 
-## What we need
-- A **16-bit DOS command-line compiler** `BCC.EXE` (not the IDE, not TCW for Windows),
-  plus its matching `C0M.OBJ` (medium-model startup), `CM.LIB`, `EMU.LIB`/`MATHM.LIB`,
-  and `INCLUDE\` headers.
-- Medium memory model (the game links `C0M.OBJ`; far code, near data).
+## The two facts that settle it (both already in the repo)
+1. **Target build.** `docs/game-files.md`: the target is **Keen 4 v1.4 EGA,
+   GT Software, 1993-07-19** (SHA-256 `2e4617f1…`), *not* the December 1991 v1.0. The
+   original brief chose "Borland C++ 3.0 (Nov 1991)" by reasoning from a Dec-1991 ship
+   date — a date that does not apply to this binary.
+2. **Toolchain proof.** `docs/toolchain.md`: BC **3.1**'s `C0M.OBJ` matches the image's
+   first 712 bytes, and **107/107** `CM.LIB` `_TEXT` modules match byte-for-byte, in
+   library order. BC 3.0 matches only **74**; BC 2.0 only **47** (different `IOERROR`
+   table size, different `EXIT`/`EXEC`/`FBRK`/`SEARCHP`). No BC 3.0 build can pass
+   `verify.py` on `_TEXT`. **bc31 is the compiler.**
 
-## Best candidate: **Borland C++ 3.0** (retail, released Nov 1991)
-Reasoning from evidence gathered this session:
-- Keen 4 shipped **December 1991**. Borland C++ **3.1 is a 1992 release** (postdates
-  the game); **2.0** is Feb 1991; **3.0** is Nov 1991 — the current Borland C++ at
-  ship time.
-- The shipped runtime embeds `Borland C++ - Copyright 1991 Borland Intl.` (so it is
-  a *Borland C++* product, not *Turbo C++*; note this exact string is static branding
-  and is identical in 2.0/3.0/3.1, so it does NOT by itself pick the version).
-- Closeness test on a hard function (K4_MOD07, earlier): bc20 ~5/43, bc30 ~33/43,
-  bc31 ~35/43. **2.0 is ruled out** (codegen far off; also cannot compile module 2's
-  syntax cleanly). 3.0 and 3.1 are both close.
+## Proof the "residuals" were source bugs, not the compiler
+`ScaleViewUp` (`0x4E8E`, 733 B) was the flagship "7 compiler residuals, needs the exact
+1991 compiler" function. Under the **bc31 already in the repo**, fixing only the C source
+took it to **byte-exact (733/733, 0 codegen diffs)**. The bugs were:
 
-## Important caveat (read before spending money/time)
-My bc30 and bc31 produce **byte-identical** output on the probe function ScaleViewUp
-(both 729 bytes vs image 733, same 7 residuals). That means a generic 3.0-vs-3.1
-swap likely will NOT change the result — so a different 3.0 *point release* is only
-worth chasing if it is a genuinely different optimizer build. Two possibilities the
-acceptance test will distinguish:
-1. The shipping compiler is a specific 3.0x build whose optimizer differs from both
-   my bc30 and bc31 (keeps dead stores, allocates registers differently).
-2. Some residuals are **source-idiom**, not compiler — closable with the bc31 I
-   already have by finding the exact original C (as was done for MakeAndMaskTable,
-   which went 5 diffs -> 0 purely by idiom). Worth pursuing in parallel, free.
+| Symptom (was blamed on compiler) | Real C-source cause | Fix |
+|---|---|---|
+| Double store `mov [bp-0xa],0x21` ×2 | `step` was assigned twice in the source | duplicate the assignment |
+| Inner-loop `dx` push + dead `[bp-0x14]` spill | a 4-byte `byte far *` split into two `int`s | one `byte far *src` |
+| `tc`/`a5ca` `dx`-reuse, extra reloads | `((unsigned*)&tc)[1]` — `&tc` disables `-Z` | one `long g_lasttimecount`; no `&` |
+| scrn init store order | `scrn[1]=scrn[0]=…` vs image `scrn[0]=scrn[1]=…` | swap |
+| whole loop-tail codegen off | **wrong control flow**: `if(i!=total){…}`+`goto done` | `if(i==total)break;` then unguarded update; `if(a5c7)return;` (abort skips the `mod15_0990` cleanup) |
+| `i += g_a5ce` reg-cache vs add-to-memory | loop counter declared `int` | **`unsigned i`** |
 
-## The acceptance test (run on ANY candidate compiler)
-A correct compiler must reproduce BOTH, with the project's flags
-`bcc -c -mm -G -O -Z -f-`:
+The last one is the general lesson: an `int` vs `unsigned` loop counter changes bc31's
+compare form (`jbe`/`ja`) **and** its accumulate codegen (`add [mem],reg` vs load-to-reg).
 
-1. **MakeAndMaskTable must stay byte-exact** (regression guard). Source in
-   `docs/wip/K4_MOD02_MakeAndMaskTable.c`; compare to image `0x57CB..0x5839` (110 B,
-   expect DIFFS=0). Any compiler that breaks this is wrong.
+## The lesson (apply to every remaining "compiler-gap" function)
+When a reconstruction does not match, the cause is almost always one of these C-source
+issues — never the compiler:
+- a split `long`/`far *` local or global that should be a single 4-byte object;
+- an accidental `&local` (or `(T*)&x`) that disables `-Z` register tracking;
+- a duplicated assignment, or `goto`/explicit `return` epilogue vs `break`/fall-through;
+- **signed vs unsigned** on a counter or compared value (flips `jl/jg`↔`jb/ja` and
+  accumulate form);
+- wrong control-flow shape (guard inverted; early-exit that skips cleanup vs one that runs it).
 
-2. **ScaleViewUp must reproduce the three residual signatures** that bc31/bc30 do NOT.
-   Source in `docs/wip/K4_MOD02_ScaleViewUp_draft.c`; compare to image `0x4E8E`:
-   - **Size 733 bytes** (bc31 emits 729 — 4 short).
-   - **Double store** at image +0x55: `mov word [bp-0xa],0x21` appears **twice**
-     (0x4EDE and 0x4EE3). bc31 emits it once.
-   - **Inner-loop reg-alloc** (~+0x190): holds the `g_a0ef` segment in `dx`, stores a
-     dead copy to `[bp-0x14]`, and `push dx` for the RenderMaskedRow list arg. bc31
-     pushes the memory local instead.
-   - **tc store** (~+0x267): `mov [a5ca],dx` reusing `dx` (holds TimeCount low word);
-     bc31 reloads `[bp-0x12]`.
-   A compiler that emits the double store and 733-byte size is the right one.
+Re-audit the functions previously parked as "compiler residual": `RenderMaskedRow`
+(the suspected dead double-epilogue — it currently builds ~6 bytes short, which is why
+`ScaleViewUp`'s one remaining strict byte is a call displacement off by 6), module-7
+functions, `Func5E13`, `InsertHighScore`'s `dec si` high-score shift.
 
-   Quick harness: append the draft to a copy of `src/K4_MOD02.C`, build with the
-   candidate's INCLUDE path, and diff the `ScaleViewUp` symbol bytes against
-   `work/keen4.bin[0x4E8E:]` (see the per-function strict/mnemonic diff snippets used
-   throughout `docs/matching-progress.md`).
-
-## Where to look
-- **WinWorld** (winworldpc.com): "Borland C++ 3.0" and "3.1" DOS disk images (abandonware).
-- **archive.org**: search `Borland C++ 3.0 1991` / `Turbo C++ 3.0` disk sets.
-- Vintage-software forums / the `oldskool`/`VOGONS` community for exact point releases
-  (3.0, 3.01) and OEM variants.
-- Any id Software / Apogee tooling notes from 1991 naming the compiler build.
-
-## What to deliver back into the repo
-Drop the extracted tree at `work/tc/bc30real/` (BIN/BCC.EXE, LIB/, INCLUDE/), then
-point a build at it and run the acceptance test above. If it passes #2, wire it into
-`tools/dos.sh` (PATH + INCLUDE) and re-run `tools/progress.py`; the module-2 drafts
-should then link in order and `tools/verify.py` can be attempted for real.
+## The acceptance test is still useful — as a regression guard
+`tools/accept_compiler.sh` and the two probes (MakeAndMaskTable byte-exact; ScaleViewUp
+733 B) remain valid as a **regression guard** on the bc31 install and on source edits —
+not as a compiler search. `ScaleViewUp` now passes on bc31.
