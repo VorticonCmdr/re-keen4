@@ -25,6 +25,7 @@ def main():
     mod = omf.read(objf)[0]
     t = [s for s in mod.segs if s and 'TEXT' in (s.name or '').upper()][0]
     data = bytes(t.data)
+    tmask = bytes(t.mask) if t.mask else bytes(len(data))
     pubs = sorted((o, n[1:]) for n, (sn, o, _) in mod.publics.items() if sn == t.name)
     matches = [oo for oo, n in pubs if n == fn]
     if not matches:
@@ -52,15 +53,23 @@ def main():
                 and ii[pj + 1].bytes[0] == 0x0e and 'call' in ii[pj + 2].mnemonic:
             ncall += 1; pi += 1; pj += 3; continue
         if x.mnemonic != y.mnemonic or ('call' not in x.mnemonic and not x.mnemonic.startswith('j') and norm(x) != norm(y)):
-            diffs.append((x.address, y.address, f"{x.mnemonic} {x.op_str}", f"{y.mnemonic} {y.op_str}"))
+            # does mine's instruction carry a relocation? (any operand byte flagged
+            # in the OMF fixup mask -> the linker patches it, so a value diff here
+            # is link-resolved, not a real mismatch). o+x.address is the OBJ offset.
+            lo, hi = o + x.address, o + x.address + len(x.bytes)
+            has_reloc = any((k < len(tmask) and (tmask[k] & 1)) for k in range(lo, hi))
+            diffs.append((x.address, y.address, f"{x.mnemonic} {x.op_str}", f"{y.mnemonic} {y.op_str}", has_reloc))
         pi += 1; pj += 1
     aligned = (pi == len(mi) and pj == len(ii))
 
     def isreloc(d):
         m, i = d[2], d[3]
-        # a DGROUP global: mine shows a small near displacement [0]/[2]/[4]/.. (its
-        # own _DATA offset, pre-link) where the image has the final [0xNNNN] -- whether
-        # the operand is a load (ends in `]`) or a store (`[N], reg`).
+        # Authoritative: mine's instruction has a fixup in the OMF mask.
+        if d[4] and m.split()[0] == i.split()[0]:
+            return True
+        # Fallbacks (same-mnemonic operand reshapes the mask check may miss):
+        # a DGROUP global: mine shows a small near displacement [0]/[2]/.. (its own
+        # pre-link _DATA offset) where the image has the final [0xNNNN].
         mm = re.search(r'\[(\d+)\](?:,|$)', m)
         ii_ = re.search(r'\[0x[0-9a-f]{3,}\](?:,|$)', i)
         if mm and int(mm.group(1)) < 16 and ii_: return True
