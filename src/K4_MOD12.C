@@ -65,7 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
@@ -335,7 +334,7 @@ void Func1246A(obj *o)
 			return;
 		o->f16 = o->fe * 0x14;
 		o->f18 = 0xffd8;
-		g_c9a3 = o->f18 * g_a5ce;
+		g_c9a3 = o->f18 * tics;
 		o->f1c = (objtype *)0x350c;
 	}
 }
@@ -471,25 +470,25 @@ void Func126EC(obj *o)
 		dy = m->f22 - 0x20 - o->f22;
 	if (dy < 0)
 	{
-		g_c9a5 = g_a5ce * -0x20;
+		g_c9a5 = tics * -0x20;
 		if (g_c9a5 < dy)
 			g_c9a5 = dy;
 	}
 	else
 	{
-		g_c9a5 = g_a5ce * 0x20;
+		g_c9a5 = tics * 0x20;
 		if (g_c9a5 > dy)
 			g_c9a5 = dy;
 	}
 	if (dx < 0)
 	{
-		g_c9a3 = g_a5ce * -0x20;
+		g_c9a3 = tics * -0x20;
 		if (g_c9a3 < dx)
 			g_c9a3 = dx;
 	}
 	else
 	{
-		g_c9a3 = g_a5ce * 0x20;
+		g_c9a3 = tics * 0x20;
 		if (g_c9a3 > dx)
 			g_c9a3 = dx;
 	}
@@ -517,25 +516,25 @@ void Func127E0(obj *o)
 	dx = o->f40 - o->fa;
 	if (dx < 0)
 	{
-		g_c9a5 = g_a5ce * -0x20;
+		g_c9a5 = tics * -0x20;
 		if (g_c9a5 < dx)
 			g_c9a5 = dx;
 	}
 	else
 	{
-		g_c9a5 = g_a5ce * 0x20;
+		g_c9a5 = tics * 0x20;
 		if (g_c9a5 > dx)
 			g_c9a5 = dx;
 	}
 	if (dy < 0)
 	{
-		g_c9a3 = g_a5ce * -0x20;
+		g_c9a3 = tics * -0x20;
 		if (g_c9a3 < dy)
 			g_c9a3 = dy;
 	}
 	else
 	{
-		g_c9a3 = g_a5ce * 0x20;
+		g_c9a3 = tics * 0x20;
 		if (g_c9a3 > dy)
 			g_c9a3 = dy;
 	}
@@ -570,7 +569,7 @@ void Func12884(obj *o)
 void Func128E6(obj *o)
 {
 	mod6_1701(o);
-	if (mod21_0038() < g_a5ce << 4)
+	if (mod21_0038() < tics << 4)
 		o->f16 = -o->f16;
 	if (o->fc < 0x300)
 		mod4_1E7D(o);

@@ -1,6 +1,5 @@
 /* K4_MOD08.C -- Keen 4 module 8. Assembled from 22 drafts (tools/assemble_mod8.py). */
 #include "k4_m8.h"
-
 /* "99"/"SpawnShot: Bad dir!" literals relocated into the shared game-data block
    (K4_DATA.OBJ) at DGROUP 0x1846/0x1849/0x184c (Borland emits each literal once, in order) */
 extern char g_1846[], g_1849[], g_184c[];
@@ -294,9 +293,9 @@ void F_E548(objtype *ob)
 /* ---- F_E603 ---- */
 void F_E603(objtype *ob)
 {
-	ob->_3e = ob->_3e - g_a5ce;
-	g_c9a5 = ob->xmove * g_a5ce;
-	g_c9a3 = ob->ymove * g_a5ce;
+	ob->_3e = ob->_3e - tics;
+	g_c9a5 = ob->xmove * tics;
+	g_c9a3 = ob->ymove * tics;
 	if (ob->_3e <= 0) {
 		g_c9a5 -= ob->xmove * -ob->_3e;
 		g_c9a3 -= ob->ymove * -ob->_3e;
@@ -447,7 +446,7 @@ void F_EA1A(objtype *ob)
 /* ---- F_EA45 ---- */
 void F_EA45(objtype *ob)
 {
-	ob->_42[0] = ob->_42[0] + g_a5ce;
+	ob->_42[0] = ob->_42[0] + tics;
 	if ((int)ob->_42[0] > 0x3a)
 		ob->_42[0] = 0x3a;
 	ob->y = g_cb41[(int)ob->_42[0] / 2].y;
@@ -559,7 +558,7 @@ void F_EC84(objtype *ob)
 	} else if (ob->_3a == 0x11 && ob->_22[5] != ob->_30[0])
 		ob->y &= 0xff00;
 	if (ob->_36 == 0x11 || ob->_3a == 0x11) {
-		g_c9a3 = ((statetype *)ob->_1c)->_0e * g_a5ce * ob->_10;
+		g_c9a3 = ((statetype *)ob->_1c)->_0e * tics * ob->_10;
 		ob->x += g_c9a3;
 		ob->_22[1] += g_c9a3;
 		ob->_22[3] += g_c9a3;

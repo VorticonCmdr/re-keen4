@@ -1,7 +1,6 @@
 /* K4_MOD06.C -- Keen 4 module 6 (object movement / clipping, image 0xA335..0xBD7E).
  * Assembled from 39 drafts by tools/assemble_mod6.py. */
 #include "k4_m6.h"
-
 /* DGROUP 0x79C: slope-tile Y-offset lookup g_slope[floortile&7][sub-x].
  * row0=flat-solid(256), row1=empty(0), rows2-7 = the 6 slope profiles. */
 int g_slope[8][16] = {
@@ -616,7 +615,7 @@ void F_B3C7(objtype *ob)
 	ob->_12 = ob->_14 = g_c9a5 = g_c9a3 = 0;
 	shape = ob->_1e;
 	st = ob->_1c;
-	tc = F_B21E(ob, g_a5ce);
+	tc = F_B21E(ob, tics);
 	if (ob->_1c != st) { ob->_1a = 0; st = ob->_1c; }
 	while (tc != 0)
 	{
@@ -693,7 +692,7 @@ void F_B5C6(objtype *ob)
 {
 	long	i;
 
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -715,7 +714,7 @@ void F_B5C6(objtype *ob)
 void F_B645(objtype *ob)
 {
 	long i;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -737,7 +736,7 @@ void F_B645(objtype *ob)
 void F_B6C4(objtype *ob)
 {
 	long i;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++) {
+	for (i = g_a5ca - tics; i < g_a5ca; i++) {
 		if ((i == 0) & 3) {
 			ob->ymove++;
 			if (ob->ymove > 0x46) ob->ymove = 0x46;
@@ -753,7 +752,7 @@ void F_B72E(objtype *ob, int accel, int limit)
 	long i;
 
 	sign = ob->xmove & 0x8000;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -776,7 +775,7 @@ void F_B72E(objtype *ob, int accel, int limit)
 void F_B7CF(objtype *ob, int accel, int limit)
 {
 	long i;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -794,7 +793,7 @@ void F_B7CF(objtype *ob, int accel, int limit)
 void F_B847(objtype *ob, int accel, int limit)
 {
 	long i;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -822,7 +821,7 @@ void F_B8BF(objtype *ob)
 		step = 1;
 	else
 		step = 0;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -847,7 +846,7 @@ void F_B946(objtype *ob)
 		step = 1;
 	else
 		step = 0;
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	for (i = g_a5ca - tics; i < g_a5ca; i++)
 	{
 		if (i & 1)
 		{
@@ -873,21 +872,21 @@ void F_B9C5(objtype *ob, int a, statetype *b)
 void F_B9F9(objtype *ob)
 {
 	F_B5C6(ob);
-	g_c9a5 = ob->xmove * g_a5ce;
+	g_c9a5 = ob->xmove * tics;
 }
 
 /* ---- @BA15 F_BA15 ---- */
 void F_BA15(objtype *ob)
 {
 	F_B645(ob);
-	g_c9a5 = ob->xmove * g_a5ce;
+	g_c9a5 = ob->xmove * tics;
 }
 
 /* ---- @BA31 F_BA31 ---- */
 void F_BA31(objtype *ob)
 {
-	g_c9a5 = ob->xmove * g_a5ce;
-	g_c9a3 = ob->ymove * g_a5ce;
+	g_c9a5 = ob->xmove * tics;
+	g_c9a3 = ob->ymove * tics;
 }
 
 /* ---- @BA4F F_BA4F ---- */
@@ -996,7 +995,7 @@ void F_BC43(objtype *ob)
 	case 15: dy = -64; dx = -128; break;
 	case 5: dx = -128; break;
 	}
-	o->_3e = o->_3e + (*(int *)&g_a5ce);
+	o->_3e = o->_3e + (*(int *)&tics);
 	if (o->_3e > 10) {
 		o->_3e -= 10;
 		if (++o->_40 == 3)

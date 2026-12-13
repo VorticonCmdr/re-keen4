@@ -1,6 +1,5 @@
 /* K4_MOD09.C -- Keen 4 module 9. Assembled from 12 byte-exact drafts (tools/assemble_mod9.py). */
 #include "k4_m9.h"
-
 /* STAGE5: real far-string bytes TBD (placeholder initializers) */
 /* The 4 end-text far blocks live in FARSTR.OBJ as separate paragraph-aligned FAR_DATA segments
    (paragraphs 0x1fa6/1fac/1fb1/1fb3), so far-ptr refs resolve to paragraph:0 like the image; bcc
@@ -501,7 +500,7 @@ void F_FC69(objtype *ob)
 
 	xneg = ob->xmove < 0;
 	yflag = ob->ymove < 4;
-	ob->_42[1] = ob->_42[1] + g_a5ce;
+	ob->_42[1] = ob->_42[1] + tics;
 	if ((int)ob->_42[1] > 0x3c)
 		F_FB95(ob);
 	if (g_c64b && !g_c649) {
@@ -514,7 +513,7 @@ void F_FC69(objtype *ob)
 		if (g_a850)
 			ob->_0e = g_a850;
 	}
-	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++) {
+	for (i = g_a5ca - tics; i < g_a5ca; i++) {
 		if (!(i & 7)) {
 			if (ob->xmove > 12) dx = -3;
 			else if (ob->xmove > 0) dx = -1;
@@ -543,7 +542,7 @@ void F_FC69(objtype *ob)
 /* ---- F_FDF5 ---- */
 void F_FDF5(objtype *ob)
 {
-	ob->_42[1] = ob->_42[1] + g_a5ce;
+	ob->_42[1] = ob->_42[1] + tics;
 	if ((int)ob->_42[1] > 0x3c)
 		F_FB95(ob);
 	if (g_c64b && !g_c649) {
@@ -556,13 +555,13 @@ void F_FDF5(objtype *ob)
 		else
 			ob->_1c = 0x1a28;
 	}
-	g_c9a5 = g_c9a5 + ob->xmove * g_a5ce;
-	g_c9a3 = g_c9a3 + ob->ymove * g_a5ce;
+	g_c9a5 = g_c9a5 + ob->xmove * tics;
+	g_c9a3 = g_c9a3 + ob->ymove * tics;
 	if (g_c9a5 > 0)
 		ob->_0e = 1;
 	else if (g_c9a5 < 0)
 		ob->_0e = -1;
-	g_c9a3 = g_c9a3 + (g_a5ce << 2);
+	g_c9a3 = g_c9a3 + (tics << 2);
 }
 
 /* ---- F_FEA8 ---- */

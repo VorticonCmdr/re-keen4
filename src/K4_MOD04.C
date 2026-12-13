@@ -977,7 +977,6 @@ void Func8669(void)
 
 // ---- @08833 status-screen presenter support -----------------------------
 extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98;
-extern unsigned	g_a5ce;					// unsigned: forces jbe/jae in @08C0F
 extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
 extern void	mod16_06CF(void);			// mod16:06CF
 extern int	mod16_12D4(void);			// mod16:12D4 (returns scroll y)
@@ -1022,7 +1021,7 @@ void Func8833(void)
 		mod16_1C51();
 		if (g_a877 == 0xa8)
 			break;
-		g_a877 = g_a877 + (g_a5ce << 3);
+		g_a877 = g_a877 + (tics << 3);
 		if (g_a877 > 0xa8)
 			g_a877 = 0xa8;
 	}
@@ -1039,7 +1038,7 @@ void Func8833(void)
 		mod16_1C51();
 		if (g_a877 == 0)
 			break;
-		g_a877 = g_a877 - (g_a5ce << 3);
+		g_a877 = g_a877 - (tics << 3);
 		if (g_a877 < 0)
 			g_a877 = 0;
 	}
@@ -1193,19 +1192,19 @@ void Func8C0F(obj *o)
 		h = ((unsigned *)p)[5] - (g_c7d5 + 0xc00);
 	if (((unsigned *)p)[0xe] == 0xc20)
 	{
-		if (g_c63b + g_a5ce > 0xa7)
+		if (g_c63b + tics > 0xa7)
 			d4 = 0xa7 - g_c63b;
 		else
-			d4 = g_a5ce;
+			d4 = tics;
 		g_c63b += d4;
 		v = -d4 << 4;
 	}
 	else if (((unsigned *)p)[0xe] == 0xc7a)
 	{
-		if (g_c63b - g_a5ce < 0x21)
+		if (g_c63b - tics < 0x21)
 			d4 = g_c63b - 0x21;
 		else
-			d4 = g_a5ce;
+			d4 = tics;
 		g_c63b -= d4;
 		v = d4 << 4;
 	}
@@ -1225,7 +1224,7 @@ void Func8C0F(obj *o)
 			d6 = (d4 << 4) >> 7;
 			if (d6 > 0x30)
 				d6 = 0x30;
-			d6 = d6 * g_a5ce;
+			d6 = d6 * tics;
 			if (d6 < 0x10)
 			{
 				if (d4 < 0x10)
@@ -1423,7 +1422,7 @@ void Func9089(void)
 		if (g_a84a != 0)
 		{
 			if (g_a873 <= 8)
-				g_a873 = g_a873 + g_a5ce;
+				g_a873 = g_a873 + tics;
 			else
 				g_c647 = 1;
 			return;
@@ -1561,7 +1560,7 @@ void Func9308(void)
 		mod21_0010(0);
 	else
 		mod21_0010(1);
-	g_a5bf = g_a5ca = g_a5ce = 3;
+	g_a5bf = g_a5ca = tics = 3;
 
 	do
 	{
@@ -1593,7 +1592,7 @@ void Func9308(void)
 				}
 				if (g_c63d->f2 == 2)
 					goto on;
-				if (mod21_0038() < g_a5ce * 2)
+				if (mod21_0038() < tics * 2)
 					goto scratch;
 				if (g_c7d9)
 					goto scratch;
@@ -1670,7 +1669,7 @@ void Func9308(void)
 		mod16_1C51();
 		if (g_c653)
 		{
-			if ((g_c653 -= g_a5ce) < 0)
+			if ((g_c653 -= tics) < 0)
 				g_c653 = 0;
 		}
 		if (g_c6af)

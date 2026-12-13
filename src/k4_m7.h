@@ -33,7 +33,7 @@ extern byte     _seg *g_c923;			/* collision tables (id: tinf) */
 extern word g_rowoff[];				/* row byte-offset table @0xc9a7 */
 extern word g_a864, g_a866;			/* map width/height */
 extern long g_a5ca, g_cb39;			/* TimeCount, time threshold */
-extern int  g_a5ce;				/* tics */
+extern int  tics;				/* tics */
 extern int  g_cb3d, g_cb37;			/* motion/edge state */
 extern int  g_c9a3, g_c9a5;			/* signed y/x move accumulators */
 extern int  g_a850, g_a852, g_a854, g_a85c;	/* facing/level flags */

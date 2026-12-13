@@ -1,7 +1,6 @@
 /* K4_MOD07.C -- Keen 4 module 7 (object physics/think). Assembled from
  * 43 individually byte-exact drafts; see docs/wip/MOD07_ASSEMBLY_SPEC.md. */
 #include "k4_m7.h"
-
 typedef struct { word p0[10]; int _14; } other;   /* g_7af0 target */
 extern int g_13dc[], g_140c[], g_13f4[], g_13d4[], g_7ae2[];
 extern int g_98c, g_98e, g_11a2;
@@ -167,7 +166,7 @@ void F_BFD5(objtype *ob)
 	if (g_a850) {
 		ob->_1c = (statetype *)0x1094;
 		F_C39C(ob);
-		g_c9a5 = ob->_0e * ob->_1c->_0c * g_a5ce / 4;
+		g_c9a5 = ob->_0e * ob->_1c->_0c * tics / 4;
 		return;
 	}
 	if (g_c643 && !g_c641) {
@@ -210,7 +209,7 @@ void F_C105(objtype *ob)
 		return;
 	}
 	if ((ob->_36 & 0xfff8) != 0x18)
-		ob->_3e = ob->_3e + g_a5ce;
+		ob->_3e = ob->_3e + tics;
 	switch (ob->_40) {
 	case 0:
 		if (ob->_3e > 200) { ob->_40++; ob->_1c = (statetype *)0x9aa; ob->_3e = 0; }
@@ -266,7 +265,7 @@ void F_C252(objtype *ob)
 		tile = *mp;
 		if (g_c923[tile + 0x2dde] != 0 || g_c923[tile + 0x1716] != 0 || g_c923[tile + 0x227a] != 0)
 			return;
-		v = ((unsigned)g_a5ce < 4 ? 4 : (unsigned)g_a5ce) << 4;
+		v = ((unsigned)tics < 4 ? 4 : (unsigned)tics) << 4;
 		if (g_7af0 != 0)
 			v += ((other *)g_7af0)->_14;
 		ob->_28 += v;
@@ -320,7 +319,7 @@ void F_C39C(objtype *ob)
 		ob->_16 = ob->_0e << 4; ob->_18 = -0x30; g_c9a5 = 0; g_cb3d = 0x18;
 		return;
 	}
-	tmp = ((int *)&g_13be)[ob->_36 & 7] * g_a5ce;
+	tmp = ((int *)&g_13be)[ob->_36 & 7] * tics;
 	g_c9a5 += tmp;
 	if (ob->_1c == (statetype *)0x1094 && !ob->_42) {
 		M18_09E5(0);
@@ -341,11 +340,11 @@ void F_C548(objtype *ob)
 	int dy;
 	dy = ob->_3e - ob->_0a;
 	if (dy < 0) {
-		g_c9a5 = g_c9a5 - (g_a5ce << 4);
+		g_c9a5 = g_c9a5 - (tics << 4);
 		if (g_c9a5 > dy)
 			return;
 	} else if (dy > 0) {
-		g_c9a5 = g_c9a5 + (g_a5ce << 4);
+		g_c9a5 = g_c9a5 + (tics << 4);
 		if (g_c9a5 < dy)
 			return;
 	}
@@ -460,13 +459,13 @@ void F_C8CB(objtype *ob)
 		g_c649 = 1;
 	}
 	if (g_cb3d) {
-		if (g_cb3d <= (unsigned)g_a5ce) {
+		if (g_cb3d <= (unsigned)tics) {
 			g_c9a3 = ob->_18 * g_cb3d;
 			g_cb3d = 0;
 		} else {
-			g_c9a3 = ob->_18 * g_a5ce;
+			g_c9a3 = ob->_18 * tics;
 			if (!g_c6ad)
-				g_cb3d = g_cb3d - g_a5ce;
+				g_cb3d = g_cb3d - tics;
 		}
 		if (!g_c64b)
 			g_cb3d = 0;
@@ -522,10 +521,10 @@ void F_CA65(objtype *ob)
 			M6_1394(ob);
 		else
 			M6_1296(ob);
-		if (g_cb3d <= (unsigned)g_a5ce)
+		if (g_cb3d <= (unsigned)tics)
 			g_cb3d = 0;
 		else
-			g_cb3d = g_cb3d - g_a5ce;
+			g_cb3d = g_cb3d - tics;
 		if (!g_cb3d && ob->_1c->_1c)
 			ob->_1c = (statetype *)ob->_1c->_1c;
 	} else {
@@ -539,7 +538,7 @@ void F_CA65(objtype *ob)
 			ob->_0e = g_a850;
 		M6_13FE(ob, g_a850, 0x18);
 	} else {
-		g_c9a5 = g_c9a5 + ob->_16 * g_a5ce;
+		g_c9a5 = g_c9a5 + ob->_16 * tics;
 		if (ob->_16 > 0)
 			ob->_0e = 1;
 		else if (ob->_16 < 0)
@@ -741,7 +740,7 @@ void F_D10F(objtype *ob) { ob->_06 = 1; ob->_20 = 1; g_c9a3 = 0x80; }
 void F_D129(objtype *ob)
 {
 	M6_1315(ob);
-	g_c9a5 = ob->_16 * g_a5ce;
+	g_c9a5 = ob->_16 * tics;
 	if (M6_1260(ob) == 0)
 		g_7af2 = 1;
 }
@@ -977,12 +976,12 @@ void F_D812(objtype *ob)
 	} else if ((ob->_36 & 0xfff8) == 8) {
 		F_D159();
 	} else if (ob->_36 == 0x29) {
-		g_c9a5 = g_a5ce << 3;
+		g_c9a5 = tics << 3;
 		g_c9a3 = 0;
 		ob->_3e = 0;
 		M6_06A5(ob);
 	} else if (ob->_36 == 0x31) {
-		g_c9a5 = g_a5ce * -8;
+		g_c9a5 = tics * -8;
 		g_c9a3 = 0;
 		ob->_3e = 0;
 		M6_06A5(ob);
@@ -1002,11 +1001,11 @@ void F_D8CB(objtype *ob)
 	} else if ((ob->_36 & 0xfff8) == 8) {
 		F_D159();
 	} else if (ob->_36 == 0x29) {
-		g_c9a5 = g_a5ce << 3;
+		g_c9a5 = tics << 3;
 		g_c9a3 = 0;
 		M6_06A5(ob);
 	} else if (ob->_36 == 0x31) {
-		g_c9a5 = g_a5ce * -8;
+		g_c9a5 = tics * -8;
 		g_c9a3 = 0;
 		M6_06A5(ob);
 	} else if ((ob->_38 && ob->_0e == -1) || (ob->_3c && ob->_0e == 1)) {

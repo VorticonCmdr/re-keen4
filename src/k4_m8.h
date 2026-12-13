@@ -71,7 +71,7 @@ extern int g_a850;
 extern int g_a852;
 extern int g_15be[];
 extern int g_15ce[];
-extern int g_a5ce;
+extern int tics;
 extern int g_c9a5;
 extern int g_c9a3;
 extern int g_15d6[];

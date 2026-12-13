@@ -65,7 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
 extern unsigned	g_a86d;				// [0xa86d] map tile-ptr segment (plane 2)
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
@@ -228,7 +227,7 @@ void Func10F14(int x, int y)
 //===========================================================================
 void Func10F5E(obj *o)
 {
-	if (mod21_0038() < g_a5ce)
+	if (mod21_0038() < tics)
 		o->fe = (o->fa > g_a858->fa) ? 0xffff : 1;
 	mod6_13FE(o, o->fe, 0xa);
 	if (g_a858->f28 < o->f28 || (int)(g_a858->f24 - o->f28) > 0x400)
@@ -422,7 +421,7 @@ void Func112B0(obj *o)
 //===========================================================================
 void Func11307(obj *o)
 {
-	o->f3e = o->f3e + o->f40 * (int)g_a5ce;
+	o->f3e = o->f3e + o->f40 * (int)tics;
 	if (o->f3e > 0)
 	{
 		o->f3e = 0;
@@ -793,8 +792,8 @@ void Func11A96(obj *o)
 	unsigned	t;
 	unsigned	tile;
 
-	g_c9a5 = o->fe * 0xc * g_a5ce;
-	g_c9a3 = o->f10 * 0xc * g_a5ce;
+	g_c9a5 = o->fe * 0xc * tics;
+	g_c9a3 = o->f10 * 0xc * tics;
 	if (o->fe == 1)
 	{
 		t = o->f26 + g_c9a5;
@@ -934,7 +933,7 @@ void Func11EA1(obj *o)
 {
 	if (g_7af0 != o)
 		return;
-	g_c9a3 = g_a5ce << 4;
+	g_c9a3 = tics << 4;
 	o->f18 = 0;
 	if (o->fc + g_c9a3 - o->f3e >= 0x80)
 		o->f1c = (objtype *)0x31a6;

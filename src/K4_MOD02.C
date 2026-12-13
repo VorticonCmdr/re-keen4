@@ -56,7 +56,6 @@ extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
 extern int	g_a0db;
 extern long	g_tc;				// TimeCount @0xa5bf (long)
 extern long	g_ltc;				// lasttimecount @0xa5ca (long)
-extern unsigned	g_a5ce;
 extern unsigned	yscale_a0dd[];			// 0xa0dd ([bx-0x5f23])
 extern void	mod23_07DE(int a,int b);	// mod23:07DE
 extern int	mod14_0F51(void);		// mod14:0F51
@@ -353,7 +352,7 @@ void DrawView(void)
 	while (g_tc == g_ltc)
 		;
 	g_ltc = g_tc;
-	for (i = 0; i <= lim; i += g_a5ce)
+	for (i = 0; i <= lim; i += tics)
 	{
 		xf = (int)((long)g_a0d7 * (lim - i) / lim);
 		BlitHudSprite(i, xf);
@@ -433,8 +432,8 @@ L7:
 		do
 		{
 			y = g_tc;
-			g_a5ce = (unsigned)y - (unsigned)g_ltc;
-		} while (g_a5ce < 2);
+			tics = (unsigned)y - (unsigned)g_ltc;
+		} while (tics < 2);
 		g_ltc = y;
 		if (mod14_0F51())
 		{
@@ -794,13 +793,13 @@ void ScaleViewUp(void)
 		else
 			g_a0a3 = 0;
 		tc = g_tc;
-		g_a5ce = (unsigned)tc - (unsigned)g_lasttimecount;
+		tics = (unsigned)tc - (unsigned)g_lasttimecount;
 		g_lasttimecount = tc;
-		if (g_a5ce > 8)
-			g_a5ce = 8;
+		if (tics > 8)
+			tics = 8;
 		if (i == total)
 			break;
-		i += g_a5ce;
+		i += tics;
 		if (i > total)
 			i = total;
 		if (mod14_0F51())
@@ -1348,7 +1347,7 @@ void ScalerDriver(void)
 	unsigned	acc;
 	int		col;
 
-	g_a5ce = g_tc = g_ltc = 0;
+	tics = g_tc = g_ltc = 0;
 	asm	cli
 	asm	mov	dx,0x3ce
 	asm	mov	ax,5
@@ -1388,12 +1387,12 @@ void ScalerDriver(void)
 		g_74e4 ^= 1;
 		g_a0a3 = g_74e4 << 15;
 		t = g_tc;
-		g_a5ce = g_a5ce + ((unsigned)t - (unsigned)g_ltc);
+		tics = tics + ((unsigned)t - (unsigned)g_ltc);
 		g_ltc = t;
-		if (g_a5ce > 0x14)
-			g_a5ce = 0x14;
-		acc = acc + (g_a5ce >> 2);
-		g_a5ce &= 3;
+		if (tics > 0x14)
+			tics = 0x14;
+		acc = acc + (tics >> 2);
+		tics &= 3;
 		if (mod14_0F51() && LastScan != 0x3b)
 			LastScan = 0x39;
 		if (LastScan)

@@ -63,7 +63,6 @@ extern void	rf_0D63(int a,int b,int c,int d,int e,int f);	// mod16:0D63
 extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
 extern int	g_1fa0[];			// [0x1fa0] anim-base table
 extern int	mod21_0038(void);		// mod21:0038 (random/timer)
-extern unsigned	g_a5ce;				// [0xa5ce] tics
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
 extern void	mod7_13E9(void);		// mod7:13E9
 extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
@@ -207,13 +206,13 @@ void Func1023F(int x, int y)
 }
 
 //===========================================================================
-// @102AA - mark object visible (class 0x1ff4) if g_a5ce*8 exceeds the timer.
+// @102AA - mark object visible (class 0x1ff4) if tics*8 exceeds the timer.
 //===========================================================================
 void Func102AA(obj *o)
 {
 	int v = mod21_0038();
 
-	if ((g_a5ce << 3) > v)
+	if ((tics << 3) > v)
 		o->f1c = (objtype *)0x1ff4;
 }
 
@@ -687,11 +686,11 @@ void Func10B39(int x, int y)
 //===========================================================================
 void Func10BB9(obj *o)
 {
-	if (mod21_0038() < g_a5ce)
+	if (mod21_0038() < tics)
 		o->fe = -o->fe;
-	if (o->f10 == -1 && mod21_0038() < g_a5ce)
+	if (o->f10 == -1 && mod21_0038() < tics)
 		o->f10 = 1;
-	if (o->f10 == 1 && mod21_0038() < g_a5ce * 2)
+	if (o->f10 == 1 && mod21_0038() < tics * 2)
 		o->f10 = -o->f10;
 	mod6_13FE(o, o->fe, 0x14);
 	mod6_1517(o, o->f10, 0x14);

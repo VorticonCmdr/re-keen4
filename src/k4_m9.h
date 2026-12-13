@@ -73,7 +73,7 @@ extern char g_1bdb[];
 extern char g_1d43[];
 extern char g_1da7[];
 extern objtype *g_a85a;
-extern unsigned g_a5ce;
+extern unsigned tics;
 extern long g_a5ca;
 extern int g_a850;
 extern int g_a852;
