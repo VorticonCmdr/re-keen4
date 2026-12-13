@@ -1466,7 +1466,6 @@ void Func5E13(void)
 	CheckDemoState();
 }
 
-extern unsigned	levelChunk_7b6f[];
 extern unsigned	g_7aea, g_a5b1;
 extern void	mod15_0ADE(unsigned *p, int a);
 extern void	mod14_0D8F(unsigned a, unsigned b);
@@ -1483,14 +1482,14 @@ void LoadLevelChunk(int level)
 	mod3_0063();
 	level += 0x128a;
 	mod13_10F9(level);
-	chunk = (unsigned far *)MK_FP(levelChunk_7b6f[level], 0);
+	chunk = (unsigned far *)MK_FP((unsigned)grsegs[level], 0);
 	g_7aea = chunk[0];
 	DemoSize = chunk[1];
 	mod15_071B(&DemoBuffer, DemoSize);
 	mod15_0ADE(&DemoBuffer, 1);
 	_fmemcpy((void far *)MK_FP((unsigned)DemoBuffer, 0),
-		 (void far *)MK_FP(levelChunk_7b6f[level], 4), DemoSize);
-	mod15_0990(&levelChunk_7b6f[level]);
+		 (void far *)MK_FP((unsigned)grsegs[level], 4), DemoSize);
+	mod15_0990(&grsegs[level]);
 	mod14_0D8F((unsigned)DemoBuffer, DemoSize);
 	mod3_0593(1);
 	if (g_a5b1 != 0)

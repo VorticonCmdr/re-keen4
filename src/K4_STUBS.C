@@ -228,7 +228,6 @@ char in_resA[1];
 char in_resB[1];
 char in_scanflag[1];
 char leftedge_a0ff[1];
-char levelChunk_7b6f[1];
 char nopanflag[1];
 char numpages[1];
 char oldshooting[1];
@@ -249,7 +248,6 @@ char tedlevelnum[1];
 char thinktable[1];
 char vblsyncflag[1];
 char widths[1];
-char ylook_a5d6[1];
 char yscale_a0dd[1];
 
 /* ---- function stubs ---- */
