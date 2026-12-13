@@ -66,8 +66,6 @@ char g_7b5c[1];
 char g_7b5e[1];
 char g_7b60[1];
 char g_7b6e[1];
-char g_7d69[1];
-char g_7f81[1];
 char g_89a5[1];
 char g_a095[1];
 char g_a099[1];

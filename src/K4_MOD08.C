@@ -1,5 +1,6 @@
 /* K4_MOD08.C -- Keen 4 module 8. Assembled from 22 drafts (tools/assemble_mod8.py). */
 #include "k4_m8.h"
+extern word	grsegs[];	/* ID_CA grsegs (k4_m8.h, no ID_HEADS) */
 /* "99"/"SpawnShot: Bad dir!" literals relocated into the shared game-data block
    (K4_DATA.OBJ) at DGROUP 0x1846/0x1849/0x184c (Borland emits each literal once, in order) */
 extern char g_1846[], g_1849[], g_184c[];
@@ -30,7 +31,7 @@ void F_DE5B(void)
 /* ---- F_DED0 ---- */
 void F_DED0(word tile, word dest, word destseg, word width, word adv)
 {
-	word srcseg = g_7f81;
+	word srcseg = (unsigned)grsegs[521];
 	asm	mov	si,tile
 	asm	shl	si,1
 	asm	shl	si,1
@@ -73,7 +74,7 @@ void F_DF23(void)
 	word seg;
 
 	pp = (void far * far *)MK_FP(g_c7d7, 0x912);
-	seg = g_7d69;
+	seg = (unsigned)grsegs[253];
 	mod13_0B90(seg, *(word far *)MK_FP(seg, 0), *(word far *)MK_FP(seg, 2), *pp, 2);
 	mod13_0B90(seg, *(word far *)MK_FP(seg, 0), *(word far *)MK_FP(seg, 4), *pp, 4);
 	mod13_0B90(seg, *(word far *)MK_FP(seg, 0), *(word far *)MK_FP(seg, 6), *pp, 6);
@@ -105,10 +106,10 @@ void F_DFA7(objtype *obj)
 		return;
 	changed = 0;
 	if ((g_7ad2 >> 16) != ob->_3e || ob->_40 != (int)g_7ad2) {
-		seg = g_7d69;
+		seg = (unsigned)grsegs[253];
 		width = *(int far *)MK_FP(seg, 0x10);
 		adv = *(int far *)MK_FP(seg, 8);
-		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 4;
+		p = (byte far *)MK_FP((unsigned)grsegs[253], 0) + *(int far *)MK_FP(seg, 0) + adv + width * 4;
 		ltoa(g_7ad2, buf, 10);
 		len = strlen(buf);
 		for (i = 9; i > len; i--)
@@ -125,10 +126,10 @@ void F_DFA7(objtype *obj)
 	}
 	v = g_7ada;
 	if (ob->_42[0] != v) {
-		seg = g_7d69;
+		seg = (unsigned)grsegs[253];
 		width = *(int far *)MK_FP(seg, 0x10);
 		adv = *(int far *)MK_FP(seg, 8);
-		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 7;
+		p = (byte far *)MK_FP((unsigned)grsegs[253], 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 7;
 		if (v > 99)
 			strcpy(buf, g_1846);
 		else
@@ -146,10 +147,10 @@ void F_DFA7(objtype *obj)
 		changed = 1;
 	}
 	if (ob->_42[1] != g_7aec) {
-		seg = g_7d69;
+		seg = (unsigned)grsegs[253];
 		width = *(int far *)MK_FP(seg, 0x10);
 		adv = *(int far *)MK_FP(seg, 8);
-		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 2;
+		p = (byte far *)MK_FP((unsigned)grsegs[253], 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 2;
 		if (g_7aec > 99)
 			strcpy(buf, g_1849);
 		else

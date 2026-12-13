@@ -30,7 +30,6 @@ extern void	Func6390(void),Func6283(void),Func6616(void),
 		Func681F(void),Func699C(void),Func6A0D(void);
 extern void	(*thinktable[3])(void);			// [0x7b62]
 
-extern memptr	g_7f81;	/* grsegs[521] -- shared w/ MOD08 */
 extern byte	g_6025;					// [0x6025]
 extern byte	far fardata_2032[];			// far table @ 20320
 
@@ -168,7 +167,7 @@ register unsigned	seg;
 	ca_182D(0);
 
 	MM_SetLock(&grsegs[3],1);
-	MM_SetLock(&g_7f81,1);
+	MM_SetLock(&grsegs[521],1);
 	MM_SetLock(&grsegs[522],1);
 	MM_SetLock(&grsegs[122],1);
 	MM_SetLock(&grsegs[123],1);
