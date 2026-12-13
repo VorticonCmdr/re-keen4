@@ -325,3 +325,34 @@ Defined the two statetypes that sit between g_slope and module 6's strings:
   stays 30B; _14 is only ever used on objtype in code, so no code change.
 Module 6 _DATA now ddiff DIFFS=0 over 368B (0x79C..0x8EC: g_slope 256 + 2 statetypes 60 +
 strings). Code unaffected (objdiff still matches all functions up to the F_B0D0 keystone).
+
+## DGROUP data is reloc-dense (855 far pointers) -> use a reloc-driven data OBJ generator
+Counted from work/KEEN4U.EXE's DOS relocation table (verify.py-style parse):
+- code 0..1F210: 2030 relocs (far-call segments -- handled by code recon + alias_inject)
+- far-data 1F210..2F350: 44 relocs
+- DGROUP-data 2F350..36830: **855 relocs** (offsets 0x8CC..0x6F94)
+- (reloc @0x8CC validates the table: it is module 6's g_state89c think-pointer, already
+  reconstructed as real C -- so the table is accurate and directly usable.)
+
+### Why per-module hand-written C is impractical here
+Game modules 7-12 initialized data is dominated by statetype/objtype tables whose
+think/contact/react fields are FAR pointers into each module's own _TEXT (e.g. module 7
+@0x990: seg 0x0BD7 = K4_MOD07_TEXT, offsets 0x0395/0x14A9/0x1AA2...). 855 such pointers
+across the game modules, each needing its target function named, is a huge manual effort.
+Module 7 alone: int direction tables (0x90C-0x98C, scalar, easy) THEN a long statetype table.
+
+### Recommended: tools/gen_data_obj.py (reloc-table-driven, mechanical, byte-exact)
+Emit ONE K4_DATA.OBJ covering game-module DGROUP data (0x90C up to the engine _DATA start),
+linked at list position 7 (modules 7-12 contribute empty _DATA, so it lands exactly at 0x90C):
+1. LEDATA = the exact image bytes for the region (so every NON-reloc byte, incl. pointer
+   OFFSET words, is byte-exact by construction -- ddiff checks offsets, masks segments).
+2. At each of the region's reloc slots (from the DOS table), emit a segment-only BASE FIXUPP
+   (OMF loc type 5) so the slot becomes a relocation (matches verify.py's reloc-target set)
+   while the image's offset word is preserved. Frame/target = the slot's target segment,
+   referenced by an EXTDEF to any public in it (code segs have F_* publics; map seg->module
+   via segmap). A segment-only fixup needs only the target segment, not the exact symbol.
+3. PUBDEF (DGROUP group index, per the near-data rule) every undefined g_/cfg_/in_ data
+   symbol at its (offset - region_base) in the LEDATA segment. Drop those from K4_STUBS.C.
+This is byte-exact by construction and avoids naming 855 pointer targets. Engine-module
+(13-23) _DATA must then be verified/positioned the same way (ddiff), plus _BSS and the
+far-data + resource headers (AUDIOHED/EGAHEAD/MAPHEAD as prebuilt .OBJ). Then drop K4_STUBS.C.
