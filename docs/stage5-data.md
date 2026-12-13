@@ -500,3 +500,20 @@ matter for the far-offset that code references resolve to. The hard work is the 
   0x5B00  MAPHEAD (~0xABCD magic + offsets) [UNDEFINED]
   then:   dicts (audiodict/EGAdict ~1KB each), ID_MM/ID_CA/ID_US_2 zero buffers, more tables
 Gaps still to pin: 0x102-0x950, 0xAF4-0x1110, and everything after MAPHEAD.
+
+## CRITICAL: image far-segment ORDER != modules.txt link order (far-region blocker)
+Verified ID_IN far data is a contiguous block @image 0x1FB60-0x1FD04 (far 0x950-0xAF4): ID_IN5
+@0x1FB60 (128, 66 nonzero all match), ID_IN6 @0x1FBE0, ID_IN7 @0x1FC60, ID_IN8 @0x1FCE0 (36, 35
+nonzero match) -- 0x80 stride, unambiguous.
+But my build's TLINK map orders FAR_DATA as: c0 _FARDATA, ID_US_A FAR_DATA (0x102), K4_MOD09 (4x2),
+ID_CA5_DATA (0x128F=4751), ID_IN5.. -- i.e. ID_CA's 4751-byte buffer sits BEFORE ID_IN, putting
+ID_IN at far 0x13E0. The image has ID_IN at far 0x950, so ID_CA's buffer is NOT before ID_IN in
+the image. => the ORIGINAL far-segment order differs from my modules.txt link order.
+NOTE near _DATA (DGROUP) DID match link order (gen_data_obj byte-exact), so FAR_DATA uses a
+different ordering than near data. The gap 0x102-0x950 (~0x84E=2126 B) in the image is too small
+for ID_CA (4751), so ID_CA/ID_MM/ID_US_2 zero buffers come LATER in the image than my link places
+them.
+BLOCKER: matching the far region requires reproducing the original FAR_DATA segment order (not
+just filling the ~44 KB of undefined content). Next: determine TLINK's FAR_DATA ordering rule /
+the original link or segment-declaration order that yields US_A, [small], ID_IN @0x950, ...,
+fardata_2032 @0x1110, AUDIOHEAD @0x20C0, EGAHEAD, MAPHEAD, then the big zero buffers.
