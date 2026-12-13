@@ -557,13 +557,16 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 	word		bitacc;		/* [bp-0xe]*/
 	int		n;		/* [bp-0x10]*/
 	register int	si;		/* list element -> SI */
-	register int	dx;		/* offt value; DI asm-reserved -> DX scratch
-	   WIP 132/442 b. Solved: both-register (DI reserved by the asm fills so the
-	   lone reg-var slot goes to si=list, dx falls to DX scratch); do-while for the
-	   non-inverted 'jle skip'. Remaining: Borland emits a dead 'jmp skip' loop-back
-	   (idiom u) after the do-while exit that this form omits; same dead-jmp artifact
-	   recurs in the and_phase->or_read loop. Needs the while(1){..;if(c)continue;
-	   break;} shape with break retargeted to or_phase without an extra hop. */
+	register int	dx;		/* offt value; DI asm-reserved -> DX scratch.
+	   STATUS vs image 0x4CCF: 0 real codegen diffs (body byte-exact), but 441 B vs
+	   447 B -- 6 bytes short. The image keeps a SECOND function epilogue (0x1b9,
+	   after the term-block epilogue at 0x1b3): the two `if(dx>rbound)return;` guards
+	   and the term-block `if(bitacc>7)` skip-branch all target 0x1b9, while the
+	   term-body fall-through flows to 0x1b3. bc31 here merges all exits into the one
+	   epilogue 0x1b3. Trigger for the non-merged duplicate epilogue not yet found
+	   (trailing `return;` is optimized away; goto-to-end-label merges too). This is
+	   the only gap; it shifts every later function by 6 B at link, so it blocks the
+	   in-order MATCH until resolved. See docs/matching-progress.md correction note. */
 
 	mask = bitacc = 0;
 	rbound = 0x140 - xc;
