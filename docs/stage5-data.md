@@ -517,3 +517,15 @@ BLOCKER: matching the far region requires reproducing the original FAR_DATA segm
 just filling the ~44 KB of undefined content). Next: determine TLINK's FAR_DATA ordering rule /
 the original link or segment-declaration order that yields US_A, [small], ID_IN @0x950, ...,
 fardata_2032 @0x1110, AUDIOHEAD @0x20C0, EGAHEAD, MAPHEAD, then the big zero buffers.
+
+### Refinement on the far-order blocker
+Confirmed ID_CA5_DATA has NO LEDATA in my OBJ (raw scan: only _DATA seg carries LEDATA; the far
+buffer is length-only = uninitialized). Yet my TLINK places it EARLY (1F350, module order). The
+image places the big zero buffers (ID_CA/ID_MM/ID_US_2) LATE. So the difference is a linker
+PLACEMENT behavior: the original build appends uninitialized far buffers AFTER the initialized far
+data, whereas my TLINK keeps them in module-encounter order within class FAR_DATA.
+HYPOTHESIS to test next: the original uninitialized far buffers are in a class that sorts after
+"FAR_DATA" (e.g. a FAR_BSS-like class), or a TLINK option/order controls it. Initialized far
+content (ID_US_A, ID_IN5/6/8, fardata_2032, AUDIOHEAD/EGAHEAD/MAPHEAD) packs first (far 0x0..),
+uninitialized buffers follow. Reproducing this ordering is the prerequisite before a far blob can
+be positioned byte-exact.
