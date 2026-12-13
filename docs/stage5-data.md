@@ -452,3 +452,19 @@ Undefined breakdown (362):
 
 The far-data resource headers are the most self-contained next step (binary extraction, like
 K4_DATA but FAR_DATA class); BSS + descriptive/g_<hex> unification is the larger coupled piece.
+
+## Far-region layout (partial map, groundwork for reconstruction)
+Located defined FAR_DATA segments in the image by distinctive-content matching:
+  far 0x00000  ID_US_A FAR_DATA    258   (start of far region)
+  far 0x00950  ID_IN5_DATA         128
+  far 0x009D0  ID_IN6_DATA         128
+  far 0x00AD0  ID_IN8_DATA          36
+The large module far segments (ID_MM5_DATA 14400, ID_CA5_DATA 4751) are mostly ZEROS
+(far-BSS-like buffers) so they have no distinctive window to locate -- they occupy space but
+carry little content. The real undefined content is the resource headers (audiohead@0x212D0=
+far 0x20C0, EGAhead@0x21560=far 0x2350, maphead@0x24D10=far 0x5B00) + audiodict/EGAdict +
+tables (fardata_2032 etc.). Far layout is per-module FAR_DATA in link order, same model as
+DGROUP: a gap-filling blob (like gen_data_obj) plus the modules' own far segments positioned
+by link order. Reconstructing it is a coherent multi-step effort (map every segment's order,
+wrap the resource-header binaries, verify by far-offset ddiff) -- the next coherent unit after
+this session.
