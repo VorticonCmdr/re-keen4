@@ -44,8 +44,13 @@ def main():
     norm = lambda ins: re.sub(r'0x[0-9a-f]+', 'N', ins.op_str)
     while pi < len(mi) and pj < len(ii):
         x, y = mi[pi], ii[pj]
-        if x.bytes[0] == 0x9a and y.bytes[0] == 0x0e:   # same-module far call
+        # same-module far call, backward/earlier callee: mine 9a.. vs image `push cs; call near`
+        if x.bytes[0] == 0x9a and y.bytes[0] == 0x0e:
             ncall += 1; pi += 1; pj += 2; continue
+        # same-module far call, forward/later callee: linker pads to `nop; push cs; call near`
+        if x.bytes[0] == 0x9a and y.bytes[0] == 0x90 and pj + 2 < len(ii) \
+                and ii[pj + 1].bytes[0] == 0x0e and 'call' in ii[pj + 2].mnemonic:
+            ncall += 1; pi += 1; pj += 3; continue
         if x.mnemonic != y.mnemonic or ('call' not in x.mnemonic and not x.mnemonic.startswith('j') and norm(x) != norm(y)):
             diffs.append((x.address, y.address, f"{x.mnemonic} {x.op_str}", f"{y.mnemonic} {y.op_str}"))
         pi += 1; pj += 1
@@ -53,9 +58,14 @@ def main():
 
     def isreloc(d):
         m, i = d[2], d[3]
-        mm = re.search(r'\[(\d+)\]$', m)
-        if mm and int(mm.group(1)) < 16 and re.search(r'\[0x[0-9a-f]{3,}\]', i): return True
+        # a DGROUP global: mine shows a small near displacement [0]/[2]/[4]/.. (its
+        # own _DATA offset, pre-link) where the image has the final [0xNNNN] -- whether
+        # the operand is a load (ends in `]`) or a store (`[N], reg`).
+        mm = re.search(r'\[(\d+)\](?:,|$)', m)
+        ii_ = re.search(r'\[0x[0-9a-f]{3,}\](?:,|$)', i)
+        if mm and int(mm.group(1)) < 16 and ii_: return True
         if '[0]' in m and re.search(r'\[0x', i): return True
+        # far index with a disp-0 (reloc'd near base) vs the linked [reg-0xNNNN]
         if re.search(r'\[\w+\]$', m) and re.search(r'\[\w+ [-+] 0x', i): return True
         return False
     real = [d for d in diffs if not isreloc(d)]
