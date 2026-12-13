@@ -810,3 +810,161 @@ void ScaleViewUp(void)
 	mod15_0990(&g_a0ed);
 	mod15_0990(&g_a0ef);
 }
+
+extern unsigned	g_a834;
+extern unsigned	g_23a[4];		/* 0x23a: GC plane-bit table (8 bytes) */
+extern void	mod22_0152(void);
+extern void	mod22_035C(int a, int b, int c);
+extern void	mod23_0AD7(int a);
+extern void	mod14_0FA0(long v, int c);
+extern int	rand(void);
+
+void DissolveScreen(void)
+{
+	int		j;		/* bp-2  */
+	int		t;		/* bp-4  */
+	int		i;		/* bp-6  */
+	int		plane;		/* bp-8  */
+	unsigned	srccol;		/* bp-0xa */
+	int		c;		/* bp-0xc */
+	unsigned	destbase;	/* bp-0xe */
+	int		rowstart;	/* bp-0x10 */
+	int		rowend;		/* bp-0x12 */
+	int		planew;		/* bp-0x14 */
+	unsigned	bittab[4];	/* bp-0x1c */
+	unsigned	col[0x140];	/* bp-0x29c */
+	unsigned	prog[0xc8];	/* bp-0x42c */
+
+	bittab[0] = g_23a[0];
+	bittab[1] = g_23a[1];
+	bittab[2] = g_23a[2];
+	bittab[3] = g_23a[3];
+	for (i = 0; i < 0x140; i++)
+		col[i] = i;
+	for (i = 0; i < 0x140; i++)
+	{
+		j = (int)(0x140L * rand() / 0x8000L);
+		t = col[j];
+		col[j] = col[i];
+		col[i] = t;
+	}
+	for (i = 0; i < 0xc8; i++)
+		prog[i] = col[i];
+	mod22_0152();
+	if (g_74e4)
+	{
+		g_a836 = g_a0a1 + 0x7c;
+		g_a834 = g_a0a1;
+	}
+	else
+	{
+		g_a836 = g_a0a1;
+		g_a834 = g_a0a1 + 0x7c;
+	}
+	mod23_07DE(g_a834, 0);
+	mod22_035C(0, 0, 0x6d);
+	planew = g_a834 - g_a836;
+	asm	mov	es,[g_a830]
+	for (i = 0; i < 0x168; i++)
+	{
+		rowstart = i - 0xa0;
+		if (rowstart < 0)
+			rowstart = 0;
+		rowend = i;
+		if (rowend >= 0xc8)
+			rowend = 0xc7;
+		for (c = rowstart; c <= rowend; c++)
+		{
+			destbase = g_a836 + ylook_a5d6[c];
+			for (plane = 0; plane < 2; plane++)
+			{
+				srccol = col[prog[c]];
+				if (++prog[c] == 0x140)
+					prog[c] = 0;
+				asm {
+					mov	cx, srccol
+					mov	si, cx
+					and	si, 7
+					cli
+					mov	dx, 0x3ce
+					mov	al, 8
+					mov	ah, byte ptr bittab[si]
+					out	dx, ax
+					sti
+					mov	si, destbase
+					shr	cx, 1
+					shr	cx, 1
+					shr	cx, 1
+					add	si, cx
+					mov	di, si
+					add	di, planew
+					mov	dx, 0x3c4
+					mov	ax, 0x102
+					out	dx, ax
+					mov	dx, 0x3ce
+					mov	ax, 4
+					out	dx, ax
+					mov	bl, byte ptr es:[si]
+					xchg	byte ptr es:[di], bl
+					mov	dx, 0x3c4
+					mov	ax, 0x202
+					out	dx, ax
+					mov	dx, 0x3ce
+					mov	ax, 0x104
+					out	dx, ax
+					mov	bl, byte ptr es:[si]
+					xchg	byte ptr es:[di], bl
+					mov	dx, 0x3c4
+					mov	ax, 0x402
+					out	dx, ax
+					mov	dx, 0x3ce
+					mov	ax, 0x204
+					out	dx, ax
+					mov	bl, byte ptr es:[si]
+					xchg	byte ptr es:[di], bl
+					mov	dx, 0x3c4
+					mov	ax, 0x802
+					out	dx, ax
+					mov	dx, 0x3ce
+					mov	ax, 0x304
+					out	dx, ax
+					mov	bl, byte ptr es:[si]
+					xchg	byte ptr es:[di], bl
+				}
+			}
+		}
+		mod23_0AD7(1);
+		if (mod14_0F51())
+			if (g_a5c7 != 0x3b)
+				g_a5c7 = 0x39;
+		if (g_a5c7 != 0)
+		{
+			asm {
+				cli
+				mov	dx, 0x3ce
+				mov	ax, 0xff08
+				out	dx, ax
+				sti
+				cli
+				mov	dx, 0x3c4
+				mov	ax, 0xf02
+				out	dx, ax
+				sti
+			}
+			return;
+		}
+	}
+	asm {
+		cli
+		mov	dx, 0x3ce
+		mov	ax, 0xff08
+		out	dx, ax
+		sti
+		cli
+		mov	dx, 0x3c4
+		mov	ax, 0xf02
+		out	dx, ax
+		sti
+	}
+	mod14_0FA0(0x1a4L, 0);
+}
