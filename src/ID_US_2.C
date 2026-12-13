@@ -190,6 +190,8 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 				USL_CompCustom(UserCall call,struct UserItem far *item),
 #ifdef KEEN
 				USL_TwoCustom(UserCall call,struct UserItem far *item),
+				USL_JerkyCustom(UserCall call,struct UserItem far *item),
+				USL_CJGamepad(UserCall call,struct UserItem far *item),
 #endif
 				USL_PongCustom(UserCall call,struct UserItem far *item);
 
@@ -210,6 +212,7 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 		{DefRButton(sc_N,"NO SOUND EFFECTS")},
 		{DefRButton(sc_P,"PC SPEAKER")},
 		{DefRButton(sc_A,"ADLIB/SOUNDBLASTER")},
+		{DefRButton(sc_Q,"QUIET ADLIB/SOUNDBLASTER")},
 		{uii_Bad}
 	};
 	UserItemGroup   far soundgroup = {8,0,CP_SOUNDMENUPIC,sc_None,soundi};
@@ -236,12 +239,12 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 	// Load/Save game menu
 	UserItem far loadsavegamei[] =
 	{
-		{uii_Button,ui_Normal,sc_None},
-		{uii_Button,ui_Normal,sc_None},
-		{uii_Button,ui_Normal,sc_None},
-		{uii_Button,ui_Normal,sc_None},
-		{uii_Button,ui_Normal,sc_None},
-		{uii_Button,ui_Normal,sc_None},
+		{uii_Button,ui_Normal,2},	/* hotkeys = scancodes of keys 1..6 */
+		{uii_Button,ui_Normal,3},
+		{uii_Button,ui_Normal,4},
+		{uii_Button,ui_Normal,5},
+		{uii_Button,ui_Normal,6},
+		{uii_Button,ui_Normal,7},
 		{uii_Bad}
 	};
 	UserItemGroup   far loadgamegroup = {4,3,CP_LOADMENUPIC,sc_None,loadsavegamei,USL_LoadCustom};
@@ -249,17 +252,19 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 
 	// Options menu
 	UserItemGroup   far scoregroup = {0,0,0,sc_None,0,USL_ScoreCustom};
-	UserItemGroup   far compgroup = {0,0,0,sc_None,0,USL_CompCustom};
 #ifdef KEEN
 	UserItemGroup   far twogroup = {0,0,0,sc_None,0,USL_TwoCustom};
+	UserItemGroup   far jerkygroup = {0,0,0,sc_None,0,USL_JerkyCustom};
 #endif
+	UserItemGroup   far compgroup = {0,0,0,sc_None,0,USL_CompCustom};
 	UserItem far optionsi[] =
 	{
 		{DefFolder(sc_S,"",&scoregroup)},
-		{DefFolder(sc_C,"",&compgroup)},
 #ifdef KEEN
 		{DefFolder(sc_T,"",&twogroup)},
+		{DefFolder(sc_M,"",&jerkygroup)},
 #endif
+		{DefFolder(sc_C,"",&compgroup)},
 		{uii_Bad}
 	};
 	UserItemGroup   far optionsgroup = {8,0,CP_OPTIONSMENUPIC,sc_None,optionsi};
@@ -307,18 +312,21 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 	// Joystick #1 & #2
 	UserItemGroup   far joy1group = {CustomGroup(CP_JOYSTICKMENUPIC,sc_None,USL_Joy1Custom)};
 	UserItemGroup   far joy2group = {CustomGroup(CP_JOYSTICKMENUPIC,sc_None,USL_Joy2Custom)};
+	UserItemGroup   far joy3group = {CustomGroup(CP_JOYSTICKMENUPIC,sc_None,USL_CJGamepad)};
 
 	// Config menu
 	UserItem far configi[] =
 	{
 		{DefFolder(sc_S,"SOUND",&soundgroup)},
 		{DefFolder(sc_M,"MUSIC",&musicgroup)},
+		{DefFolder(sc_O,"OPTIONS",&optionsgroup)},
 		{uii_Folder,ui_Separated,sc_K,"USE KEYBOARD",uc_None,&keysgroup},
-		{DefFolder(sc_None,"USE JOYSTICK #1",&joy1group)},
-		{DefFolder(sc_None,"USE JOYSTICK #2",&joy2group)},
+		{DefFolder(2,"USE JOYSTICK #1",&joy1group)},
+		{DefFolder(3,"USE JOYSTICK #2",&joy2group)},
+		{DefFolder(sc_G,"",&joy3group)},
 		{uii_Bad}
 	};
-	UserItemGroup   far configgroup = {8,0,CP_CONFIGMENUPIC,sc_None,configi,USL_ConfigCustom};
+	UserItemGroup   far configgroup = {0,0,CP_CONFIGMENUPIC,sc_None,configi,USL_ConfigCustom};
 
 	// Main menu
 	UserItemGroup   far ponggroup = {0,0,0,sc_None,0,USL_PongCustom};
@@ -330,7 +338,7 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 		{DefFolder(sc_C,"CONFIGURE",&configgroup)},
 		{DefButton(sc_R,nil),uc_Return},        // Return to Game/Demo
 		{DefButton(sc_E,"END GAME"),uc_Abort},
-		{DefFolder(sc_B,"PADDLE WAR",&ponggroup)},
+		{DefFolder(sc_P,"PADDLE WAR",&ponggroup)},
 		{DefButton(sc_Q,"QUIT"),uc_Quit},
 		{uii_Bad}
 	};
