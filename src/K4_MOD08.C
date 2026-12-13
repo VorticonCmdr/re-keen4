@@ -110,7 +110,7 @@ void F_DFA7(objtype *obj)
 		width = *(int far *)MK_FP(seg, 0x10);
 		adv = *(int far *)MK_FP(seg, 8);
 		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 4;
-		mod0_30A0(g_7ad2, buf, 10);
+		ltoa(g_7ad2, buf, 10);
 		len = strlen(buf);
 		for (i = 9; i > len; i--)
 			DED0_FP(0x29, ++p, width, adv);
@@ -133,7 +133,7 @@ void F_DFA7(objtype *obj)
 		if (v > 99)
 			strcpy(buf, g_1846);
 		else
-			mod0_30A0((long)v, buf, 10);
+			ltoa((long)v, buf, 10);
 		len = strlen(buf);
 		for (i = 2; i > len; i--)
 			DED0_FP(0x29, ++p, width, adv);
@@ -154,7 +154,7 @@ void F_DFA7(objtype *obj)
 		if (g_7aec > 99)
 			strcpy(buf, g_1849);
 		else
-			mod0_30A0((long)g_7aec, buf, 10);
+			ltoa((long)g_7aec, buf, 10);
 		len = strlen(buf);
 		for (i = 2; i > len; i--)
 			DED0_FP(0x29, ++p, width, adv);

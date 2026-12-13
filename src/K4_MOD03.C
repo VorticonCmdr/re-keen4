@@ -113,9 +113,7 @@ extern unsigned char g_a5c7;				// last scancode @0xa5c7
 extern int	g_a848, g_a84a, g_a852;			// control info
 extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 extern int	g_a5c5;					// demo buf seg
-extern int	mod0_3172(char *name, int a, int b);	// open/creat
-extern void	mod0_3caa(int h, void *buf, int n);	// write
-extern void	mod0_2d1b(int h);			// close
+/* open/write/close come from <io.h> via ID_HEADS.H (CM.LIB) */
 extern void	mod1_0223(char *s);			// mod1:0223 error print
 extern int	g_474a;					// @0x474a vbl adjust
 extern int	g_a85c;					// @0xa85c
@@ -558,13 +556,13 @@ void Func6AA6(void)
 		if (g_7b0a[0] >= '0' && g_7b0a[0] <= '9')
 		{
 			demname[4] = g_7b0a[0];
-			handle = mod0_3172(demname, 0x8102, 0x8180);
+			handle = open(demname, 0x8102, 0x8180);
 			if (handle == -1)
 				mod1_0223("EndDemoRecord:  Cannot write demo file!");
-			mod0_3caa(handle, &g_a86f, 2);
-			mod0_3caa(handle, &g_a862, 2);
+			write(handle, &g_a86f, 2);
+			write(handle, &g_a862, 2);
 			mod13_0132(handle, MK_FP(g_a5c5, 0), (unsigned long)g_a862);
-			mod0_2d1b(handle);
+			close(handle);
 		}
 		mod14_0DCD();
 	}

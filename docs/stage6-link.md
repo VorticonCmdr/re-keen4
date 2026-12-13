@@ -246,3 +246,16 @@ RESOLUTION PLAN: the 5 CM.LIB routines are NOT yet pulled into the link (source 
 so aliasing needs them referenced by real name. Rename source refs to close/open/write/ltoa (no
 inline) + handle memset's -O intrinsic (declare without <mem.h> prototype, or #pragma intrinsic-)
 to keep the explicit far CALL the image uses. Verify each call-site push order matches the image.
+
+## UPDATE: open/write/close resolved via real CM.LIB names (module 3 byte-exact)
+mod0_3172/3caa/2d1b were the standard FAR-pointer CM.LIB io routines. K4_MOD03.C now uses the
+real open/write/close (declared via <io.h> through ID_HEADS.H, `const void _FAR *` buffers) and
+compiles to _open/_write/_close, pulled from CM.LIB -- module 3 stays 17/17 byte-exact, link clean.
+KEY: io.h's _FAR buffers matched the image (image pushes FAR ptrs for these), confirming they are
+genuine CM.LIB far routines.
+BUT mod0_30A0 (long->string) and mod0_310A (memset-like) push NEAR buffers in the image (e.g.
+`lea ax,[bp-0xa]; push ax` -- 1 word), so they are NOT the standard far ltoa/memset; renaming to
+ltoa broke module 8 (21/22 -> 3/22, reverted). They + mod0_057D (startup fn-table dispatcher) stay
+as mod0_* and need PUBDEF-alias resolution to the actual module-0 symbol, not a rename.
+STATUS: 11 of 14 hard fn refs resolved (6 m2_->mod3, us_06A9, us_0244, open, write, close).
+Remaining 3: mod0_30A0, mod0_310A, mod0_057D.
