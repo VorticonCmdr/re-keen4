@@ -240,3 +240,40 @@ Referenced by ADDRESS (es:dx) in the INT 10h call, not indexed — which is why
 no disp16 ref exists. These + the mask/bitmask tables are reached by module-2
 functions that are **not yet written** (@0x4E8E palette-fade, and others through
 0x61B6). So module-2 DATA stays blocked on writing module-2 CODE.
+
+## Stage-5 progress + corrections (this session)
+
+**Tooling:** `tools/ddiff.py <OBJ> <dgroup_off_hex> [seg]` now exists (committed) —
+byte-compares an OBJ data segment vs image DGROUP (base 0x2F350), masking reloc
+slots. The `_TEXT`-counterpart of fdiff. (The old scratchpad chkdata.py is gone.)
+
+**Verified byte-exact (DIFFS=0):**
+- K4_MOD01 `_DATA` @0xAA, 324 B (0xAA..0x1ED).
+- K4_MOD02 `_DATA` @0x1EE, 84 B (0x1EE..0x241) — the 7 const tables (pal_1ee[18]
+  incl the 0x1FF word-align zero, chunkTable[4]w, pal_208[17], palette2[17],
+  g_22a[8], g_232[8], g_23a[4]w). Defined file-scope in DGROUP order; code stays
+  byte-exact. **Module 2 DGROUP data is COMPLETE.**
+- K4_MOD03 `_DATA` @0x244, 10 B ("DEMO?.CK4\0") — matches, but INCOMPLETE.
+
+**CORRECTION to the earlier "module-2 string pool" note:** the strings at 0x244
+(DEMO?.CK4, Game Over!, Record a demo, Try Again, Exit to Shadowlands, ...) are
+**K4_MOD03's data, not module 2's**. Module 2 emits only its 84-byte const block.
+The 2 bytes at 0x242-0x243 are inter-module link padding (module 3's data word-
+aligns to 0x244).
+
+**The recurring string-pool task:** a module's string literals land in `_DATA` in
+reference (token) order ONLY when the code contains them as INLINE literals. Many
+reconstructed modules currently reference strings via `extern char g_xxxx[]`
+(e.g. K4_MOD03 has its strings only in `//` comments + externs), so they don't
+emit. Reconstructing each module's string pool = replace the extern refs with the
+inline literals at their use sites, in order, then `ddiff` extends the match. Code
+bytes are unaffected (a literal and a near-ptr extern both compile to a reloc-
+masked disp16 push).
+
+**Remaining Stage-5 roadmap (per module, cumulative offset):** const tables (define
+file-scope) + string pool (inline literals) for modules 3-12 and the ID_* engine
+modules (several already have _DATA present but UNVERIFIED vs image); then the
+resource-header binary includes (AUDIOHED 0x212D0 / EGAHEAD 0x21560 / MAPHEAD
+0x24D10 via a BINOBJ step) and the far-BSS frames (grneeded 0x2A880, 0x2BB10).
+Verify each with `ddiff <OBJ> <cumulative_off>`; the exact inter-module offsets
+firm up at the Stage-6 link.
