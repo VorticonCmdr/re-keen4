@@ -212,8 +212,8 @@ void Quit(char *error)
 	{
 		mod13_1575();
 		ca_10F9(0x127f);
+		screen = g_a06d;
 	}
-	screen = g_a06d;
 	vw_030D(0);
 	vw_02DD(0x28);
 	ShutdownId();
