@@ -127,3 +127,33 @@ So symbol unification is the LARGE task on the link path (not a quick tool): ~24
 several naming conventions, some targeting static functions. Best tackled per defining
 module (make its referenced functions public under the exact names callers use), verified
 by the shrinking undefined-symbol count on re-link.
+
+## BUILT (2026-12-13): tools/alias_inject.py -- OMF alias injector works
+TASM 3.1 has no ALIAS directive and TLINK no alias option, and #define renaming collides
+with the engine headers' real decls (ID_CA.H etc.) AND risks byte-exactness. The chosen
+mechanism is an OMF PUBDEF injector: for each placeholder EXTDEF (auto-discovered from the
+compiled OBJs), add a PUBDEF record to the DEFINING module's OBJ exporting that name at the
+target function's offset. A PUBDEF adds only a symbol-table entry -- no code/data bytes --
+so the linked image is byte-for-byte identical, and callers are never touched.
+
+Mapping: obj_offset = caller_offset - (module_start & 0xF), required to land exactly on a
+_TEXT public. Keystone modules {2,6,8,20} additionally search +0..12 for the upstream
+shortfall. Wired into build.sh between compile and link (ALIAS_INJECT=1 default).
+
+Result: link undefined 603 -> 404. 199 function aliases injected across 19 modules.
+Byte-exactness confirmed unchanged (ID_CA 37/37, ID_VW 46/46, K4_MOD01 9/9 post-inject).
+
+### Remaining undefined (404)
+- ~278 data: 264 g_XXXX + 14 cfg_ (+ in_cc81/cc83 etc. are data, matched as fn-ref false
+  positives but skipped). -> Stage 5.
+- ~50 function refs still unresolved:
+  - ASM modules not yet in the injector map: mod21 = ID_US_A.ASM, mod23 = ID_VW_A.ASM
+    (vwa_*). Add with their OBJ + asm segment name (may not end _TEXT).
+  - mod16 = ID_RF (11: M16_/mod16_0D44,0F13,12D4,131B,13C5,1629,183E,1C51): don't hit a
+    public at exact pad -- likely STATIC targets in ID_RF, or an internal shift; investigate.
+  - module 0 (mod0_057D,2d1b,30A0,310A,3172,3caa): startup/runtime (C0M.OBJ + CM.LIB) --
+    targets live in the library, not a reconstructed module; special handling.
+  - m2_* (6: think-table callbacks) + scattered mod5/7/9/11/12 refs: STATIC targets not
+    exported by the defining module -> make them public (or inject at computed offset once
+    the target function is located in the image).
+- 8 CM.LIB fns (STRCPY/STRCAT/STRLEN/LTOA/ATOL/CPUTS/FSTRCPY): map externs to CM.LIB names.

@@ -53,6 +53,15 @@ while read -r addr file extra; do
 done < "$LIST"
 tools/dos.sh -d src "$@"
 
+# Stage-6 symbol unification: inject OMF alias PUBDEFs into the freshly-compiled
+# .OBJs so the reconstruction's ad-hoc inter-module placeholder names (modN_XXXX etc.)
+# resolve at link. PUBDEFs add only symbol-table entries -- no code/data bytes -- so
+# the linked image stays byte-for-byte exact. (ALIAS_INJECT=0 to skip.)
+if [ "${ALIAS_INJECT:-1}" = 1 ]; then
+    "${PYBIN:-/Users/valentin/projects/dosgames/Reachfor/compiler/venv/bin/python}" \
+        tools/alias_inject.py || echo "alias_inject skipped/failed (continuing)" >&2
+fi
+
 # response file for TLINK: startup first, then the modules in list order
 {
     printf '%s\\C0M.OBJ' "$LIB"
