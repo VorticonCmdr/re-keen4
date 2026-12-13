@@ -45,6 +45,18 @@ extern unsigned g_a86b;
 extern word g_rowoff[];
 extern word g_a866;
 extern void far mod16_0F13(int far *, int, int, int, int, int);
+/* STALL (sharpened by lead): mine 119B vs image 126B. Full decode is correct
+ * (buf[i]=*ptr+1; ptr+=mapwidth; then mod16_0F13). The 7B gap is ONE register
+ * tie-break: the image puts ob in DI and keeps i on the stack [bp-2] (frame
+ * 0x6a), using SI purely as the `les si` far-deref scratch (reloaded each
+ * iteration). bc31 here loads ob FIRST -> ob lands in SI (1st reg slot) -> DI is
+ * free -> i enregisters in DI (frame 0x68), and the deref falls back to `les bx`.
+ * The lever is ob->DI, which needs ob to be the 2nd register candidate with a
+ * NAMED 1st candidate occupying SI -- but the only SI user here is the unnamed
+ * deref scratch, so declaration-order tricks and &i (spills i but still ob->SI)
+ * do not reproduce it. Mine is STRICTLY BETTER optimized; matching needs bc31 to
+ * leave a free register unused. Treat as a known allocation residual (cf. the
+ * dup-epilogue keystone) until a source lever is found. */
 void F_EDD7(objtype *ob)
 {
 	int i;
