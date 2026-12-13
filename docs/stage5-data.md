@@ -566,3 +566,15 @@ far units. REALISTIC far-region path: reconstruct the original LINK ORDER (resou
 + per-module far segments interspersed) from the full far layout, OR extract the whole 64 KB as one
 blob mapping every far symbol's offset from the image's far-pointer relocations. Both are large
 focused efforts; the content is richer/more interleaved than first modeled.
+
+### DECISIVE: far pointers are per-segment <paragraph>:0000 -> single-blob approach RULED OUT
+Histogram of far-data segment immediates in code (67 distinct paragraphs, see far-segment-map.txt):
+EVERY far reference is to a paragraph base with offset 0 (e.g. fardata_2032 @far 0x1110 -> seg
+0x2032 = 0x1F21+0x111:0000; hot seg 0x2A88 @far 0xB670 = 0x1F21+0xB67:0000, 33 refs). So each far
+symbol/array is PARAGRAPH-ALIGNED and loaded as seg:0. A single combined far blob would make bcc
+emit blob_base:large_offset (different bytes than the image's own_paragraph:0000) -> code mismatch.
+CONCLUSION: the far region must be reproduced as separately-paragraphed FAR_DATA segments at their
+exact bases, i.e. reproduce the original far-segment ORDER + SIZES so each lands on its image
+paragraph. far-segment-map.txt is the paragraph list (order + gaps => sizes) to drive that. This
+also means the per-module far segments + resource-header OBJs must be link-ordered to hit these
+paragraphs -- the core remaining Stage-5 task, now fully specified by the map.
