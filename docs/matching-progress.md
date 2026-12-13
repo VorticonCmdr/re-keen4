@@ -1852,3 +1852,23 @@ if(g_a5c7)return;`). DrawView is the template; copy its asm/idioms verbatim.
 So @0x4E8E is an ADAPTATION of DrawView (lower risk than from-scratch), but it
 pulls in the palette data table — confirming the code/data entanglement. This is
 the concrete starting point for the next module-2 work session.
+
+## Findings from drafting module-2 @0x4E8E (ScaleViewUp)
+
+1. **Approach validated**: a first-draft ScaleViewUp (adapting DrawView's EGA
+   inline-asm + fixed-point idioms, palette2 as a masked extern) compiles and its
+   **54-byte prefix is byte-exact** at the correct position (image 0x4E8E). Diffs
+   begin at +0x36 (the BuildScaleTables/MM_GetPtr region) — the fixed-point and
+   fill-loop bodies need iteration. Draft saved: `docs/wip/K4_MOD02_ScaleViewUp_draft.c`
+   (WIP, ~599 diffs). Not added to K4_MOD02.C — it is enabled, and a WIP function
+   would drop progress.py below 100%.
+
+2. **RenderMaskedRow hits the dead-code-replication blocker** — and is already
+   enabled. The image emits TWO consecutive identical epilogues at 0x4E82 and
+   0x4E88 (`pop di;pop si;mov sp,bp;pop bp;retf` ×2); my bc31 emits one, so my
+   RenderMaskedRow is ~6 bytes short. **progress.py `--resync` masked this** and
+   counts it as matching. So the enabled "73,041 B / 100%" is `--resync`-optimistic:
+   at least one enabled function (RenderMaskedRow) is NOT strictly byte-exact, and
+   the dead-code blocker is therefore already present in the enabled set, not only
+   in the disabled K4_MOD07. Strict `RESULT: MATCH` is further off than the
+   `--resync` metric implies — consistent with the compiler-gap conclusion.
