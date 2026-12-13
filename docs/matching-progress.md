@@ -1898,3 +1898,27 @@ The 7 residuals, all optimizer-behavior (not logic):
 Not added to enabled K4_MOD02.C (would drop progress.py to 99%); draft banked for
 when the exact compiler build is available. Reinforces: the wall is the 1991
 compiler, reproducibly, even on a cleanly reconstructed from-scratch function.
+
+### @0x57CB MakeAndMaskTable BYTE-EXACT (DIFFS=0) -- and the in-order chain
+
+Reconstructed the triple-nested AND-mask table builder at 0x57CB byte-for-byte
+(110/110 bytes, zero diffs). Two micro-fixes got it from 5 diffs to 0:
+- `test di,si` operand order -> write `if (inner & outer)` (not `outer & inner`).
+- image does `inc si` then `inc ptr` -> put `ptr++` in the for-increment
+  (`for(inner=0; inner<0x100; inner++, ptr++)`), not the loop body.
+Loop vars `unsigned` (image `jb`); `inner`->SI (1st reg var), `outer`->DI (2nd).
+Banked: `docs/wip/K4_MOD02_MakeAndMaskTable.c`.
+
+**This proves the compiler gap is complexity-specific**: bc31 reproduces simple
+functions byte-exact; only functions with specific optimizer behaviors (dead-store
+replication, register-allocation spills, redundant-load elimination) diverge.
+
+**The in-order chain is the real MATCH gate.** objdiff/progress.py compares in
+LINK ORDER from the module base. A byte-exact function still shows as NOT matching
+if any preceding function is wrong-sized: MakeAndMaskTable (0x57CB) is byte-exact
+against its image position, yet progress.py counts it 8/9 because ScaleViewUp
+(0x4E8E) is 4 bytes short (its compiler-gap double-store etc.) and 0x516B/0x542C
+are unwritten, so the cumulative offset is wrong. => A single missing dead-store
+byte anywhere shifts every downstream function out of place. This is precisely why
+`verify.py RESULT: MATCH` requires the exact 1991 Borland build: logic-correct C is
+necessary but not sufficient; every function must also be byte-identical in size.
