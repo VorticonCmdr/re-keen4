@@ -161,3 +161,31 @@ identifying that accessor (Stage-4/Stage-5 entanglement): a plain `static` array
 only lands in `_DATA` when referenced, and its position follows token order.
 Next: trace which near pointer global is initialized to `0x1EF`/`0x209` (grep the
 image for `mov word [ptr], 0x1ef` / `0x209`), which names the accessor.
+
+## Scope survey (enabled-module `_DATA`)
+
+progress.py measures the **code** segment only; it says nothing about DGROUP
+data.  Current initialized `_DATA` defined per enabled module:
+
+| module | _DATA B | status |
+|--------|--------:|--------|
+| K4_MOD01 | 324 | **matched** (0xAA–0x1ED, DIFFS=0) |
+| K4_MOD02 | 0 | const tables (0x1EF–0x243) + strings undefined |
+| K4_MOD03 | 10 | partial |
+| K4_MOD04 | 129 | partial |
+| K4_MOD05 | 123 | partial |
+| K4_MOD10/11/12 | 0 | undefined |
+| ID_CA/IN/MM/RF/SD/US_1/VW | 367/847/349/676/143/918/285 | present, unverified vs image |
+| ID_VW_A.ASM | 5818 | present (far tables in the asm wrapper) |
+
+Total defined ≈ **9,991 B** of the ~29,750 B initialized DGROUP region
+(`0xAA`–`0x74E0`).  So ~20 KB of DGROUP data is still unreconstructed, and only
+module 1's is verified byte-exact.  Each module's data is reconstructed the same
+way (static tables just above their callers; strings follow in reference order)
+and verified with `chkdata.py <OBJ> <cumulative_dgroup_off>`.
+
+CAVEAT: progress.py uses objdiff `--resync`, which realigns streams and so can
+report a function as matching even when instructions are **reordered** (e.g.
+K4_MOD01 Quit's `screen=g_a06d` placement).  Strict byte-exactness — the real
+`RESULT: MATCH` requirement — must be confirmed at the Stage-6 link, or with a
+strict per-function byte compare.
