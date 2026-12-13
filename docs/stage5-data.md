@@ -478,3 +478,25 @@ this session.
 These are binary blobs to wrap as FAR_DATA OBJs with exact image bytes. Positioning is by
 link order within the far region (coupled, same as DGROUP) -- the whole far region must be
 reconstructed as one coherent unit for it to be byte-exact and correctly placed.
+
+## KEY FINDING: module far segments are mostly ZERO buffers (far-region strategy simplified)
+Located every content-bearing far segment; result:
+  CONTENT: ID_US_A FAR_DATA @far 0x0 (258), ID_IN5 @0x950 (128), ID_IN6 @0x9D0 (128),
+           ID_IN8 @0xAD0 (36)   -- ~550 bytes total
+  ZERO (uninitialized buffers, can't/needn't locate by content):
+           ID_MM5_DATA 14400, ID_CA5_DATA 4751, ID_IN7 128, all 11 ID_US_2 segs (~1292),
+           K4_MOD09 4x2  -- ~20.6KB of ZEROS
+So of the 65,856-byte far region, the module segments contribute ~550 B content + ~20.6 KB zeros;
+the remaining ~44 KB is the UNDEFINED real content (resource headers + far tables + Huffman dicts).
+IMPLICATION: the zero buffers' exact bytes are trivially matched (zeros); their positions only
+matter for the far-offset that code references resolve to. The hard work is the ~44 KB of content.
+
+### Refined far layout (by far offset = linear - 0x1F210)
+  0x0000  ID_US_A FAR_DATA (258)
+  0x0950  ID_IN5/6/7/8 (4x ~128)            [0xAF4 end]
+  0x1110  fardata_2032 (4016=0xFB0)         -> ends exactly at 0x20C0  [UNDEFINED content]
+  0x20C0  AUDIOHEAD (656)                   -> 0x2350                  [UNDEFINED]
+  0x2350  EGAHEAD (14256)                   -> 0x5B00                  [UNDEFINED]
+  0x5B00  MAPHEAD (~0xABCD magic + offsets) [UNDEFINED]
+  then:   dicts (audiodict/EGAdict ~1KB each), ID_MM/ID_CA/ID_US_2 zero buffers, more tables
+Gaps still to pin: 0x102-0x950, 0xAF4-0x1110, and everything after MAPHEAD.
