@@ -54,8 +54,6 @@ extern void	mod15_071B(unsigned *p, unsigned long size);	// MM_GetPtr
 // --- @0483E (view-render loop) ---
 extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
 extern int	g_a0db;
-extern long	g_tc;				// TimeCount @0xa5bf (long)
-extern long	g_ltc;				// lasttimecount @0xa5ca (long)
 extern unsigned	yscale_a0dd[];			// 0xa0dd ([bx-0x5f23])
 extern void	mod23_07DE(int a,int b);	// mod23:07DE
 extern int	mod14_0F51(void);		// mod14:0F51
@@ -348,10 +346,10 @@ void DrawView(void)
 	t12 = t10 - w140;
 	lim = abs(t12);
 	g_a0a3 = g_74e4 = 0;
-	g_ltc = g_tc;
-	while (g_tc == g_ltc)
+	lasttimecount = TimeCount;
+	while (TimeCount == lasttimecount)
 		;
-	g_ltc = g_tc;
+	lasttimecount = TimeCount;
 	for (i = 0; i <= lim; i += tics)
 	{
 		xf = (int)((long)g_a0d7 * (lim - i) / lim);
@@ -431,10 +429,10 @@ L7:
 			g_a0a3 = 0;
 		do
 		{
-			y = g_tc;
-			tics = (unsigned)y - (unsigned)g_ltc;
+			y = TimeCount;
+			tics = (unsigned)y - (unsigned)lasttimecount;
 		} while (tics < 2);
-		g_ltc = y;
+		lasttimecount = y;
 		if (mod14_0F51())
 		{
 			if (LastScan != 0x3b)
@@ -682,7 +680,6 @@ term:
 }
 
 extern unsigned	g_a0ed, bufferofs;
-extern long	g_lasttimecount;	/* 0xa5ca (a5ca=lo, a5cc=hi) */
 extern void	mod22_0641(unsigned a,int b,int c,int d,int e);
 extern void	mod15_0990(unsigned *p);
 
@@ -792,9 +789,9 @@ void ScaleViewUp(void)
 			g_a0a3 = 0x7c;
 		else
 			g_a0a3 = 0;
-		tc = g_tc;
-		tics = (unsigned)tc - (unsigned)g_lasttimecount;
-		g_lasttimecount = tc;
+		tc = TimeCount;
+		tics = (unsigned)tc - (unsigned)lasttimecount;
+		lasttimecount = tc;
 		if (tics > 8)
 			tics = 8;
 		if (i == total)
@@ -1347,7 +1344,7 @@ void ScalerDriver(void)
 	unsigned	acc;
 	int		col;
 
-	tics = g_tc = g_ltc = 0;
+	tics = TimeCount = lasttimecount = 0;
 	asm	cli
 	asm	mov	dx,0x3ce
 	asm	mov	ax,5
@@ -1386,9 +1383,9 @@ void ScalerDriver(void)
 		mod23_07DE(g_a0a3, 0);
 		g_74e4 ^= 1;
 		g_a0a3 = g_74e4 << 15;
-		t = g_tc;
-		tics = tics + ((unsigned)t - (unsigned)g_ltc);
-		g_ltc = t;
+		t = TimeCount;
+		tics = tics + ((unsigned)t - (unsigned)lasttimecount);
+		lasttimecount = t;
 		if (tics > 0x14)
 			tics = 0x14;
 		acc = acc + (tics >> 2);
