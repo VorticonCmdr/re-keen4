@@ -602,9 +602,9 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
-		g_a5bd, g_c6b1, g_7a98, g_c6b7, g_c6bb,
-		g_c6b9;					// flags (Keyboard entries folded out)
+extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4, g_474a,
+		g_a5bd, g_c6b1, g_7a98,
+		g_c6b9;					// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern int	g_a5d0;					// view/scroll state
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
@@ -629,7 +629,7 @@ void Func7E23(void)
 		mod16_0D44();
 		lasttimecount = TimeCount;
 	}
-	if (g_c6c7)				/* paused */
+	if (Paused)				/* paused */
 	{
 		mod18_0B09();
 		mod22_0982();
@@ -638,7 +638,7 @@ void Func7E23(void)
 		mod22_0A84();
 		mod14_0EED();
 		mod16_0D44();
-		g_c6c7 = 0;
+		Paused = 0;
 		mod18_0AFE();
 	}
 	if (LastScan == 0x3b)
@@ -712,12 +712,12 @@ void Func7E23(void)
 	}
 	if (g_7af4 && Keyboard[29] && LastScan == 0x1f)
 	{
-		if (g_c6b7)
+		if (SoundMode)
 		{
 			mod18_073F(0);
 			mod18_07C4(0);
 		}
-		else if (g_c6bb)
+		else if (AdLibPresent)
 		{
 			mod18_073F(2);
 			g_c6b9 = 0;
@@ -1469,7 +1469,7 @@ extern void	mod13_09A8(int chunk);		// mod13:09A8 CA_CacheGrChunk
 extern void	mod22_0152(void), mod22_016F(void);	// mod22:0152 / 016F
 extern void	mod14_0FA0(long a, int b);	// mod14:0FA0
 extern void	mod18_0B56(int a, int song);	// mod18:0B56 SD_StartMusic
-extern int	g_c6b5, g_a871;			// music-on flag / reload-title flag
+extern int	g_a871;			// music-on flag / reload-title flag (MusicMode->MusicMode)
 int	g_396[20] = {0,4,3,3,2,2,4,3,1,1,1,2,2,2,2,2,2,1,3,-1};	// per-level song table @0x396
 
 //===========================================================================
@@ -1491,7 +1491,7 @@ void Func9209(unsigned level)
 		song = g_396[lv];
 	if (song == -1)
 		return;
-	if (g_c6b5 != 1)
+	if (MusicMode != 1)
 		return;
 	mod15_0F6D(0);
 	mod13_09A8(song + 0x9c);
