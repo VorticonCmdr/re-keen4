@@ -6,12 +6,19 @@
  * the =score/=count fill the rest, and `g_highscores[i] = newentry` rep-movsw's
  * the whole 0x40 B in. Compare is a signed long on .score, then unsigned on
  * .count. for-init uses the comma operator (i=0, insertpos=-1) to emit i first.
- * RESIDUALS (109 strict diffs, all one family, NOT logic):
- *   - `g_highscores[j-1]` in the shift loop: image emits `dec si; shl si; add
- *     base`; bc31 folds -1 into the displacement (`shl si; add base-0x40`, no
- *     dec). That 1-byte difference cascades the whole +0x78..+0xf9 block. This is
- *     an addressing-mode codegen divergence (compiler-version), same family as
- *     ScaleViewUp -- re-check when the shipping compiler is sourced.
+ * RESIDUALS (109 strict diffs, all one family, a SOURCE/reg-alloc idiom -- NOT a
+ * compiler gate; bc31 is the correct compiler, see docs/compiler-sourcing.md):
+ *   - `g_highscores[j-1]` in the shift loop: image emits `mov si,[bp-4]; dec si;
+ *     shl si,cl; add si,base`; bc31 folds -1 into the base displacement
+ *     (`shl si,cl; add si,base-0x40`, no dec). That 1-byte difference cascades the
+ *     +0x78..+0xf9 block. Confirmed addressing-mode, and it is DRIVEN BY REGISTER
+ *     ALLOCATION: in a standalone where `j` lives in a register bc31 always folds
+ *     (no dec), regardless of writing `[j-1]`, `[j+1]` shift-up, or a precomputed
+ *     `k=j-1`. The image's `dec` form appears because here `j` is a STACK local
+ *     ([bp-4]) under the full function's register pressure. So it resolves only
+ *     with the whole function's real register context (integrate + match in place),
+ *     not by rewriting the index expression in isolation. (ScaleViewUp @0x4E8E was
+ *     the same lesson: all "residuals" were source, closed under the bc31 we have.)
  *   - +0x10a: near call to DrawHighScores(0x5F59) -- far lcall in isolation.
  * Needs externs: HiScore g_highscores[]; g_str242[]; g_a5bb,g_a5b1,g_7aea,g_a5b7,
  *   g_a5b9 (unsigned); strcpy; mod3_0593(int); mod16_1C51(); Func5F59()=
