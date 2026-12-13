@@ -2049,3 +2049,35 @@ general method for every remaining "compiler-gap" function is in the rewritten
 `docs/compiler-sourcing.md`: look for split long/far* objects, `&local` casts that kill
 `-Z`, duplicated assignments, goto-vs-break epilogues, signed/unsigned counters, and wrong
 control-flow shape — never blame the compiler.
+
+---
+
+## RenderMaskedRow epilogue — precisely characterized (still 6 B short), 2026-12-13
+
+The body is **byte-identical** to the image through +0x1b2. The ONLY divergence: the image
+keeps TWO identical 6-byte epilogues — A @0x1b3 (reached by the term-body fall-through, the
+function's implicit end) and B @0x1b9 (shared target of all THREE explicit `return`s: the
+or_phase guard +0xf6 `jmp`, the and_phase guard +0x15a `jg`, the term-skip +0x17b `jbe`).
+bc31 (-O, mandatory for the body) **cross-jump-merges B into A**, so my build emits ONE
+epilogue, the 3 return-jumps retarget 0x1b3, and the function is 441 B vs the image's 447.
+Net diff = 3 jump-displacement bytes + the missing 6-byte epilogue B.
+
+Minimal-repro bisection (scratchpad `ep.c`, all under the real flags `-G -O -Z -f-`):
+- **1 guard return + inverted term** (`if(bitacc<=7) return;`) → **2 epilogues** (matches image).
+- **2 guards, single phase, guards consecutive** (V1) → **2 epilogues**.
+- **2 guards with the second *phase* between them** (V2/C, faithful to the real two-phase
+  or_phase→and_phase loop) → **1 epilogue** (bc31 merges, matches my real build).
+
+So the trigger is the **two-phase loop structure** (code between the two guard returns), which
+the masked-sprite algorithm inherently requires — it cannot be removed without changing the
+body bytes. The term block IS an early return in the image (the +0x17b `jbe` to B), so the
+faithful `if(bitacc<=7) return;` form is kept in src (byte-identical to the old `if(>7){}`
+wrap, but structurally correct for when the merge is eventually defeated).
+
+bc31 3.1 exposes only aggregate `-Ox`; there is **no granular cross-jump toggle**, and the
+body breaks without `-O`. This is NOT a simple source idiom and NOT a wrong compiler
+(bc31 is proven exact, 107/107 CM.LIB). It is a genuine bc31 cross-jump heuristic that the
+1993 build did not trigger for this source. Open question: the exact source structure (or a
+`#pragma`/build nuance) that both yields the correct body AND suppresses the merge. This 6 B
+cascade is the sole reason ScaleViewUp + DissolveScreen (both byte-exact in isolation) do not
+resync-count, and the only gap between the enabled set and ~100%.

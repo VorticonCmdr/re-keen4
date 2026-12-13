@@ -668,15 +668,14 @@ and_phase:
 term:
 	delta = 0x140 - prev;
 	bitacc += delta;
-	if (bitacc > 7)
-	{
-		*dest++ = mask;
-		mask = 0;
-		n = (bitacc >> 3) - 1;
-		while (n--)
-			*dest++ = 0;
-		bitacc &= 7;
-	}
+	if (bitacc <= 7)
+		return;
+	*dest++ = mask;
+	mask = 0;
+	n = (bitacc >> 3) - 1;
+	while (n--)
+		*dest++ = 0;
+	bitacc &= 7;
 }
 
 extern unsigned	g_a0ed, g_a836;
