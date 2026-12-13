@@ -329,5 +329,3 @@ void mod0_30A0(){}
 void mod0_310A(){}
 void mod0_3172(){}
 void mod0_3caa(){}
-void us_0244(){}
-void us_06A9(){}

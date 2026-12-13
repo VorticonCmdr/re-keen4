@@ -22,7 +22,7 @@ extern void	us_078E(void),mm_0439(void),vw_0003(void),rf_0008(void),
 		ca_093A(void),us_05B5(void),ca_14FC(void),us_0C30(void);
 extern void	us_0148(void (*a)(void),void (*b)(void),void (*c)(void));
 extern void	ca_182D(int lump);
-extern void	us_0244(unsigned seg,int n);		// mod15:0244
+extern void	MML_UseSpace(unsigned seg,int n);		// mod15:0244
 extern void	vw_030D(int page),vw_00AA(int x),vw_00E7(int x);
 
 // module-3 think/control routines referenced as near pointers
@@ -40,7 +40,7 @@ extern void	gotoxy(int x,int y);
 extern int	bioskey(int cmd);
 extern void	mod13_1575(void);			// mod13:1575
 extern void	vw_02DD(int x);				// mod22:02DD
-extern int	us_06A9(char *parm);			// mod19:06A9 (parm check)
+extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
 extern void	mod0_057D(int x);			// mod0:057D
 extern unsigned	g_a06d;					// [0xa06d] saved text-screen seg
 extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
@@ -187,7 +187,7 @@ register unsigned	seg;
 		seg++;
 		n--;
 	}
-	us_0244(seg,n);
+	MML_UseSpace(seg,n);
 
 	vw_00AA(2);
 	vw_00E7(3);
@@ -225,7 +225,7 @@ void Quit(char *error)
 			getch();
 			execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);
 		}
-		else if (us_06A9("windows"))
+		else if (USL_CheckParmInArgv("windows"))
 			bioskey(0);
 		mod0_057D(1);
 	}
@@ -233,7 +233,7 @@ void Quit(char *error)
 	{
 		movedata(screen,7,0xb800,0,0xfa0);
 		gotoxy(1,0x18);
-		if (us_06A9("windows"))
+		if (USL_CheckParmInArgv("windows"))
 			bioskey(0);
 	}
 	mod0_057D(0);
@@ -438,9 +438,9 @@ void CombineEGA(void)
 void main(void)
 {
 	CombineEGA();
-	if (us_06A9("DEMO"))
+	if (USL_CheckParmInArgv("DEMO"))
 		g_7af4 = 1;
-	if (us_06A9("JOYPAD"))
+	if (USL_CheckParmInArgv("JOYPAD"))
 		g_7a9a = 1;
 	InitGame();
 	MemError();

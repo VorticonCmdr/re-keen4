@@ -470,7 +470,7 @@ US_CheckParm(char *parm,char **strings)
 	return(-1);
 }
 
-static boolean
+boolean
 USL_CheckParmInArgv(char *parm)
 {
 	char    *strings[2];
