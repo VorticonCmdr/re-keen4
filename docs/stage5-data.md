@@ -468,3 +468,13 @@ DGROUP: a gap-filling blob (like gen_data_obj) plus the modules' own far segment
 by link order. Reconstructing it is a coherent multi-step effort (map every segment's order,
 wrap the resource-header binaries, verify by far-offset ddiff) -- the next coherent unit after
 this session.
+
+## Resource-header extents (determined from image structure)
+- AUDIOHEAD @0x212D0: 164 ascending 32-bit chunk offsets = 656 B, ends 0x21560.
+- EGAHEAD   @0x21560: 4752 ascending 24-bit (3-byte) chunk offsets = 14256 B, ends 0x24D10.
+- MAPHEAD   @0x24D10: 0xABCD RLEW magic + 32-bit map offsets (~402 B).
+- audiodict / EGAdict (256-node x 4-byte Huffman tables, ~1024 B each) + introscn/arttext/
+  tedlevel and the other far tables: extents still to pin (before 0x212D0 and after MAPHEAD).
+These are binary blobs to wrap as FAR_DATA OBJs with exact image bytes. Positioning is by
+link order within the far region (coupled, same as DGROUP) -- the whole far region must be
+reconstructed as one coherent unit for it to be byte-exact and correctly placed.
