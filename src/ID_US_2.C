@@ -49,12 +49,12 @@ enum {
 /* PLACEHOLDER: Keen 4 PADDLE WAR (Pong) sprite/sound chunk numbers and the control-
  * panel graphics lump range markers. Real values from the Stage 5 enumeration. */
 enum {
-	PADDLESPR = 100, BALLSPR, BALL1PIXELTOTHERIGHTSPR,
+	PADDLESPR = 124, BALLSPR, BALL1PIXELTOTHERIGHTSPR,
 	CONTROLS_LUMP_START, CONTROLS_LUMP_END, PADDLE_LUMP_START, PADDLE_LUMP_END
 };
 enum {
-	BALLBOUNCESND = 50, COMPSCOREDSND, KEENSCOREDSND,
-	COMPPADDLESND, KEENPADDLESND, NOWAYSND
+	KEENPADDLESND = 47, BALLBOUNCESND, COMPPADDLESND,
+	COMPSCOREDSND, KEENSCOREDSND, NOWAYSND = 55
 };
 extern	int		fontnumber;		/* current VWB font index (Stage 5 global) */
 #pragma hdrstop
@@ -1326,9 +1326,9 @@ USL_SaveCustom(UserCall call,UserItem far *item)
 	return(USL_LoadCustom(call,item));
 }
 
-#define PaddleMinX      (CtlPanelSX + 3)
+#define PaddleMinX      (CtlPanelSX + 4)
 #define PaddleMaxX      (CtlPanelEX - 15)
-#define BallMinX        (CtlPanelSX + 2)
+#define BallMinX        (CtlPanelSX + 4)
 #define BallMinY        (CtlPanelSY + 12 + 2)
 #define BallMaxX        (CtlPanelEX - 6)
 #define BallMaxY        (CtlPanelEY - 13)
@@ -1360,14 +1360,17 @@ USL_PlayPong(void)
 				kx,cx,
 				rx,
 				bx,by,
+				oldkx,oldcx,oldbx,oldby,
 				kscore,cscore,
 				speedup;
 	int                     bdx,bdy;
-	longword        balltime,waittime;
+	longword        balltime,lasttime,tics;
 	CursorInfo      cursorinfo;
 
 	kx = cx = PaddleMinX + ((PaddleMaxX - PaddleMinX) / 2);
 	bx = by = bdx = bdy = 0;
+	oldbx = oldcx = oldkx = BallMinX;
+	oldby = BallMinY;
 	kscore = cscore = 0;
 	USL_DrawPongScore(0,0);
 	cycle = 0;
@@ -1375,10 +1378,17 @@ USL_PlayPong(void)
 	killball = true;
 	done = false;
 	lastscore = false;
+	lasttime = TimeCount;
 	do
 	{
-		waittime = TimeCount;
+		while (!(tics = TimeCount - lasttime))
+			;
+		lasttime = TimeCount;
+		if (tics > 4)
+			tics = 4;
 
+		while (tics-- && !done && (LastScan != sc_Escape))
+		{
 		IN_ReadCursor(&cursorinfo);
 		if (((cursorinfo.x < 0) || IN_KeyDown(sc_LeftArrow)) && (kx > PaddleMinX))
 			kx -= 2;
@@ -1388,9 +1398,10 @@ USL_PlayPong(void)
 		if (killball)
 		{
 			ball = false;
-			balltime = TimeCount + TickBase;
+			balltime = TickBase;
 			speedup = 10;
 			killball = false;
+			VWB_Bar(oldbx,oldby,5,5,BackColor);
 		}
 
 		if (ball && (cycle++ % 3))
@@ -1400,114 +1411,124 @@ USL_PlayPong(void)
 				x += (US_RndT() & 1);
 
 			if ((cx + 6 < x) && (cx < PaddleMaxX))
-				cx += 1;
+				cx++;
 			else if ((cx + 6 > x) && (cx > PaddleMinX))
-				cx -= 1;
+				cx--;
 		}
 
-		VWB_Bar(BallMinX,BallMinY - 1,
-				BallMaxX - BallMinX + 5,BallMaxY - BallMinY + 7,
-				BackColor);
-		VWB_DrawSprite(cx,CPaddleY,PADDLESPR);
-		VWB_DrawSprite(kx,KPaddleY,PADDLESPR);
-		if (ball)
+		if (!ball)
+		{
+			if (!--balltime)
+			{
+				ball = true;
+				bdx = 1 - (US_RndT() % 3);
+				bdy = 3;
+				if (lastscore)
+					bdy = -bdy;
+				bx = (BallMinX + ((BallMaxX - BallMinX) / 2)) << 2;
+				by = (BallMinY + ((BallMaxY - BallMinY) / 2)) << 2;
+			}
+		}
+		if (!ball)
+			continue;
+
+		if
+		(
+			(((bx + bdx) >> 2) > BallMaxX)
+		||      (((bx + bdx) >> 2) < BallMinX)
+		)
+		{
+			SD_PlaySound(BALLBOUNCESND);
+			bdx = -bdx;
+		}
+		bx += bdx;
+
+		if (((by + bdy) >> 2) > BallMaxY)
+		{
+			killball = true;
+			lastscore = false;
+			cscore++;
+			SD_PlaySound(COMPSCOREDSND);
+			USL_DrawPongScore(kscore,cscore);
+			if (cscore == 21)
+			{
+				USL_CtlDialog("You lost!","Press any key",nil);
+				done = true;
+				continue;
+			}
+		}
+		else if (((by + bdy) >> 2) < BallMinY)
+		{
+			killball = true;
+			lastscore = true;
+			kscore++;
+			SD_PlaySound(KEENSCOREDSND);
+			USL_DrawPongScore(kscore,cscore);
+			if (kscore == 21)
+			{
+				USL_CtlDialog("You won!","Press any key",nil);
+				done = true;
+				continue;
+			}
+		}
+		by += bdy;
+
+		x = bx >> 2;
+		y = by >> 2;
+		if (!killball)
 		{
 			if
 			(
-				(((bx + bdx) >> 2) > BallMaxX)
-			||      (((bx + bdx) >> 2) < BallMinX)
+				(bdy < 0)
+			&&      ((y >= CPaddleY) && (y < CPaddleY + 3))
+			&&      ((x >= (cx - 5)) && (x < (cx + 11)))
 			)
 			{
-				SD_PlaySound(BALLBOUNCESND);
-				bdx = -bdx;
+				rx = cx;
+				revdir = true;
+				SD_PlaySound(COMPPADDLESND);
 			}
-			bx += bdx;
+			else if
+			(
+				(bdy > 0)
+			&&      ((y >= (KPaddleY - 3)) && (y < KPaddleY))
+			&&      ((x >= (kx - 5)) && (x < (kx + 11)))
+			)
+			{
+				if (((bdy >> 2) < 3) && !(--speedup))
+				{
+					bdy++;
+					speedup = 10;
+				}
+				rx = kx;
+				revdir = true;
+				SD_PlaySound(KEENPADDLESND);
+			}
+			if (revdir)
+			{
+				bdy = -bdy;
+				bdx = ((x + 5 - rx) >> 1) - (1 << 2);
+				if (!bdx)
+					bdx--;
+				revdir = false;
+			}
+		}
+		}
 
-			if (((by + bdy) >> 2) > BallMaxY)
-			{
-				killball = true;
-				lastscore = false;
-				cscore++;
-				SD_PlaySound(COMPSCOREDSND);
-				USL_DrawPongScore(kscore,cscore);
-				if (cscore == 21)
-				{
-					USL_CtlDialog("You lost!","Press any key",nil);
-					done = true;
-					continue;
-				}
-			}
-			else if (((by + bdy) >> 2) < BallMinY)
-			{
-				killball = true;
-				lastscore = true;
-				kscore++;
-				SD_PlaySound(KEENSCOREDSND);
-				USL_DrawPongScore(kscore,cscore);
-				if (kscore == 21)
-				{
-					USL_CtlDialog("You won!","Press any key",nil);
-					done = true;
-					continue;
-				}
-			}
-			by += bdy;
-
-			x = bx >> 2;
-			y = by >> 2;
-			if (!killball)
-			{
-				if
-				(
-					(bdy < 0)
-				&&      ((y >= CPaddleY) && (y < CPaddleY + 3))
-				&&      ((x >= (cx - 5)) && (x < (cx + 11)))
-				)
-				{
-					rx = cx;
-					revdir = true;
-					SD_PlaySound(COMPPADDLESND);
-				}
-				else if
-				(
-					(bdy > 0)
-				&&      ((y >= (KPaddleY - 3)) && (y < KPaddleY))
-				&&      ((x >= (kx - 5)) && (x < (kx + 11)))
-				)
-				{
-					if (((bdy >> 2) < 3) && !(--speedup))
-					{
-						bdy++;
-						speedup = 10;
-					}
-					rx = kx;
-					revdir = true;
-					SD_PlaySound(KEENPADDLESND);
-				}
-				if (revdir)
-				{
-					bdy = -bdy;
-					bdx = ((x + 5 - rx) >> 1) - (1 << 2);
-					if (!bdx)
-						bdx--;
-					revdir = false;
-				}
-			}
+		if (ball)
+		{
+			VWB_Bar(oldbx,oldby,5,5,BackColor);
+			oldbx = x;
+			oldby = y;
 			VWB_DrawSprite(x,y,(x & 1)? BALL1PIXELTOTHERIGHTSPR : BALLSPR);
 		}
-		else if (TimeCount >= balltime)
-		{
-			ball = true;
-			bdx = 1 - (US_RndT() % 3);
-			bdy = 2;
-			if (lastscore)
-				bdy = -bdy;
-			bx = (BallMinX + ((BallMaxX - BallMinX) / 2)) << 2;
-			by = (BallMinY + ((BallMaxY - BallMinY) / 2)) << 2;
-		}
+		VWB_Bar(oldcx - 3,CPaddleY,16,3,BackColor);
+		oldcx = cx;
+		VWB_DrawSprite(cx,CPaddleY,PADDLESPR);
+		VWB_Bar(oldkx - 3,KPaddleY,16,3,BackColor);
+		oldkx = kx;
+		VWB_DrawSprite(kx,KPaddleY,PADDLESPR);
 		VW_UpdateScreen();
-		while (waittime == TimeCount)
-			;       // DEBUG - do adaptiveness
 	} while ((LastScan != sc_Escape) && !done);
 	IN_ClearKeysDown();
 }
