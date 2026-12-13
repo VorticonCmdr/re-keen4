@@ -107,7 +107,6 @@ extern void	mod22_0F83(int x1, int x2, int y, int c);	// VWB_Hlin
 extern void	mod22_0FCC(int y1, int y2, int x, int c);	// VWB_Vlin
 extern int	g_a848, g_a84a, g_a852;			// control info
 extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
-extern int	g_a5c5;					// demo buf seg
 /* open/write/close come from <io.h> via ID_HEADS.H (CM.LIB) */
 extern void	mod1_0223(char *s);			// mod1:0223 error print
 extern int	g_474a;					// @0x474a vbl adjust
@@ -555,7 +554,7 @@ void Func6AA6(void)
 				mod1_0223("EndDemoRecord:  Cannot write demo file!");
 			write(handle, &g_a86f, 2);
 			write(handle, &DemoOffset, 2);
-			mod13_0132(handle, MK_FP(g_a5c5, 0), (unsigned long)DemoOffset);
+			mod13_0132(handle, MK_FP((unsigned)DemoBuffer, 0), (unsigned long)DemoOffset);
 			close(handle);
 		}
 		mod14_0DCD();
