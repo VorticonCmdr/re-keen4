@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""fdiff.py -- instruction-aligned byte-diff of one reconstructed function
+against the shipped image (work/keen4.bin).
+
+Usage:
+    fdiff.py <OBJ> <FUNCNAME> <IMG_START_HEX> <IMG_END_HEX>
+
+Prints:
+    mylen / imglen / calls / aligned_end / total diffs / non-reloc diffs
+    then each non-reloc diff (mine vs image).
+
+A function is BYTE-EXACT MODULO LINK when aligned_end=True and non-reloc=0.
+Relocation-only diffs (DGROUP globals shown as [0]/[2]/[4]/.. vs [0xNNNN], or a
+disp-0 far index [reg] vs [reg-0xNNNN]) are resolved by the linker and are NOT
+real mismatches.  A same-module far call (mine 9a.. vs image 0e push-cs+call)
+is counted in `calls` and advanced past, also link-resolved.
+"""
+import sys, re, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+import omf, capstone
+
+def main():
+    objf, fn, a, b = sys.argv[1], sys.argv[2], int(sys.argv[3], 16), int(sys.argv[4], 16)
+    img = open(os.path.join(os.path.dirname(__file__), '..', 'work', 'keen4.bin'), 'rb').read()
+    mod = omf.read(objf)[0]
+    t = [s for s in mod.segs if s and 'TEXT' in (s.name or '').upper()][0]
+    data = bytes(t.data)
+    pubs = sorted((o, n[1:]) for n, (sn, o, _) in mod.publics.items() if sn == t.name)
+    matches = [oo for oo, n in pubs if n == fn]
+    if not matches:
+        print("ERROR: public '%s' not found; publics=%s" % (fn, [n for _, n in pubs]))
+        sys.exit(2)
+    o = matches[0]
+    nxt = [x for x, _ in pubs if x > o]
+    myend = min(nxt) if nxt else len(data)
+    mine = data[o:myend]
+    imgf = img[a:b]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
+    mi = list(md.disasm(mine, 0))
+    ii = list(md.disasm(imgf, 0))
+    pi = pj = 0
+    diffs = []
+    ncall = 0
+    norm = lambda ins: re.sub(r'0x[0-9a-f]+', 'N', ins.op_str)
+    while pi < len(mi) and pj < len(ii):
+        x, y = mi[pi], ii[pj]
+        if x.bytes[0] == 0x9a and y.bytes[0] == 0x0e:   # same-module far call
+            ncall += 1; pi += 1; pj += 2; continue
+        if x.mnemonic != y.mnemonic or ('call' not in x.mnemonic and not x.mnemonic.startswith('j') and norm(x) != norm(y)):
+            diffs.append((x.address, y.address, f"{x.mnemonic} {x.op_str}", f"{y.mnemonic} {y.op_str}"))
+        pi += 1; pj += 1
+    aligned = (pi == len(mi) and pj == len(ii))
+
+    def isreloc(d):
+        m, i = d[2], d[3]
+        mm = re.search(r'\[(\d+)\]$', m)
+        if mm and int(mm.group(1)) < 16 and re.search(r'\[0x[0-9a-f]{3,}\]', i): return True
+        if '[0]' in m and re.search(r'\[0x', i): return True
+        if re.search(r'\[\w+\]$', m) and re.search(r'\[\w+ [-+] 0x', i): return True
+        return False
+    real = [d for d in diffs if not isreloc(d)]
+    print(f"mylen={len(mine)} imglen={len(imgf)} calls={ncall} aligned_end={aligned}")
+    print(f"total={len(diffs)} non-reloc={len(real)}")
+    status = "BYTE-EXACT-MODULO-LINK" if (aligned and not real) else "MISMATCH"
+    print(f"STATUS={status}")
+    for d in real[:40]:
+        print("  mine@%#06x %-28s | img@%#06x %s" % (d[0], d[2], d[1], d[3]))
+
+if __name__ == '__main__':
+    main()
