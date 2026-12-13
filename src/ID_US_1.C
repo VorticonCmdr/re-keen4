@@ -73,6 +73,7 @@ extern  byte            cfg_cc87[8];
 		word            WindowX,WindowY,WindowW,WindowH;
 		boolean         tedlevel;		/* ID_US own global (0x7B5C under -Fc) */
 		word            tedlevelnum;		/* ID_US own global (0x7B5E) */
+		boolean         oldshooting;		/* two-button-firing config flag @0xC651 */
 
 //      Internal variables
 #define ConfigVersion   4	/* Keen 4: image cmp version,4 */

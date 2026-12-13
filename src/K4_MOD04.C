@@ -601,8 +601,8 @@ void Func7DAE(void)
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
 extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4, g_474a,
-		g_a5bd, g_c6b1, g_7a98,
-		g_c6b9;					// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
+		g_a5bd, g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
+extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global)
 extern int	g_a5d0;					// view/scroll state
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
@@ -718,7 +718,7 @@ void Func7E23(void)
 		else if (AdLibPresent)
 		{
 			mod18_073F(2);
-			g_c6b9 = 0;
+			SoundBlasterPresent = 0;
 			mod18_07C4(1);
 		}
 		else
@@ -1373,7 +1373,8 @@ extern void	mod14_09CC(int player, void *info);	// mod14:09CC IN_ReadControl
 extern int	g_a848, g_a84a, g_a852;		// ControlInfo @0xa848 (x,y,button0)
 extern int	g_a873;				// jump/charge timer @0xa873
 extern int	g_c63f, g_c641, g_c643, g_c645;	// command-edge state
-extern int	g_c647, g_c649, g_c64b, g_c651;
+extern int	g_c647, g_c649, g_c64b;
+extern boolean	oldshooting;			// @0xC651 (ID_US global)
 extern int	g_c6bd, g_c6bf, g_c6c1;		// demo-playback recorded controls
 unsigned char g_394 = 0x39, g_395 = 0;	// scancode index @0x394 + adjacent byte @0x395 (unreferenced here)
 
@@ -1399,7 +1400,7 @@ void Func9089(void)
 			g_c641 = 0;
 		return;
 	}
-	else if (g_c651 != 0 || g_3bd6 != 0)
+	else if (oldshooting != 0 || g_3bd6 != 0)
 	{
 		if (g_a848 != 0 && g_a84a != 0)
 		{
