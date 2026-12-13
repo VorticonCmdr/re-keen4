@@ -228,3 +228,15 @@ find how the EGA plane tables and bitmask are addressed, then wire the names in.
   asm with a running register). Needs a data-flow trace from the sprite-plane
   code (BlitHudSprite/ScaleSprite) to name them. This is the remaining obstacle
   to defining module-2's const block byte-exact.
+
+### Correction: 0x208/0x219 are EGA palette tables, not "plane tables"
+Reconstructing module-2 fn @0x4E8E showed `mov dx,0x219; mov ax,0x1002; int 0x10`
+— BIOS set-all-palette-registers with ES:DX -> a **17-byte** palette+overscan
+table. So:
+- 0x208 palette1[17]: `00 18 18 07 01 01 01 01 11 11 11 11 13 13 13 13 00`
+- 0x219 palette2[17]: `00 18 18 07 01 01 01 01 11 11 11 11 13 13 13 18 00`
+  (differ only in colour 15: 0x13 vs 0x18 — a highlight/flash variant)
+Referenced by ADDRESS (es:dx) in the INT 10h call, not indexed — which is why
+no disp16 ref exists. These + the mask/bitmask tables are reached by module-2
+functions that are **not yet written** (@0x4E8E palette-fade, and others through
+0x61B6). So module-2 DATA stays blocked on writing module-2 CODE.
