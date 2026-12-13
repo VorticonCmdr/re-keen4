@@ -2092,3 +2092,30 @@ real and source-driven; the remaining question is whether RenderMaskedRow's orig
 control structure (switch / nested loop with its own end label) that preserves the split
 without changing the byte-identical body. Not yet found; likely needs the Stage-6 link to
 confirm whether the 6 B actually breaks the final image or is absorbed.
+
+## The 32-byte code shortfall = the far-base shift (fully localized)
+
+`gen_farstr_obj` placed the far strings correctly, but the whole far region sits 0x20 bytes early
+(far base paragraph 0x1F1F vs image 0x1F21). Cause: the linked code is exactly 32 bytes shorter
+than the image. Per-module _TEXT (obj length vs modules.txt base deltas):
+
+  K4_MOD01 -1   K4_MOD02 -7   K4_MOD05 -1   K4_MOD06 -7   K4_MOD07 -1   K4_MOD08 -7
+  K4_MOD09 -1   K4_MOD11 -1   K4_MOD12 -1   ID_RF -2      ID_US_2 -3            = -32
+
+Two groups:
+1. The three -7s are the known keystones: K4_MOD02 RenderMaskedRow, K4_MOD06 F_B0D0, K4_MOD08
+   F_EDD7 (= -21). See memory dup-epilogue-tailmerge-blocker, id-edd7-register-frame-blocker.
+2. The -1s (MOD01/05/07/09/11/12) are the switch-table pad artifact, now pinned precisely on
+   K4_MOD01 _CombineEGA: the previous function's switch jump table sits at module offset 0x4DD
+   (odd, abs 0x423D) in the image, preceded by a one-byte `00` pad at 0x4DC; bc31 here emits the
+   table at 0x4DC (even) with NO pad, so _CombineEGA starts 1 byte early (0x4DA vs image 0x4DB)
+   and the switch jmp operand is 0x4DC vs the image's 0x4DD. Everything before the table is
+   byte-identical (reloc-masked), so it is a pure table-placement difference, not an earlier diff.
+   bc31 word-aligns the table to even; the image's table is at ODD -> the image build aligned the
+   table differently (or padded for a reason not yet reproduced). Trigger still unknown after the
+   analysis; it recurs identically in 6 modules. objdiff reports each as MATCH (+1 switch-table pad).
+   ID_RF -2 / ID_US_2 -3 are likely the same pad in >1 switch plus (ID_US_2) a small code gap.
+
+Net: reaching RESULT: MATCH now requires closing these 32 code bytes (keystones + switch pads);
+the far/DGROUP "diffs" in verify.py are overwhelmingly the 0x20 displacement they cause, not wrong
+content. The far-string DATA itself is byte-exact.
