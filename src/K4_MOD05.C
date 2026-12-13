@@ -34,7 +34,7 @@ extern void	vw_030D(int page);	// mod22:030D
 extern void	vw_0A84(void);		// mod22:0A84 (VW_UpdateScreen)
 
 extern word	g_a5d2;			// [0xa5d2]
-extern int	artchunks[];		// [0x716]  selection -> chunk number
+int	artchunks[5] = {0x1283,0x1285,0x1284,0x1286,0};	// [0x716] selection -> chunk number
 extern unsigned	arttext[];		// [0x7b6f] chunk -> text-file segment
 extern void	ca_14AF(void);		// mod13:14AF
 extern void	ca_1601(void);		// mod13:1601
