@@ -1969,3 +1969,11 @@ Caveats this makes explicit:
   so ANY of them defeats a whole-EXE `verify.py RESULT: MATCH`. This is the same
   gate, quantified: the enabled set is ~83% strict / 100% resync-predicted, and the
   residual is the compiler, not missing reconstruction.
+
+### bc30p checked -- not a compiler (closes the version search)
+
+work/tc/bc30p/disks is the Turbo C++ *for Windows* IDE update (TCWUPDAT.ZIP =
+TCW.EXE/IMPLIBW/WINSIGHT, dated 1992-01-02) -- no command-line bcc.exe, so no new
+code generator. Every compiler in the repo is now tested: bc20, bc30, bc31
+(bc31 closest); none reproduces the optimizer residuals. The exact shipping
+Borland build is not present in work/tc, and cannot be obtained from here.
