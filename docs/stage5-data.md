@@ -590,3 +590,15 @@ id_us_1 (477), id_us_2 (1697), id_vw (274). Method: same as mod2/mod3 -- shift-s
 small missing/extra _DATA item (odd-length string or trailing 0 word), add it, cascade realigns the
 rest. Each engine module's _DATA is independent once aligned. This is the near-data half of Stage 5
 (the far half is the paragraph-segment layout in far-segment-map.txt).
+
+### VALIDATED: -Fc converts grneeded/mmblocks to FAR_BSS COMDEFs (user directive 3)
+Tested `bcc ... -Fc` on ID_CA.C: the ID_CA5_DATA FAR_DATA segment (4751B grneeded) DISAPPEARS and
+becomes an OMF COMDEF -> TLINK groups COMDEFs into FAR_BSS after all FAR_DATA (so grneeded lands at
+0x2A880, mmblocks at 0x2BB10, per the MZ-relocation far map). Safety check: _DATA byte-identical;
+_TEXT differs only at ~10 grneeded far-reference fixup sites (encoding differs COMDEF vs FAR_DATA
+seg, but TLINK resolves both to the same paragraph); objdiff output identical normal vs -Fc at
+every base -> code-equivalent. PLAN (directive 3): add -Fc to ID_CA.C + ID_MM.C per-file compile
+opts in modules.txt; create the 5 binary-asset OBJs (adict/ahead/edict/ehead/mhead) + the 0x20320
+BSAVE-screen far table; link them right after ID_VW_A.OBJ (standard cat3d.mak order). That places
+AUDIOHEAD/EGAHEAD/MAPHEAD at end of FAR_DATA and audiodict/EGAdict at end of DGROUP _DATA, and the
+whole 64KB far region falls into place with no link-order hacks.
