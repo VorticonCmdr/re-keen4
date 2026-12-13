@@ -18,9 +18,9 @@ FFD6   K4_MOD10.C
 10D58  K4_MOD11.C
 11F80  K4_MOD12.C
 # --- ID_* engine modules 13-23 (alphabetical by prefix) ---
-12FC1  ID_CA.C
+12FC1  ID_CA.C   -Fc
 14B4D   ID_IN.C
-15B2F   ID_MM.C
+15B2F   ID_MM.C   -Fc
 16A98  ID_RF.C
 # 1879D is a word-align pad byte; the segment (screenstartcs) starts at 1879E.
 1879E   ID_RF_A.ASM
