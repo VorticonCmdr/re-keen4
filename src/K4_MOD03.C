@@ -13,7 +13,6 @@ void *memset(void *s, int c, unsigned n);
 extern char	g_7a9c[];			// gamestate base @0x7a9c
 extern int	g_7ad6, g_7ad8, g_7ada, g_7aec;	// gamestate fields
 
-extern char	g_24e[];			// data/strings
 extern void	mod22_0982(void);
 extern void	mod22_0A84(void);
 extern void	mod19_1046(int a, int b);
@@ -42,7 +41,6 @@ extern unsigned char g_7b6e;			// display scale @0x7b6e
 extern char	g_a868;				// @0xa868
 extern int	g_a871;				// out-of-memory flag @0xa871
 extern unsigned	g_a5b7;				// window var @0xa5b7
-extern char	g_259[], g_279[];		// strings
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
 extern int	mod13_00E6(int handle, void far *buf, unsigned long count);	// read
@@ -76,7 +74,6 @@ extern int	g_7aea, g_7aee;			// @0x7aea, @0x7aee
 extern int	g_a86f;				// @0xa86f
 extern int	g_a5b1;				// @0xa5b1
 extern char	g_7b0a[];			// save-name buffer @0x7b0a
-extern char	g_299[];			// string @0x299
 extern char far	*g_1958[];			// far-ptr table @0x1958
 extern unsigned char far fdata_2a88[];		// far data seg 0x2a88
 extern void	mod21_0010(int a);			// mod21:0010
@@ -98,7 +95,6 @@ extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
 extern int	g_a5b3;					// window var
 extern unsigned	g_a5b5;					// window var
 extern int	g_7af2;					// @0x7af2
-extern char	g_29e[], g_2c0[];			// strings @0x29e, @0x2c0
 extern char	g_244[];				// "DEMO?.CK4" @0x244
 extern char far	*g_6020fp;				// far ptr @0x6020
 extern void	mod22_0982(void);			// mod22:0982
@@ -107,11 +103,9 @@ extern int	mod19_11DB(char far *a, char *b, int c, int d, int e, int f); // US_L
 extern void	mod14_0D47(int a);			// mod14:0D47
 extern void	mod14_0DAF(void);			// mod14:0DAF
 extern void	mod14_0DCD(void);			// mod14:0DCD
-extern char	g_2d7[];				// "EndDemoRecord: ..." @0x2d7
 extern unsigned	g_a862;					// demo size
 extern char far	*g_18f4[];				// level-name far-ptr table @0x18f4
 extern char	g_7ae2[];				// @0x7ae2
-extern char	g_2ff[], g_317[], g_321[];		// menu strings
 extern void	mod22_0F83(int x1, int x2, int y, int c);	// VWB_Hlin
 extern void	mod22_0FCC(int y1, int y2, int x, int c);	// VWB_Vlin
 extern long	g_a5bf;					// time count @0xa5bf
@@ -124,7 +118,6 @@ extern void	mod0_3caa(int h, void *buf, int n);	// write
 extern void	mod0_2d1b(int h);			// close
 extern void	mod1_0223(char *s);			// mod1:0223 error print
 extern int	g_474a;					// @0x474a vbl adjust
-extern char	g_335[], g_358[], g_389[];		// strings (insuff mem / one moment)
 extern int	g_a85c;					// @0xa85c
 extern void	mod18_0AF1(void);			// mod18:0AF1
 extern void	mod4_21B8(void);			// mod4:21B8
@@ -175,7 +168,7 @@ void Func6243(void)
 {
 	mod22_0982();
 	mod19_1046(0x10, 3);
-	mod19_0E13(g_24e);
+	mod19_0E13("Game Over!");
 	mod22_0A84();
 	mod14_08B6();
 	mod14_0FA0(0x118L, 0);
@@ -244,7 +237,7 @@ int Func6390(int handle)
 		g_a871 = 0;
 		mod19_1046(0x14, 8);
 		g_a5b7 += 0x14;
-		mod19_0EB1(g_259);
+		mod19_0EB1("Not enough memory\nto load game!");
 		mod22_0A84();
 		mod14_0EED();
 		return 0;
@@ -260,7 +253,7 @@ int Func6390(int handle)
 		g_a871 = 0;
 		mod19_1046(0x14, 8);
 		g_a5b7 += 0x14;
-		mod19_0EB1(g_279);
+		mod19_0EB1("Not enough memory\nto load game!");
 		mod22_0A84();
 		mod14_0EED();
 		return 0;
@@ -430,7 +423,7 @@ int Func6743(int si)
 	}
 	if (g_3bd6)
 	{
-		mod13_182D(g_299);
+		mod13_182D("DEMO");
 		goto do_lock;
 	}
 	goto load_name;
@@ -531,7 +524,7 @@ void Func6A12(void)
 	mod22_0982();
 	mod19_1046(0x1e, 3);
 	g_a5b7 += 6;
-	mod19_0CED(g_29e);
+	mod19_0CED("  Record a demo from level(0-21):");
 	mod22_0A84();
 	bp_2 = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
 	if (bp_2 != 0)
@@ -557,7 +550,7 @@ void Func6AA6(void)
 	mod22_0982();
 	mod19_1046(0x16, 3);
 	g_a5b7 += 6;
-	mod19_0CED(g_2c0);
+	mod19_0CED("  Save as demo #(0-9):");
 	mod22_0A84();
 	ok = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
 	if (ok == 0)
@@ -567,7 +560,7 @@ void Func6AA6(void)
 			demname[4] = g_7b0a[0];
 			handle = mod0_3172(demname, 0x8102, 0x8180);
 			if (handle == -1)
-				mod1_0223(g_2d7);
+				mod1_0223("EndDemoRecord:  Cannot write demo file!");
 			mod0_3caa(handle, &g_a86f, 2);
 			mod0_3caa(handle, &g_a862, 2);
 			mod13_0132(handle, MK_FP(g_a5c5, 0), (unsigned long)g_a862);
@@ -595,16 +588,16 @@ void Func6BAE(void)
 	mod22_0982();
 	mod19_1046(0x14, 8);
 	g_a5b7 += 3;
-	mod19_0EB1(g_2ff);
+	mod19_0EB1("You didn't make it past");
 	bp_2 = g_a5b7 + 0x16;
 	if (bp_a < 0xf)
 		g_a5b7 += 4;
 	mod19_0EB1(g_7b0a);
 	g_a5b7 = bp_2 + 2;
-	mod19_0EB1(g_317);
+	mod19_0EB1("Try Again");
 	g_a5b7 += 4;
 	bp_4 = g_a5b7 - 2;
-	mod19_0EB1(g_321);
+	mod19_0EB1("Exit to Shadowlands");
 	mod14_08B6();
 	bp_6 = 0;
 	for (;;)
@@ -674,14 +667,14 @@ reload:
 			g_a871 = 0;
 			mod19_1046(0x14, 8);
 			g_a5b7 += 0x14;
-			mod19_0EB1(g_335);
+			mod19_0EB1("Insufficient memory\nto load level!");
 			mod22_0A84();
 			mod14_0EED();
 			g_7aea = 0;
 			Func6743(1);
 		}
 		if (g_a871 != 0)
-			mod1_0223(g_358);
+			mod1_0223("GameLoop: Insufficient memory to load world map!");
 	}
 L6FC4:
 	g_a85c = 0;
@@ -750,7 +743,7 @@ L6FC4:
 			g_a836 = g_a834;
 			mod19_1046(0x1a, 8);
 			g_a5b7 += 0x19;
-			mod19_0EB1(g_389);
+			mod19_0EB1("One moment");
 			g_a836 = si;
 		}
 		break;
