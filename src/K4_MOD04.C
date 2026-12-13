@@ -43,7 +43,6 @@ typedef struct obj {
 
 extern obj	*g_a858;			// object list head @0xa858
 extern unsigned	g_a5b7;				// window var @0xa5b7
-extern char	g_3be[], g_3cf[];		// debug strings
 
 extern void	mod22_0982(void);		// mod22:0982
 extern void	mod22_0A84(void);		// mod22:0A84 VW_UpdateScreen
@@ -53,7 +52,6 @@ extern void	mod19_0EB1(char *s);		// mod19:0EB1 US_Print
 extern void	mod19_0D66(unsigned long n);	// mod19:0D66 US_PrintUnsigned
 extern void	mod14_0EED(void);		// mod14:0EED IN_Ack
 
-extern char	g_3e2[], g_3ef[], g_3fc[], g_408[], g_416[], g_424[];	// mem strings
 extern long	g_a095, g_a099, g_a09d;		// MM near-heap segment sizes
 extern long	mod15_0E88(void);		// mod15:0E88 MM_UsedMemory
 extern long	mod15_0EEF(void);		// mod15:0EEF MM_FreeMemory
@@ -67,9 +65,6 @@ typedef struct {			// sprite-table entry @ g_c7d7:0xf748, 0x12 bytes
 extern unsigned	g_a5b9;				// window var @0xa5b9
 extern unsigned	g_c7d7;				// sprite-table segment @0xc7d7
 extern unsigned	g_7b6f[];			// per-sprite grseg table @0x7b6f
-extern char	g_427[], g_433[], g_43f[], g_47f[], g_481[], g_483[],
-		g_485[], g_487[], g_489[], g_48b[], g_48d[], g_48f[],
-		g_491[], g_493[], g_499[], g_49b[], g_4a2[];
 extern void	mod19_0D8E(unsigned long n);	// mod19:0D8E US_PrintUnsigned (hex)
 extern void	mod22_0DBC(int a, int b, int c, int d, int e);	// mod22:0DBC VWB_Bar
 extern void	mod22_0E4C(int a, int b, int c);			// mod22:0E4C draw sprite
@@ -97,9 +92,9 @@ void Func7159(void)
 	mod22_0982();
 	mod19_1046(0x12, 4);
 	g_a5b7 += 7;
-	mod19_0CED(g_3be);
+	mod19_0CED("Active Objects :");
 	mod19_0D66(di);
-	mod19_0CED(g_3cf);
+	mod19_0CED("\nInactive Objects:");
 	mod19_0D66(total);
 	mod22_0A84();
 	mod14_0EED();
@@ -112,15 +107,15 @@ void Func71DD(void)
 {
 	mod22_0982();
 	mod19_1046(0x10, 7);
-	mod19_0EB1(g_3e2);
-	mod19_0EB1(g_3ef);
-	mod19_0CED(g_3fc);
+	mod19_0EB1("Memory Usage");
+	mod19_0EB1("------------");
+	mod19_0CED("Total     :");
 	mod19_0D66((g_a09d + g_a095 + g_a099) / 0x400);
-	mod19_0CED(g_408);
+	mod19_0CED("k\nFree      :");
 	mod19_0D66(mod15_0E88() / 0x400);
-	mod19_0CED(g_416);
+	mod19_0CED("k\nWith purge:");
 	mod19_0D66(mod15_0EEF() / 0x400);
-	mod19_0CED(g_424);
+	mod19_0CED("k\n");
 	mod22_0A84();
 	mod14_0EED();
 	mod15_0D46();
@@ -143,12 +138,12 @@ void Func72B7(void)
 	mod22_0982();
 	mod19_1046(0x1e, 0x11);
 	accum = 0;
-	mod19_0EB1(g_427);
-	mod19_0EB1(g_433);
+	mod19_0EB1("Sprite Test");
+	mod19_0EB1("-----------");
 	winx = g_a5b7;
 	winx2 = (g_a5b9 + 0x38) & 0xfff8;
 	winx3 = winx2 + 0x28;
-	mod19_0CED(g_43f);
+	mod19_0CED("Chunk:\nWidth:\nHeight:\nOrgx:\nOrgy:\nXl:\nYl:\nXh:\nYh:\nShifts:\nMem:\n");
 	savex = g_a5b7;
 	si = 0x7c;
 	di = 0;
@@ -165,19 +160,19 @@ void Func72B7(void)
 	g_a5b9 = winx2;
 	g_a5b7 = winx;
 	mod19_0D66((long)si);
-	mod19_0CED(g_47f);
-	g_a5b9 = winx2; mod19_0D66((long)sprptr->f0);  mod19_0CED(g_481);
-	g_a5b9 = winx2; mod19_0D66((long)sprptr->f2);  mod19_0CED(g_483);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f4);  mod19_0CED(g_485);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f6);  mod19_0CED(g_487);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f8);  mod19_0CED(g_489);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fa);  mod19_0CED(g_48b);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fc);  mod19_0CED(g_48d);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fe);  mod19_0CED(g_48f);
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f10); mod19_0CED(g_491);
+	mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D66((long)sprptr->f0);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D66((long)sprptr->f2);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f4);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f6);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f8);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fa);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fc);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fe);  mod19_0CED("\n");
+	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f10); mod19_0CED("\n");
 	g_a5b9 = winx2;
 	if (grseg == 0)
-		mod19_0CED(g_493);
+		mod19_0CED("-----");
 	else
 	{
 		size = ((int far *)MK_FP(grseg, 0))[3]
@@ -185,7 +180,7 @@ void Func72B7(void)
 		size = (size + 0xf) & 0xfff0;
 		accum += size;
 		mod19_0D66(size);
-		mod19_0CED(g_499);
+		mod19_0CED("=");
 	}
 	saved_si = si;
 	do
@@ -195,9 +190,9 @@ void Func72B7(void)
 	{
 		g_a5b9 = winx3;
 		g_a5b7 = winx;
-		mod19_0CED(g_49b);
+		mod19_0CED("Shift:");
 		mod19_0D66((long)di);
-		mod19_0CED(g_4a2);
+		mod19_0CED("\n");
 		mod22_0E4C(winx3 + di * 2 + 0x10, g_a5b7, si);
 	}
 	mod22_0A84();
@@ -334,7 +329,6 @@ void Func775F(int p6, int p8)
 
 // ---- @077C1 WallDebug tile-property scan support ------------------------
 extern unsigned	g_c923;				// map plane segment @0xc923
-extern char	g_4a4[], g_4ac[], g_4cf[];	// "WORKING" + WallDebug fmt strings
 extern char	g_7af6[], g_7b0a[];		// scratch number + message buffers
 extern void	mod19_0E13(char *s);		// mod19:0E13 US_CPrint-ish
 extern void	mod13_10F9(int chunk);		// mod13:10F9
@@ -355,7 +349,7 @@ void Func77C1(void)
 
 	mod22_0982();
 	mod19_1046(0x18, 3);
-	mod19_0E13(g_4a4);
+	mod19_0E13("WORKING");
 	mod22_0A84();
 	for (si = 0x787; si < 0x797; si++)
 		mod13_10F9(si);
@@ -372,7 +366,7 @@ void Func77C1(void)
 		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x1716] & 7;
 		if (di > 1)
 		{
-			STRCPY(g_7b0a, g_4ac);
+			STRCPY(g_7b0a, "WallDebug: East wall other than 1:");
 			LTOA1(si, g_7af6, 10);
 			STRCAT(g_7b0a, g_7af6);
 			mod1_0223(g_7b0a);
@@ -382,7 +376,7 @@ void Func77C1(void)
 		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x2dde] & 7;
 		if (di > 1)
 		{
-			STRCPY(g_7b0a, g_4cf);
+			STRCPY(g_7b0a, "WallDebug: West wall other than 1:");
 			LTOA1(si, g_7af6, 10);
 			STRCAT(g_7b0a, g_7af6);
 			mod1_0223(g_7b0a);
@@ -400,8 +394,6 @@ extern int	g_c6ab, g_c6ad, g_c6af;			// god / jump / slow toggles
 extern int	g_3bd6, g_7b5e, g_7af2, g_6020, g_6022;
 extern int	g_a87b, g_7aea, g_7aec, g_7ada, g_7ade;
 extern int	g_7ae2[];				// free-items count table
-extern char	g_4f2[], g_508[], g_515[], g_521[], g_52d[], g_53b[],
-		g_54a[], g_559[], g_569[], g_578[], g_588[], g_5a8[];
 extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
 extern void	mod3_0862(void), mod3_08F6(void), mod1_031D(void), mod7_13E9(void);
 extern long	ATOL(char *s);				// CM.LIB atol
@@ -421,7 +413,7 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0x18, 3);
 		g_a5b7 += 6;
-		mod19_0CED(g_4f2);
+		mod19_0CED(" Border color (0-15):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
@@ -459,9 +451,9 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0xc, 2);
 		if (g_c6ab)
-			mod19_0E13(g_508);
+			mod19_0E13("God mode OFF");
 		else
-			mod19_0E13(g_515);
+			mod19_0E13("God mode ON");
 		mod22_0A84();
 		mod14_0EED();
 		g_c6ab ^= 1;
@@ -471,7 +463,7 @@ int Func792A(void)
 	{
 		mod22_0982();
 		mod19_1046(0xc, 3);
-		mod19_0E13(g_521);
+		mod19_0E13("Free items!");
 		for (si = 0; si < 4; si++)
 			g_7ae2[si] = 0x63;
 		g_7ada = 0x63;
@@ -487,9 +479,9 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0x12, 3);
 		if (g_c6ad)
-			mod19_0E13(g_52d);
+			mod19_0E13("Jump cheat ON");
 		else
-			mod19_0E13(g_53b);
+			mod19_0E13("Jump cheat OFF");
 		mod22_0A84();
 		mod14_0EED();
 		return 1;
@@ -505,12 +497,12 @@ int Func792A(void)
 		mod19_1046(0x12, 3);
 		if (g_a858->f6 != 0)
 		{
-			mod19_0E13(g_54a);
+			mod19_0E13("No clipping ON");
 			g_a858->f6 = 0;
 		}
 		else
 		{
-			mod19_0E13(g_559);
+			mod19_0E13("No clipping OFF");
 			g_a858->f6 = 1;
 		}
 		mod22_0A84();
@@ -529,9 +521,9 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0x12, 3);
 		if (g_c6af)
-			mod19_0E13(g_569);
+			mod19_0E13("Slow motion ON");
 		else
-			mod19_0E13(g_578);
+			mod19_0E13("Slow motion OFF");
 		mod22_0A84();
 		mod14_0EED();
 		return 1;
@@ -546,7 +538,7 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0x1e, 3);
 		g_a5b7 += 6;
-		mod19_0CED(g_588);
+		mod19_0CED("  Add how many extra VBLs(0-8):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
@@ -562,7 +554,7 @@ int Func792A(void)
 		mod22_0982();
 		mod19_1046(0x1a, 3);
 		g_a5b7 += 6;
-		mod19_0CED(g_5a8);
+		mod19_0CED("  Warp to which level(1-18):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
@@ -592,7 +584,6 @@ int Func792A(void)
 
 // ---- @07DAE cheat-code detector support ---------------------------------
 extern int	g_c6c9[];			// Keyboard[] scancode flags @0xc6c9
-extern char	g_5c5[];			// "Cheat Option!"
 extern void	mod16_0D44(void);		// mod16:0D44
 
 //===========================================================================
@@ -611,7 +602,7 @@ void Func7DAE(void)
 	}
 	mod19_1046(0x14, 7);
 	g_a5b7 += 2;
-	mod19_0EB1(g_5c5);
+	mod19_0EB1("Cheat Option!\n\nYou just got all\nthe keys, 99 shots,\nand an extra keen!");
 	mod22_0A84();
 	mod14_0EED();
 	mod16_0D44();
@@ -627,7 +618,6 @@ extern int	g_c7d9, g_c701, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
 		g_c6b9;					// flags
 extern int	g_a5d0;					// view/scroll state
 extern long	g_a5bf, g_a5ca;				// scroll-pos pair (dword copy)
-extern char	g_60c[], g_613[];			// "PAUSED", "C:>"
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -656,7 +646,7 @@ void Func7E23(void)
 		mod18_0B09();
 		mod22_0982();
 		mod19_1046(8, 3);
-		mod19_0E13(g_60c);
+		mod19_0E13("PAUSED");
 		mod22_0A84();
 		mod14_0EED();
 		mod16_0D44();
@@ -713,7 +703,7 @@ void Func7E23(void)
 		{
 			mod22_008E();
 			mod18_0B09();
-			CPUTS(g_613);
+			CPUTS("C:>");
 			mod14_08B6();
 			while (g_a5c7 != 1)
 				;
@@ -797,9 +787,6 @@ extern int	g_a5b5, g_a5b3;				// print window width / color
 extern int	g_7ae0, g_7aee, g_7adc;			// counts / state
 extern long	g_7ad2, g_7ad6;				// score longs
 extern char far	*g_18f4[];				// level-name far-ptr table
-extern char	g_617[], g_620[], g_626[], g_62c[], g_634[], g_63a[],
-		g_63f[], g_646[], g_64b[], g_650[], g_655[], g_65b[],
-		g_661[], g_669[];
 extern void	FSTRCPY(char far *d, char far *s);	// CM.LIB _fstrcpy (0x3d37)
 extern void	mod1_0000(char *s, unsigned *w, unsigned *h);	// US_MeasureString
 
@@ -843,7 +830,7 @@ void Func816F(void)
 	g_a5b7 = 0x1c;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0xa0;
-	mod19_0EB1(g_617);
+	mod19_0EB1("LOCATION");
 	mod22_0DBC(0x4f, 0x26, 0xa2, 0x14, 0xf);
 	FSTRCPY(g_7b0a, g_18f4[g_7aea]);
 	mod1_0000(g_7b0a, &mw, &mh);
@@ -852,19 +839,19 @@ void Func816F(void)
 	g_a5b7 = 0x3d;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
-	mod19_0EB1(g_620);
+	mod19_0EB1("SCORE");
 	mod22_0DBC(0x4f, 0x47, 0x42, 0xa, 0);
 	Func80F0(0x50, 0x48, 8, 0x29, g_7ad2);
 	g_a5b7 = 0x3d;
 	g_a5b5 = 0xb0;
 	g_a5b3 = 0x40;
-	mod19_0EB1(g_626);
+	mod19_0EB1("EXTRA");
 	mod22_0DBC(0xaf, 0x47, 0x42, 0xa, 0);
 	Func80F0(0xb0, 0x48, 8, 0x29, g_7ad6);
 	g_a5b7 = 0x55;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
-	mod19_0EB1(g_62c);
+	mod19_0EB1("RESCUED");
 	mod22_0DBC(0x4f, 0x5f, 0x42, 0xa, 0);
 	si = 0;
 	while (si < g_7ae0)
@@ -876,7 +863,7 @@ void Func816F(void)
 	g_a5b7 = 0x55;
 	g_a5b5 = 0xb0;
 	g_a5b3 = 0x40;
-	mod19_0EB1(g_634);
+	mod19_0EB1("LEVEL");
 	mod22_0DBC(0xaf, 0x5f, 0x42, 0xa, 0xf);
 	g_a5b7 = 0x60;
 	g_a5b5 = 0xb0;
@@ -884,18 +871,18 @@ void Func816F(void)
 	switch (g_7aee)
 	{
 	case 1:
-		mod19_0EB1(g_63a);
+		mod19_0EB1("Easy");
 		break;
 	case 2:
-		mod19_0EB1(g_63f);
+		mod19_0EB1("Normal");
 		break;
 	case 3:
-		mod19_0EB1(g_646);
+		mod19_0EB1("Hard");
 		break;
 	}
 	g_a5b9 = 0x50;
 	g_a5b7 = 0x70;
-	mod19_0CED(g_64b);
+	mod19_0CED("KEYS");
 	mod22_0DBC(0x77, 0x6f, 0x22, 0xa, 0);
 	si = 0;
 	while (si < 4)
@@ -906,17 +893,17 @@ void Func816F(void)
 	}
 	g_a5b9 = 0xb0;
 	g_a5b7 = 0x70;
-	mod19_0CED(g_650);
+	mod19_0CED("AMMO");
 	mod22_0DBC(0xd7, 0x6f, 0x1a, 0xa, 0);
 	Func80F0(0xd8, 0x70, 3, 0x29, (long)g_7ada);
 	g_a5b9 = 0x50;
 	g_a5b7 = 0x80;
-	mod19_0CED(g_655);
+	mod19_0CED("KEENS");
 	mod22_0DBC(0x7f, 0x7f, 0x12, 0xa, 0);
 	Func80F0(0x80, 0x80, 2, 0x29, (long)g_7aec);
 	g_a5b9 = 0xb0;
 	g_a5b7 = 0x80;
-	mod19_0CED(g_65b);
+	mod19_0CED("DROPS");
 	mod22_0DBC(0xe0, 0x7f, 0x10, 0xa, 0);
 	Func80F0(0xe0, 0x80, 2, 0x29, (long)g_7adc);
 	mod22_0DBC(0x4f, 0x8f, 0x42, 0xa, 0xf);
@@ -924,9 +911,9 @@ void Func816F(void)
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
 	if (g_7ade)
-		mod19_0EB1(g_661);
+		mod19_0EB1("Wetsuit");
 	else
-		mod19_0EB1(g_669);
+		mod19_0EB1("???");
 	si = 0;
 	while (si < 0xa)
 	{
@@ -1000,7 +987,6 @@ void Func8669(void)
 // ---- @08833 status-screen presenter support -----------------------------
 extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98;
 extern unsigned	g_a5ce;					// unsigned: forces jbe/jae in @08C0F
-extern char	g_66d[];
 extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
 extern void	mod16_06CF(void);			// mod16:06CF
 extern int	mod16_12D4(void);			// mod16:12D4 (returns scroll y)
@@ -1021,7 +1007,7 @@ void Func8833(void)
 	{
 		mod19_1046(0x14, 2);
 		g_a5b7 += 2;
-		mod19_0CED(g_66d);
+		mod19_0CED("Debug keys active");
 		mod22_0A84();
 		mod14_0EED();
 		g_7a98 = 1;
@@ -1406,7 +1392,7 @@ extern int	g_a873;				// jump/charge timer @0xa873
 extern int	g_c63f, g_c641, g_c643, g_c645;	// command-edge state
 extern int	g_c647, g_c649, g_c64b, g_c651;
 extern int	g_c6bd, g_c6bf, g_c6c1;		// demo-playback recorded controls
-extern unsigned char g_394;			// angle index @0x394
+unsigned char g_394 = 0x39, g_395 = 0;	// scancode index @0x394 + adjacent byte @0x395 (unreferenced here)
 
 //===========================================================================
 // @09089 - read the player's controls and fold them into the command-edge
@@ -1499,7 +1485,7 @@ extern void	mod22_0152(void), mod22_016F(void);	// mod22:0152 / 016F
 extern void	mod14_0FA0(long a, int b);	// mod14:0FA0
 extern void	mod18_0B56(int a, int song);	// mod18:0B56 SD_StartMusic
 extern int	g_c6b5, g_a871;			// music-on flag / reload-title flag
-extern int	g_396[];			// per-level song table @0x396
+int	g_396[20] = {0,4,3,3,2,2,4,3,1,1,1,2,2,2,2,2,2,1,3,-1};	// per-level song table @0x396
 
 //===========================================================================
 // @09209 StartMusic - look up the level's song, cache it, and (if flagged)
@@ -1532,7 +1518,7 @@ void Func9209(unsigned level)
 		return;
 	mod19_1046(0x14, 8);
 	g_a5b7 += 0x14;
-	mod19_0EB1("Insufficient memory");
+	mod19_0EB1("Insufficient memory\nfor background music!");
 	mod22_0A84();
 	v = g_c7d9;
 	if (v != 0)
