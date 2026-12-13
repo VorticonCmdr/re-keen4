@@ -1944,3 +1944,28 @@ residuals and the K4_MOD07 gap are robust across every available version and fla
 so `verify.py RESULT: MATCH` stays gated on sourcing that exact build -- writing
 more C or tuning flags cannot close it. MakeAndMaskTable shows simple functions
 still reach byte-exact regardless, so reconstruction coverage remains worth growing.
+
+### Strict vs --resync audit of the enabled set (honest metric)
+
+Ran objdiff with and without --resync across all enabled modules:
+- **strict (no resync): 61,029 B**   **--resync: 73,041 B**   (delta 12,012 B)
+
+Interpretation (objdiff compares each public symbol at base+obj_offset):
+- WITHOUT resync, one legitimate link-time align pad (TLINK word-aligns after each
+  switch jump table -> +1 image byte not in the per-module OBJ) shifts every
+  DOWNSTREAM function, cascading into false mismatches. So 61,029 under-counts.
+- WITH resync, the pad delta is carried forward and realignment is accepted only on
+  real (non-masked) bytes, so 73,041 is a sound prediction of POST-LINK matching.
+- The 12,012 delta is therefore predominantly legitimate pad cascades (e.g. ID_RF
+  4041, MOD05 2334 -- big because one early pad shifts many following functions),
+  NOT broken code.
+
+Caveats this makes explicit:
+- 73,041 is a *prediction*; it is not yet the linked EXE. Stage-6 TLINK must
+  actually insert those pads, then verify.py confirms.
+- The genuine compiler-gap shortfalls (RenderMaskedRow's dead double-epilogue) are
+  few and happen to be function-terminal in enabled modules, so they do not break
+  the per-module resync metric -- but each one shifts the cumulative byte stream,
+  so ANY of them defeats a whole-EXE `verify.py RESULT: MATCH`. This is the same
+  gate, quantified: the enabled set is ~83% strict / 100% resync-predicted, and the
+  residual is the compiler, not missing reconstruction.
