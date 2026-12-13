@@ -12,7 +12,6 @@ extern int	scv1;			// [0xc92b]
 extern int	scv2;			// [0xc92d]
 extern int	scv3;			// [0xc92f]
 
-extern word	g_a834,g_a836;	// screen/buffer offsets (Stage-5 names TBD)
 
 // VW routines, called by far-masked target - real names resolve at Stage 6 link:
 extern void vwa_0AD7(int on);				// mod23:0AD7
@@ -155,7 +154,7 @@ void ScanPicCommand(void)
 {
 	ScanFour();
 	vwa_0AD7(1);
-	vwa_0499(g_a836,g_a834,0x28,0xc8);
+	vwa_0499(bufferofs,displayofs,0x28,0xc8);
 	TimeCount = 0;
 	while (scv0 > TimeCount)
 		;
@@ -593,8 +592,8 @@ void HelpScreens(void)
 register	int		si,di;
 
 	save_a5d2 = g_a5d2;
-	save_a834 = g_a834;
-	save_a836 = g_a836;
+	save_a834 = displayofs;
+	save_a836 = bufferofs;
 	g_a5d2 = 0;
 	asm	cli
 	asm	mov	dx,0x3c4
@@ -605,9 +604,9 @@ register	int		si,di;
 	ca_1601();
 	vw_030D(4);
 	rf_0132();
-	g_a836 = 0;
-	g_a834 = 0x8000;
-	vwa_07DE(g_a834,0);
+	bufferofs = 0;
+	displayofs = 0x8000;
+	vwa_07DE(displayofs,0);
 
 	for (;;)
 	{
@@ -617,8 +616,8 @@ register	int		si,di;
 		{
 			ca_14CF();
 			IN_ClearKeysDown();
-			g_a836 = save_a836;
-			g_a834 = save_a834;
+			bufferofs = save_a836;
+			displayofs = save_a834;
 			g_a5d2 = save_a5d2;
 			vw_030D(4);
 			rf_0132();
@@ -635,10 +634,10 @@ register	int		si,di;
 			{
 				si = 0;
 				PageLayout(1);
-				vwa_07DE(g_a836,0);
-				temp = g_a834;
-				g_a834 = g_a836;
-				g_a836 = temp;
+				vwa_07DE(bufferofs,0);
+				temp = displayofs;
+				displayofs = bufferofs;
+				bufferofs = temp;
 			}
 			LastScan = 0;
 			while (!LastScan)
@@ -697,7 +696,7 @@ register	int		si;
 	{
 		PageLayout(0);
 		IN_ClearKeysDown();
-		vwa_07DE(g_a836,0);
+		vwa_07DE(bufferofs,0);
 		for (;;)
 		{
 			vw_0C62(0x12a,0xb8,0x2f);
