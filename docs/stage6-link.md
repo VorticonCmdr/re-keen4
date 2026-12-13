@@ -179,3 +179,27 @@ byte-exact (ID_CA 37/37, ID_VW 46/46, K4_MOD04 24/24, K4_MOD10 44/44, K4_MOD12 3
 - mod0_057D/2d1b/30A0/310A/3172/3caa: module-0 startup/runtime -> targets live in C0M.OBJ
   or CM.LIB, not a reconstructed module; needs its own handling.
 The rest (~348) are DGROUP/BSS/far data (g_/cfg_/in_ data) for Stage 5, plus 8 CM.LIB fns.
+
+## FIRST LINK (2026-12-13): build/KEEN4.EXE is produced
+With tools/alias_inject.py resolving the fn refs and a temporary src/K4_STUBS.C defining the
+remaining ~348 data symbols + 14 hard fn refs, TLINK /c /i /x links cleanly: undefined=0,
+build/KEEN4.EXE = 215632 bytes (image 253088). The whole pipeline (compile -> inject ->
+TLINK) works end to end.
+
+NOT byte-exact / not a clean diagnostic yet: the stub's data is tiny and lands in the stub's
+own DGROUP slot, so DGROUP is ~47KB short and every segment shifts. verify.py compares raw
+bytes (relocations included), so the shift makes even byte-exact code read as "differing"
+(6120 ranges, 195798 B). The link mechanics are validated; byte-level truth needs real data.
+
+### Path to RESULT: MATCH (now fully mechanical, no unknowns)
+1. Reconstruct game modules 7-12 initialized _DATA from the image (per-module, ddiff=0),
+   same method as modules 1-6. This fills DGROUP 0x8EC.. and pushes engine data to its real
+   offset. Remove each module's symbols from K4_STUBS.C as they become real.
+2. Verify/much-of engine modules' (13-23) _DATA against the image (ddiff); fix any diffs.
+3. Reconstruct the _BSS region (per-module, reverse decl order) -- sizes/positions only.
+4. Split out the m2_/us_ static think-callbacks in K4_MOD02/ID_US so they get real publics
+   (drop their stubs); handle mod0_ startup refs.
+5. Resource headers (AUDIOHED/EGAHEAD/MAPHEAD) + far data as prebuilt .OBJ (build.sh .OBJ
+   pass-through is ready).
+6. Solve the 3 real keystones (RenderMaskedRow, F_B0D0, F_EDD7) -- the only true codegen gaps.
+7. Delete K4_STUBS.C; verify.py -> RESULT: MATCH.
