@@ -30,13 +30,14 @@ MODS = {
  10:('K4_MOD10',0xFFD6),11:('K4_MOD11',0x10D58),12:('K4_MOD12',0x11F80),
  13:('ID_CA',0x12FC1), 14:('ID_IN',0x14B4D), 15:('ID_MM',0x15B2F),
  16:('ID_RF',0x16A98), 18:('ID_SD',0x18C82), 19:('ID_US_1',0x19852),
- 20:('ID_US_2',0x1ADAB), 22:('ID_VW',0x1D573),
+ 20:('ID_US_2',0x1ADAB), 21:('ID_US_A',0x1D52E), 22:('ID_VW',0x1D573),
+ 23:('ID_VW_A',0x1E584),
 }
-ROLE = {'ca':[13],'in':[14],'mm':[15],'rf':[16],'sd':[18],'us':[19,20],'vw':[22]}
+ROLE = {'ca':[13],'in':[14],'mm':[15],'rf':[16],'sd':[18],'us':[19,20],'vw':[22],'vwa':[23]}
 # modules containing a known keystone (recon runs short of the image, so a target's
 # image offset = obj_offset + pad + upstream-shortfall). Allow a small extra delta
 # ONLY here; keystone-free modules must hit at the exact pad (no mis-match risk).
-KEYSTONE = {2, 6, 8, 20}
+KEYSTONE = {2, 6, 8, 16, 20}   # 16=ID_RF has an internal 1-byte shortfall mid-module
 MAXSHIFT = 12
 
 def text_publics(objfile):

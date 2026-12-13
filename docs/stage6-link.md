@@ -157,3 +157,25 @@ Byte-exactness confirmed unchanged (ID_CA 37/37, ID_VW 46/46, K4_MOD01 9/9 post-
     exported by the defining module -> make them public (or inject at computed offset once
     the target function is located in the image).
 - 8 CM.LIB fns (STRCPY/STRCAT/STRLEN/LTOA/ATOL/CPUTS/FSTRCPY): map externs to CM.LIB names.
+
+## Update: injector extended (ASM modules + ID_RF), undefined 603 -> 383
+Added ID_US_A (mod21, pad 0xE) and ID_VW_A (mod23, pad 4) to the injector map (their
+segments end _TEXT so they resolve normally), and added module 16 (ID_RF) to the
+keystone-search set: ID_RF has an INTERNAL 1-byte shortfall mid-module, so its early fns
+(mod16_012D->RF_Shutdown) hit at pad=8 but its later fns (mod16_0D44->RF_ForceRefresh)
+need pad=9. [Finding: ID_RF is not fully byte-exact -- a 1-byte gap sits between
+RF_Shutdown and RF_ForceRefresh; verify/solve later, it will shift ID_RF in the image.]
+
+Now 220 function aliases injected across 21 modules; all injected modules still 100%
+byte-exact (ID_CA 37/37, ID_VW 46/46, K4_MOD04 24/24, K4_MOD10 44/44, K4_MOD12 38/38...).
+
+### Remaining undefined (383): 27 fn refs + ~348 data/CM.LIB
+27 function refs are STATIC targets (not exported by the defining module) or module-0:
+- m2_00d3/01e0/0466/066f/07ec/085d: module-2 title/demo think-callback STATICS (keystone
+  module, so the computed offset also needs the post-keystone shift).
+- M9_/mod9_0A68/0AE4/0BA7, mod5_09A5/0B2D, mod7_16CD/18E9, mod11_10FE, mod12_0DA7/0E2D/0FC3,
+  us_0244/06A9: STATIC functions in their modules. Resolve by un-static-ing them (adds a
+  PUBDEF, byte-exact-safe) or injecting at caller_offset-pad (byte-exact modules only).
+- mod0_057D/2d1b/30A0/310A/3172/3caa: module-0 startup/runtime -> targets live in C0M.OBJ
+  or CM.LIB, not a reconstructed module; needs its own handling.
+The rest (~348) are DGROUP/BSS/far data (g_/cfg_/in_ data) for Stage 5, plus 8 CM.LIB fns.
