@@ -189,3 +189,33 @@ report a function as matching even when instructions are **reordered** (e.g.
 K4_MOD01 Quit's `screen=g_a06d` placement).  Strict byte-exactness — the real
 `RESULT: MATCH` requirement — must be confirmed at the Stage-6 link, or with a
 strict per-function byte compare.
+
+## Module-2 DGROUP data map (0x1EE–0x24D+)
+
+Module 2 (`K4_MOD02.C`, code 0x4461–0x61B6) currently emits **0 bytes** of
+`_DATA` — every table/string is an extern.  Image layout of its const-table
+block, then strings:
+
+| off | table | bytes | accessor |
+|----:|-------|-------|----------|
+| 0x1EE | colour/remap[16] | `00 01 02 03 04 10 06 07 1f×8` | not a disp16 ref — ptr/asm |
+| 0x200 | `chunkTable`[4] (word) | `0068 0069 006a 006b` | ExpandSprite `[reg+0x200]` @0x44ca |
+| 0x209 | planeA[15] | `18 18 07 01 01 01 01 11×4 13×4` | not disp16 — EGA plane (BlitHud/Scale inline asm?) |
+| 0x21a | planeB[15] | `18 18 07 01 01 01 01 11×4 13 13 13 18` | ditto |
+| 0x22a | `g_22a` OR-mask[8] | `ff 7f 3f 1f 0f 07 03 01` | CompileMask `mask\|=g_22a[si]` @0x4b7e/0x4df1 |
+| 0x232 | `g_232` AND-mask[8] | `00 80 c0 e0 f0 f8 fc fe` | CompileMask `mask&=g_232[si]` @0x4bbc/0x4e2e |
+| 0x23a | bitmask[8] | `01 02 04 08 10 20 40 80` | not disp16 — ptr/asm |
+
+Then strings from 0x244 in reference order: `DEMO?.CK4`, `Game Over!`,
+`Not enough memory\nto load game!` (×2), `DEMO`, `  Record a demo from
+level(0-21):`, `  Save as demo #(0-9):`, `EndDemoRecord:  Cannot write demo
+file!`, `You didn't make it past`, `Try Again`, `Exit to Shadowlands`,
+`Insufficient memory\nto load level!`, `GameLoop: Insufficient…`.
+
+To reconstruct: declare all seven tables as `static` arrays at the TOP of
+K4_MOD02.C in this order (they precede every string at 0x244), with word-align
+pads between them as the image shows (00-fill at 0x1FE, 0x208, 0x218, 0x229,
+0x242).  **Blocker:** colour/planeA/planeB/bitmask have no disp16 refs, so the
+code must name them for bcc to emit them (unreferenced statics are stripped under
+-O).  Next: disassemble BlitHudSprite/ScaleSprite inline-asm (0x458A/0x472A) to
+find how the EGA plane tables and bitmask are addressed, then wire the names in.
