@@ -106,7 +106,7 @@ unsigned	cursorspot;
 =======================
 */
 
-static	char *ParmStrings[] = {"HIDDENCARD","COMP",""};
+static	char *ParmStrings[] = {"HIDDENCARD","NOPAN",""};
 
 void	VW_Startup (void)
 {
@@ -131,7 +131,7 @@ void	VW_Startup (void)
 #if GRMODE == EGAGR
 	grmode = EGAGR;
 	if (videocard != EGAcard && videocard != VGAcard)
-Quit ("Improper video card!  If you really have an EGA/VGA card that I am not \n"
+Quit ("Improper video card!  If you really have an EGA/VGA card that I am not\n"
 	  "detecting, use the -HIDDENCARD command line parameter!");
 	EGAWRITEMODE(0);
 #endif

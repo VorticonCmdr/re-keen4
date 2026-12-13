@@ -149,7 +149,7 @@ void 		MML_ClearBlock (void);
 =======================
 */
 
-char	emmname[9] = "EMMXXXX0";
+char	emmname[10] = "EMMXXXX0";	/* 10 bytes: trailing pad word before ParmStrings (img 0x3F1B) */
 
 boolean MML_CheckForEMS (void)
 {
@@ -1027,7 +1027,7 @@ void MM_ShowMemory (void)
 		if (scan->attributes & LOCKBIT)
 			color = 12;		// red = locked
 		if (scan->start<=end)
-			Quit ("MM_ShowMemory: Memory block order currupted!");
+			Quit ("MM_ShowMemory: Memory block order corrupted!");
 		end = scan->start+scan->length-1;
 		VW_Hlin(scan->start,(unsigned)end,0,color);
 		VW_Plot(scan->start,0,15);

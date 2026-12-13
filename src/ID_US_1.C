@@ -91,13 +91,14 @@ static  boolean         US_Started;
 		SaveGame        Games[MaxSaveGames];
 		HighScore       Scores[MaxScores] =
 					{
-						{"Sir Lancelot",500,3},
-						{"",0},
-						{"",0},
-						{"",0},
-						{"",0},
-						{"",0},
-						{"",0},
+						{"Id Software",10000,0},
+						{"Adrian Carmack",10000,0},
+						{"John Carmack",10000,0},
+						{"Kevin Cloud",10000,0},
+						{"Shawn Green",10000,0},
+						{"Tom Hall",10000,0},
+						{"John Romero",10000,0},
+						{"Jay Wilbur",10000,0},
 					};
 
 //      Internal routines

@@ -95,6 +95,7 @@ static	longword		TimerDivisor,TimerCount;
 static	char			*ParmStrings[] =
 						{
 							"noal",
+							"adlib",
 							nil
 						};
 static	void			(*SoundUserHook)(void);
