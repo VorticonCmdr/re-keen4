@@ -105,3 +105,25 @@ confirm each against disasm.py's `mod N:offset` resolver before trusting it.)
 Open sub-question: a few caller offsets may target functions that are STATIC (no PUBDEF)
 in the defining module -- those need the defining module to also publish them, or the
 injector to add a PUBDEF at the (delta-adjusted) offset even without a matching public.
+
+## Complication (2026-12-13): caller conventions are ad-hoc, NOT a uniform delta
+Module 2 is referenced by TWO inconsistent prefixes with DIFFERENT bases:
+- `mod2_XXXX` (6 refs, high offsets): clean +8 delta to module-2 publics (the big fns).
+- `m2_XXXX` (6 refs, low offsets 0x00d3/0x01e0/0x0466/0x066f/0x07ec/0x085d): do NOT map
+  to module-2 publics with any consistent delta. These are passed as FUNCTION POINTERS
+  (K4_MOD01.C:157 `us_0148(m2_01e0,m2_00d3,m2_0466)`; 159-161 `thinktable[n]=m2_0..`),
+  i.e. title/demo object THINK callbacks -- almost certainly module-2 functions that are
+  currently STATIC (no PUBDEF), so they can't be matched to the public list.
+
+Implication: the alias injector cannot rely on one delta per module. The robust
+unification must resolve EACH caller symbol to its real image target:
+1. Find the symbol's use site(s) in the source -> the call/ref instruction's image addr.
+2. Resolve the far-call/pointer target via disasm.py (`mod N:offset`) on work/keen4.bin.
+3. That gives the true (module, image-offset); map image-offset -> the defining module's
+   OBJ offset (accounting for its link placement), and inject the alias PUBDEF there --
+   ADDING a PUBDEF for a static target if the defining module doesn't already export it.
+
+So symbol unification is the LARGE task on the link path (not a quick tool): ~247 fn refs,
+several naming conventions, some targeting static functions. Best tackled per defining
+module (make its referenced functions public under the exact names callers use), verified
+by the shrinking undefined-symbol count on re-link.
