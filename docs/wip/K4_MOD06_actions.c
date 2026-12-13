@@ -87,3 +87,18 @@ void A_BA5E(objtype *ob)
 	if (++ob->_40 == 3)
 		ob->_40 = 0;
 }
+
+/*-------------------------------------------------------------------------
+ * @0BA9E F_BA9E -- sprite-placement handler. BYTE-EXACT in isolation.
+ * RF_PlaceSprite(void**,unsigned globalx,unsigned globaly,unsigned spritenum,
+ *                drawtype draw,int priority) is ID_RF mod16:0x1620.
+ * Needs objtype offsets 0x0a,0x0c,0x1e,0x20(int),0x46(void*).
+ *-----------------------------------------------------------------------*/
+extern void RF_PlaceSprite(void **user, unsigned globalx, unsigned globaly,
+	unsigned spritenumber, int draw, int priority);
+
+/* objtype fields used: _0a,_0c,_1e,_20(int),_46(void*) */
+void F_BA9E(objtype *ob)
+{
+	RF_PlaceSprite(&ob->_46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
+}
