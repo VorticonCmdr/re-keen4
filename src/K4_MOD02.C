@@ -7,7 +7,7 @@
 // Cross-module far-call targets and near-data offsets are relocation-masked,
 // so placeholder names are fine; signatures (arg counts) must be right.
 
-extern char	g_a5c7;				// [0xa5c7]
+extern unsigned char	g_a5c7;				// [0xa5c7]
 extern int	g_a5bd;				// [0xa5bd]
 extern int	g_7af4,g_7af2,g_474a;		// shared with module 1
 extern void	mod14_08B6(void);		// mod14:08B6
@@ -966,4 +966,383 @@ void DissolveScreen(void)
 		sti
 	}
 	mod14_0FA0(0x1a4L, 0);
+}
+
+//===========================================================================
+// --- appended functions 0x542C..0x61B6 ---
+
+/* TODO @0x542C SetupGameLevel: unimplemented (needs inline asm / decode) */
+/* Zero-filled placeholder of the exact image size (0x2a7=927 B) so later
+ * functions keep their offsets. NOTE: the module is still 7 bytes short overall
+ * from two REAL unsolved defects upstream -- ScaleSprite (1 B / 3 diffs) and
+ * RenderMaskedRow (6 B, the dup-epilogue tail-merge keystone). No fudge here. */
+void SetupGameLevel(void)
+{
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+}
+
+extern unsigned	g_a0f5;
+extern void	mod15_071B(unsigned *p, unsigned long size);
+
+void MakeAndMaskTable(void)
+{
+	unsigned	mask;		/* bp-2 */
+	byte far	*ptr;		/* bp-6:bp-4 */
+	register unsigned inner, outer;	/* inner->SI, outer->DI */
+
+	mod15_071B(&g_a0f5, 0x4000L);
+	ptr = MK_FP(g_a0f5, 0);
+	for (outer = 1; outer < 0x100; outer <<= 1)
+		for (mask = 1; mask < 0x100; mask <<= 1)
+			for (inner = 0; inner < 0x100; inner++, ptr++)
+				if (inner & outer)
+					*ptr = mask;
+				else
+					*ptr = 0;
+}
+
+/* TODO @0x5839 BuildCompScalers: unimplemented (needs inline asm / decode) */
+/* Zero-filled placeholder of the image size so later functions keep their offsets. */
+void BuildCompScalers(void)
+{
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+}
+
+void RemapStringToTiles(char *s)
+{
+	register char	*si;
+	char		c;
+
+	for (si = s; *si != 0; si++)
+	{
+		c = *si;
+		if (c >= 'A' && c <= 'Z')
+			c += 0xdf;
+		else if (c >= 'a' && c <= 'z')
+			c += 0xd9;
+		else if (c == '.')
+			c = 0x54;
+		else if (c == ',')
+			c = 0x55;
+		else if (c == '-')
+			c = 0x56;
+		else if (c == '"')
+			c = 0x57;
+		else if (c == ' ')
+			c = 0x58;
+		else if (c == '!')
+			c = 0x59;
+		else if (c == '\'')
+			c = 0x5a;
+		else if (c == '\n')
+			;
+		else
+			c = 0x54;
+		*si = c;
+	}
+}
+
+extern unsigned	g_a5b3,g_a5b5,g_a5b7,g_a832,g_a0fd,g_a0f7;
+extern void	mod19_0EB1(char *s);
+#include <mem.h>
+
+void BuildStoryPage(void)
+{
+	char far	*src;		/* bp-4:bp-2 */
+	char		c;		/* bp-5 */
+	char		buf[0x50];	/* bp-0x56 */
+	register char	*si;
+
+	g_a5b5 = 0;
+	g_a5b3 = 0x150;
+	g_a5b7 = 1;
+	g_a836 = 0;
+	g_a832 = 0;
+	src = (char far *)MK_FP(0x1f32, 0);
+	g_a0fd = 0;
+	while (*src != 0)
+	{
+		si = buf;
+		do
+		{
+			c = *src++;
+			*si++ = c;
+		} while (c != '\n' && c != 0);
+		*si = 0;
+		RemapStringToTiles(buf);
+		mod19_0EB1(buf);
+		g_a836 += ylook_a5d6[g_a5b7];
+		g_a0fd += g_a5b7;
+		g_a5b7 = 0;
+	}
+	mod15_071B(&g_a0f7, g_a836);
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,0x104
+	asm	out	dx,ax
+	asm	sti
+	movedata(g_a830, 0, g_a0f7, 0, g_a836);
+	g_a836 = 0;
+	mod22_0641(0, 0, 0x140, 0xc8, 0);
+}
+
+/* TODO @0x5BBE ScalerDriver: unimplemented (needs inline asm / decode) */
+/* Zero-filled placeholder of the image size so later functions keep their offsets. */
+void ScalerDriver(void)
+{
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+}
+
+extern char	pal_4eb4[], pal_1ee[];
+extern unsigned	g_a5d0, g_a5d2, g_a5af;
+extern void	mod22_030D(int a);
+extern void	mod22_02DD(int a);
+extern void	mod13_1575(void);
+extern void	mod13_14FC(void);
+extern void	mod4_20B9(int a);
+extern void	mod4_2084(void);
+extern void	mod16_0132(void);
+
+void PlayEndSequence(void)
+{
+	pal_4eb4[0x10] = g_a5d0;
+	asm	mov	ax,ds
+	asm	mov	es,ax
+	asm	mov	dx,offset pal_4eb4
+	asm	mov	ax,0x1002
+	asm	int	0x10
+	mod22_030D(0);
+	mod22_02DD(0x2a);
+	mod23_07DE(0, 0);
+	g_a0a3 = g_74e4 = 0;
+	mod13_1575();
+	mod13_10F9(5);
+	g_a5d2 = 2;
+	BuildStoryPage();
+	g_a5d2 = 0;
+	mod13_10F9(0x6c);
+	g_a836 = 0x8000;
+	mod22_035C(0, 0, 0x6c);
+	mod13_1575();
+	pal_1ee[0x10] = g_a5d0;
+	asm	mov	ax,ds
+	asm	mov	es,ax
+	asm	mov	dx,offset pal_1ee
+	asm	mov	ax,0x1002
+	asm	int	0x10
+	g_a836 = 0;
+	BuildCompScalers();
+	if (!g_a5c7)
+	{
+		mod4_20B9(0xc);
+		ScalerDriver();
+		mod4_2084();
+	}
+	mod15_0990(&g_a5af);
+	mod15_0990(&g_a0f5);
+	mod15_0990(&g_a0f7);
+	mod22_030D(0);
+	mod22_02DD(0x40);
+	mod22_0152();
+	mod16_0132();
+	mod13_14FC();
+	CheckDemoState();
+}
+
+extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
+
+void Func5E13(void)
+{
+	g_a832 = 0;
+	mod13_10F9(0x6d);
+	mod22_035C(0, 0, 0x6d);
+	mod23_07DE(g_a834, 0);
+	mod23_0499(g_a836, g_a834, 0x2a, 0xe0);
+	mod14_0FA0(0x1a4L, 0);
+	mod13_14FC();
+	CheckDemoState();
+}
+
+extern unsigned	levelChunk_7b6f[];
+extern unsigned	g_7aea, g_a5c3, g_a5c5, g_a5b1;
+extern void	mod15_0ADE(unsigned *p, int a);
+extern void	mod14_0D8F(unsigned a, unsigned b);
+extern void	mod14_0DAF(void);
+extern void	mod3_0593(int a);
+extern void	mod22_0982(void);
+extern void	mod4_21B8(void);
+void Func5F59(void);
+
+void LoadLevelChunk(int level)
+{
+	unsigned far	*chunk;		/* bp-4:bp-2 = MK_FP(levelChunk[level],0) */
+
+	mod3_0063();
+	level += 0x128a;
+	mod13_10F9(level);
+	chunk = (unsigned far *)MK_FP(levelChunk_7b6f[level], 0);
+	g_7aea = chunk[0];
+	g_a5c3 = chunk[1];
+	mod15_071B(&g_a5c5, g_a5c3);
+	mod15_0ADE(&g_a5c5, 1);
+	_fmemcpy((void far *)MK_FP(g_a5c5, 0),
+		 (void far *)MK_FP(levelChunk_7b6f[level], 4), g_a5c3);
+	mod15_0990(&levelChunk_7b6f[level]);
+	mod14_0D8F(g_a5c5, g_a5c3);
+	mod3_0593(1);
+	if (g_a5b1 != 0)
+		Func5F59();
+	mod4_21B8();
+	mod14_0DAF();
+	mod15_0990(&g_a5c5);
+	mod22_0982();
+	mod13_14FC();
+	CheckDemoState();
+}
+
+typedef struct { char name[0x3a]; long score; unsigned count; } HiScore;
+extern HiScore	g_highscores[];			/* 0x43c4 */
+extern void (far *g_measure43bc)(char far *s, int *w, int *h);
+extern char	g_str242[];
+extern unsigned	g_a5c8, g_a5b9, g_a5bb;
+extern char	g_6025;
+extern void	mod16_131B(int a, int b);
+extern void	mod22_0AA4(unsigned a, unsigned b, int c);
+extern void	mod19_0CED(char *s);
+extern void	mod16_1C51(void);
+extern void	mod19_11DB(unsigned a, unsigned b, HiScore *p, int c, int d, int e, int f);
+extern char	*ltoa(long v, char *s, int radix);
+#include <string.h>
+
+void Func5F59(void)
+{
+	unsigned	i;
+	int		j, w, h;
+	unsigned	saved;
+	char		buf[0x10];
+	register char	*si;
+	register HiScore *di;
+
+	mod16_131B(0, 0);
+	saved = g_a836;
+	g_a836 = g_a5c8;
+	for (i = 0, di = g_highscores; i < 8; i++, di++)
+	{
+		g_a5b7 = (i << 4) + 0x33;
+		g_a5b9 = 0x18;
+		mod19_0CED(di->name);
+		g_a5b9 = 0x98;
+		for (j = 0; j < di->count; j++)
+		{
+			mod22_0AA4(g_a5b9, g_a5b7 + 1, 0x47);
+			g_a5b9 += 8;
+		}
+		ltoa(di->score, buf, 10);
+		for (si = buf; *si != 0; si++)
+			*si += 0x51;
+		(*g_measure43bc)((char far *)buf, &w, &h);
+		g_a5b9 = 0x128 - w;
+		mod19_0CED(buf);
+	}
+	g_6025 = 0xf;
+	g_a836 = saved;
+}
+
+void InsertHighScore(long score, unsigned count)
+{
+	HiScore	newentry;
+	unsigned	i, j;
+	int	insertpos;
+
+	strcpy(newentry.name, g_str242);
+	newentry.score = score;
+	newentry.count = count;
+	for (i = 0, insertpos = -1; i < 8; i++)
+	{
+		if (g_highscores[i].score < newentry.score
+		 || (g_highscores[i].score == newentry.score
+		     && g_highscores[i].count < newentry.count))
+		{
+			for (j = 8; j > i; j--)
+				g_highscores[j] = g_highscores[j - 1];
+			g_highscores[i] = newentry;
+			insertpos = i;
+			g_a5bb = 1;
+			break;
+		}
+	}
+	if (insertpos != -1)
+	{
+		g_a5b1 = 1;
+		g_7aea = 0x13;
+		mod3_0593(1);
+		Func5F59();
+		mod16_1C51();
+		mod16_1C51();
+		g_a5b7 = (i << 4) + 0x33;
+		g_a5b9 = 0x18;
+		mod19_11DB(g_a5b9, g_a5b7, &g_highscores[insertpos], 0, 1, 0x39, 0x70);
+		g_a5b1 = 0;
+	}
+}
+
+void LoadWorldMap(void)
+{
+	g_a5b1 = 1;
+	mod14_08B6();
+	LoadLevelChunk(4);
+	g_a5b1 = 0;
 }
