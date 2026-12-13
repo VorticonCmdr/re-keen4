@@ -83,8 +83,12 @@ def emit(theadr, sym, data, kind):
     out = bytearray()
     out += rec(0x80, bytes([len(theadr)]) + theadr.encode('latin1'))     # THEADR
     if kind == 'far':
-        # FAR_DATA: own paragraph-aligned public segment, NOT in DGROUP
-        out += lnames(['', 'FAR_DATA', 'FAR_DATA'])
+        # FAR_DATA: own paragraph-aligned public segment with a UNIQUE name (NOT "FAR_DATA",
+        # which would merge with c0/ID_US_A's FAR_DATA segment at 0x0 and get placed first).
+        # A unique name makes TLINK keep it separate and order it by link position (after the
+        # module far segments, since the asset OBJs link after ID_VW_A).
+        segname = sym.lstrip('_').upper() + '_FData'
+        out += lnames(['', segname, 'FAR_DATA'])
         out += segdef(0x68, len(data), 2, 3, 0)    # para(3<<5=0x60)|public(2<<2=0x08)=0x68
         out += pubdef(0, 1, [(sym, 0)])            # group 0 (no group) -> frame = segment
     else:
