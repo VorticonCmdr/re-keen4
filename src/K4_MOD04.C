@@ -233,7 +233,6 @@ void Func72B7(void)
 
 // ---- DebugMemory-dump / page visualizer (@0763C) support ----------------
 extern int	bioskey(int cmd);		// CM.LIB _bioskey
-extern unsigned char g_a5c7;			// last scancode @0xa5c7
 extern void	mod14_08B6(void), mod14_0876(void);	// IN_ClearKeysDown / IN_Ack-ish
 extern void	mod18_09E5(int page), mod18_0AF1(void), mod18_0993(void);
 extern void	mod22_00E7(int x), mod22_02DD(int x), mod22_008E(void);
@@ -253,9 +252,9 @@ void Func763C(void)
 	register unsigned di;
 
 	mod14_08B6();
-	while (!g_a5c7)
+	while (!LastScan)
 		;
-	if (g_a5c7 != 0x1c)
+	if (LastScan != 0x1c)
 	{
 		mod14_08B6();
 		return;
@@ -578,7 +577,6 @@ int Func792A(void)
 }
 
 // ---- @07DAE cheat-code detector support ---------------------------------
-extern int	g_c6c9[];			// Keyboard[] scancode flags @0xc6c9
 extern void	mod16_0D44(void);		// mod16:0D44
 
 //===========================================================================
@@ -592,7 +590,7 @@ void Func7DAE(void)
 	{
 		if (si == 0x30 || si == 0x1e || si == 0x14)
 			continue;
-		if (g_c6c9[si] != 0)
+		if (Keyboard[si] != 0)
 			return;
 	}
 	mod19_1046(0x14, 7);
@@ -648,7 +646,7 @@ void Func7E23(void)
 		g_c6c7 = 0;
 		mod18_0AFE();
 	}
-	if (g_a5c7 == 0x3b)
+	if (LastScan == 0x3b)
 	{
 		Func91D4();
 		mod5_09A5();
@@ -664,7 +662,7 @@ void Func7E23(void)
 	}
 	if (!g_7af4)
 	{
-		if ((g_a5c7 >= 0x3c && g_a5c7 <= 0x41) || g_a5c7 == 1)
+		if ((LastScan >= 0x3c && LastScan <= 0x41) || LastScan == 1)
 		{
 			mod22_0982();
 			Func91D4();
@@ -694,13 +692,13 @@ void Func7E23(void)
 				g_7af2 = 6;
 			g_a5ca = g_a5bf;
 		}
-		if (g_a5c7 == 0x43)
+		if (LastScan == 0x43)
 		{
 			mod22_008E();
 			mod18_0B09();
 			cputs("C:>");
 			mod14_08B6();
-			while (g_a5c7 != 1)
+			while (LastScan != 1)
 				;
 			mod22_00AA(2);
 			mod22_00E7(g_a5d0);
@@ -717,7 +715,7 @@ void Func7E23(void)
 		mod16_0D44();
 		g_a5ca = g_a5bf;
 	}
-	if (g_7af4 && g_c703 && g_a5c7 == 0x1f)
+	if (g_7af4 && g_c703 && LastScan == 0x1f)
 	{
 		if (g_c6b7)
 		{
@@ -737,7 +735,7 @@ void Func7E23(void)
 		}
 		mod13_0B0A();
 	}
-	if (g_c703 && g_a5c7 == 0x10)
+	if (g_c703 && LastScan == 0x10)
 	{
 		mod14_08B6();
 		mod1_0223(0);
@@ -1444,7 +1442,7 @@ void Func9089(void)
 	{
 		g_c64b = g_a848;
 		g_c647 = g_a84a;
-		g_c643 = g_c6c9[g_394];
+		g_c643 = Keyboard[g_394];
 		if (g_c64b == 0)
 			g_c649 = 0;
 		if (g_c647 == 0)
@@ -1689,8 +1687,8 @@ void Func9308(void)
 			if (g_c7d9 == 0 && mod14_0F51())
 			{
 				g_7af2 = 2;
-				if (g_a5c7 != 0x3b)
-					g_a5c7 = 0x39;
+				if (LastScan != 0x3b)
+					LastScan = 0x39;
 			}
 		}
 		else if (g_3bd6 == 3)

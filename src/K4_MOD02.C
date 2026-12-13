@@ -7,7 +7,6 @@
 // Cross-module far-call targets and near-data offsets are relocation-masked,
 // so placeholder names are fine; signatures (arg counts) must be right.
 
-extern unsigned char	g_a5c7;				// [0xa5c7]
 extern int	g_a5bd;				// [0xa5bd]
 extern int	g_7af4,g_7af2,g_474a;		// shared with module 1
 extern void	mod14_08B6(void);		// mod14:08B6
@@ -76,7 +75,7 @@ void		BlitHudSprite(int arg6,unsigned x);	// same-module (fwd)
 
 void CheckDemoState(void)
 {
-	if (g_a5c7 == 0)
+	if (LastScan == 0)
 		return;
 	if (g_7af4)
 	{
@@ -86,7 +85,7 @@ void CheckDemoState(void)
 		mod3_0063();
 		return;
 	}
-	if (g_a5c7 == 0x3b)
+	if (LastScan == 0x3b)
 	{
 		mod5_09A5();
 		return;
@@ -439,10 +438,10 @@ L7:
 		g_ltc = y;
 		if (mod14_0F51())
 		{
-			if (g_a5c7 != 0x3b)
-				g_a5c7 = 0x39;
+			if (LastScan != 0x3b)
+				LastScan = 0x39;
 		}
-		if (g_a5c7 != 0)
+		if (LastScan != 0)
 			return;
 	}
 	g_a0a1 = xf / 8;
@@ -805,9 +804,9 @@ void ScaleViewUp(void)
 		if (i > total)
 			i = total;
 		if (mod14_0F51())
-			if (g_a5c7 != 0x3b)
-				g_a5c7 = 0x39;
-		if (g_a5c7 != 0)
+			if (LastScan != 0x3b)
+				LastScan = 0x39;
+		if (LastScan != 0)
 			return;
 	}
 	mod15_0990(&g_a0ed);
@@ -937,9 +936,9 @@ void DissolveScreen(void)
 		}
 		mod23_0AD7(1);
 		if (mod14_0F51())
-			if (g_a5c7 != 0x3b)
-				g_a5c7 = 0x39;
-		if (g_a5c7 != 0)
+			if (LastScan != 0x3b)
+				LastScan = 0x39;
+		if (LastScan != 0)
 		{
 			asm {
 				cli
@@ -1081,9 +1080,9 @@ void SetupGameLevel(void)
 		mod15_0990((unsigned *)&dstsegs[i]);
 	for (j = 0; j < 8; j++)
 		mod15_0990(&yscale_a0dd[j]);
-	if (!g_a5c7)
+	if (!LastScan)
 		ScaleViewUp();
-	if (!g_a5c7)
+	if (!LastScan)
 	{
 		DissolveScreen();
 		flag = 1;
@@ -1095,9 +1094,9 @@ void SetupGameLevel(void)
 	mod22_0152();
 	mod16_0132();
 	mod13_14FC();
-	if (g_a5c7)
+	if (LastScan)
 	{
-		if (g_a5c7 == 0x3b)
+		if (LastScan == 0x3b)
 		{
 			mod5_09A5();
 			return;
@@ -1255,7 +1254,7 @@ void BuildCompScalers(void)
 		asm	push	es
 		mod23_0499(ylookup[s] + 0x8000, ylookup[s], 0x28, 1);
 		asm	pop	es
-		if (g_a5c7)
+		if (LastScan)
 			break;
 	}
 }
@@ -1395,9 +1394,9 @@ void ScalerDriver(void)
 			g_a5ce = 0x14;
 		acc = acc + (g_a5ce >> 2);
 		g_a5ce &= 3;
-		if (mod14_0F51() && g_a5c7 != 0x3b)
-			g_a5c7 = 0x39;
-		if (g_a5c7)
+		if (mod14_0F51() && LastScan != 0x3b)
+			LastScan = 0x39;
+		if (LastScan)
 			break;
 	}
 }
@@ -1441,7 +1440,7 @@ void PlayEndSequence(void)
 	asm	int	0x10
 	bufferofs = 0;
 	BuildCompScalers();
-	if (!g_a5c7)
+	if (!LastScan)
 	{
 		mod4_20B9(0xc);
 		ScalerDriver();
@@ -1473,7 +1472,7 @@ void Func5E13(void)
 }
 
 extern unsigned	levelChunk_7b6f[];
-extern unsigned	g_7aea, g_a5c3, g_a5c5, g_a5b1;
+extern unsigned	g_7aea, g_a5c5, g_a5b1;
 extern void	mod15_0ADE(unsigned *p, int a);
 extern void	mod14_0D8F(unsigned a, unsigned b);
 extern void	mod14_0DAF(void);
@@ -1491,13 +1490,13 @@ void LoadLevelChunk(int level)
 	mod13_10F9(level);
 	chunk = (unsigned far *)MK_FP(levelChunk_7b6f[level], 0);
 	g_7aea = chunk[0];
-	g_a5c3 = chunk[1];
-	mod15_071B(&g_a5c5, g_a5c3);
+	DemoSize = chunk[1];
+	mod15_071B(&g_a5c5, DemoSize);
 	mod15_0ADE(&g_a5c5, 1);
 	_fmemcpy((void far *)MK_FP(g_a5c5, 0),
-		 (void far *)MK_FP(levelChunk_7b6f[level], 4), g_a5c3);
+		 (void far *)MK_FP(levelChunk_7b6f[level], 4), DemoSize);
 	mod15_0990(&levelChunk_7b6f[level]);
-	mod14_0D8F(g_a5c5, g_a5c3);
+	mod14_0D8F(g_a5c5, DemoSize);
 	mod3_0593(1);
 	if (g_a5b1 != 0)
 		Func5F59();
