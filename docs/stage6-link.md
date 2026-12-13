@@ -259,3 +259,11 @@ ltoa broke module 8 (21/22 -> 3/22, reverted). They + mod0_057D (startup fn-tabl
 as mod0_* and need PUBDEF-alias resolution to the actual module-0 symbol, not a rename.
 STATUS: 11 of 14 hard fn refs resolved (6 m2_->mod3, us_06A9, us_0244, open, write, close).
 Remaining 3: mod0_30A0, mod0_310A, mod0_057D.
+
+## Refinement: mod0_30A0/310A are NEAR-ptr thunks wrapping CM.LIB far routines
+mod0_310A body: takes near ptr [bp+6], byte c [bp+8], n [bp+0xa], then `push ax(c); push n;
+push si(ptr); push cs; call 0x30e4` (the real CM.LIB memset) -- i.e. a near->far thunk that
+supplies the segment. mod0_30A0 is the analogous near long->string thunk. They are far-callable
+(lcall 0,offset) module-0 helpers, NOT the standard far memset/ltoa, so they resolve by PUBDEF
+alias to the actual module-0 symbol (name TBD -- likely a C0/startup near-model helper), not by
+renaming to memset/ltoa. Inner CM.LIB targets: memset@0x30e4.
