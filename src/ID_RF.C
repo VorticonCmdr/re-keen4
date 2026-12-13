@@ -207,7 +207,7 @@ unsigned	numanimchains;
 
 void 		(*refreshvector) (void);
 
-unsigned	screenstart[3];		// Keen 4: initialized at runtime in RF_FixOfs
+unsigned	screenstart[3] = {0, SCREENSPACE, SCREENSPACE*2};	// Keen 4: in _DATA (also set at runtime in RF_FixOfs)
 
 unsigned	xpanmask;			// prevent panning to odd pixels
 
