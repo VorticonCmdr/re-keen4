@@ -1,7 +1,5 @@
 /* K4_MOD07 F_DCE9 @0xDCE9, 240B. STATUS=BYTE-EXACT-MODULO-LINK. Idioms: guard chain combined with || / &&; nested if/else; inline F_1629 tail. */
-typedef unsigned word;
-typedef struct { word p0[5]; word _0a; word _0c; word _0e; word p10[1]; word _12; word _14; int _16; int _18; word p1a[2]; word _1e; word _20; word p22[1]; word _24; word p26[7]; word _34; word _36; word _38; int _3a; word _3c; } objtype;
-extern int g_c6ad, g_cb3d;
+#include "k4_m7.h"
 extern void F_D159(void);
 extern void F_09e5(int a);
 extern void F_120a(objtype *ob, int s);
@@ -15,7 +13,7 @@ void F_DCE9(objtype *ob)
 			ob->_0c -= 0x20;
 			ob->_24 -= 0x20;
 			ob->_16 = 0;
-			ob->_0a = (ob->_34 << 8) - 0x20;
+			ob->_0a = (unsigned)(ob->_34 << 8) - 0x20;
 		} else if (!g_c6ad) {
 			F_09e5(0xf);
 			if (ob->_3a > 1) {

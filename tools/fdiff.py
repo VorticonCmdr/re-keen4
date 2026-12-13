@@ -52,11 +52,28 @@ def main():
         if x.bytes[0] == 0x9a and y.bytes[0] == 0x90 and pj + 2 < len(ii) \
                 and ii[pj + 1].bytes[0] == 0x0e and 'call' in ii[pj + 2].mnemonic:
             ncall += 1; pi += 1; pj += 3; continue
-        if x.mnemonic != y.mnemonic or ('call' not in x.mnemonic and not x.mnemonic.startswith('j') and norm(x) != norm(y)):
-            # does mine's instruction carry a relocation? (any operand byte flagged
-            # in the OMF fixup mask -> the linker patches it, so a value diff here
-            # is link-resolved, not a real mismatch). o+x.address is the OBJ offset.
-            lo, hi = o + x.address, o + x.address + len(x.bytes)
+        # Authoritative per-instruction check: compare the ACTUAL BYTES, with
+        # relocated byte positions (OMF fixup mask set on mine) as wildcards.
+        # This catches immediate-VALUE differences that a normalized op_str misses
+        # (e.g. add si,0x54 vs add si,0x4c). Jumps are relative: compare mnemonic
+        # only (a legit upstream length shift changes the displacement). Calls are
+        # handled by the forms above; any call reaching here compares by mnemonic.
+        lo = o + x.address
+        xb, yb = x.bytes, y.bytes
+        is_jump = x.mnemonic.startswith('j') or x.mnemonic in ('loop', 'loope', 'loopne')
+        is_call = 'call' in x.mnemonic
+        if x.mnemonic != y.mnemonic:
+            real_byte_diff = True
+        elif is_jump or is_call:
+            real_byte_diff = False
+        elif len(xb) != len(yb):
+            real_byte_diff = True
+        else:
+            real_byte_diff = any(
+                xb[k] != yb[k] and not (lo + k < len(tmask) and (tmask[lo + k] & 1))
+                for k in range(len(xb)))
+        if real_byte_diff:
+            hi = lo + len(xb)
             has_reloc = any((k < len(tmask) and (tmask[k] & 1)) for k in range(lo, hi))
             diffs.append((x.address, y.address, f"{x.mnemonic} {x.op_str}", f"{y.mnemonic} {y.op_str}", has_reloc))
         pi += 1; pj += 1

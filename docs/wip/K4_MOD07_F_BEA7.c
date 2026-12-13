@@ -21,30 +21,19 @@
  *    not `== {park} else {walk}`, so bc31 makes the walk body fall through and
  *    `je` to the park body -- matching the image's branch layout.
  *=======================================================================*/
-#include <dos.h>
-typedef unsigned char byte;
-typedef unsigned word;
-typedef struct {
-	word p0[5]; word _0a; word pc[8]; word _1c; word p1e[1]; word _20;
-	word p22[6]; word _2e; word p30[2]; word _34; word p36[4]; word _3e;
-} objtype;
-extern unsigned     g_a86b;		/* map-plane segment */
-extern byte     _seg *g_c923;		/* collision tables (id: tinf) */
-extern word g_rowoff[];			/* row byte-offset table */
-extern int  g_c63f, g_c653;		/* interaction flags/state */
-
+#include "k4_m7.h"
 int F_BEA7(objtype *ob)
 {
 	int tile, tile2, target;
 
 	tile = g_c923[*((unsigned far *)MK_FP(g_a86b, (g_rowoff[ob->_2e] >> 1) << 1) + ob->_34) + 0x44a6];
 	if (tile == 5 || tile == 6 || tile == 0xf) {
-		target = (ob->_34 << 8) - 0x40;
+		target = ((unsigned)ob->_34 << 8) - 0x40;
 		if (ob->_0a != target) {
 			ob->_3e = target;
-			ob->_1c = 0xe3c;
+			ob->_1c = (statetype *)0xe3c;
 		} else
-			ob->_1c = 0xde2;
+			ob->_1c = (statetype *)0xde2;
 		g_c63f = 1;
 		return 1;
 	}
@@ -55,10 +44,10 @@ int F_BEA7(objtype *ob)
 			target -= 0x100;
 		if (ob->_0a != target) {
 			ob->_3e = target;
-			ob->_1c = 0xe3c;
+			ob->_1c = (statetype *)0xe3c;
 		} else {
 			g_c653 = 0x6e;
-			ob->_1c = 0xe5a;
+			ob->_1c = (statetype *)0xe5a;
 			ob->_20 = 0;
 		}
 		g_c63f = 1;

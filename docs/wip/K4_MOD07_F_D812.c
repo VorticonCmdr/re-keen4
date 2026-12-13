@@ -1,10 +1,5 @@
 /* F_D812 @0xD812 185B -- BYTE-EXACT-MODULO-LINK (aligned, 0 non-reloc). Idioms: else-if chain falling into a shared unconditional tail call F_1629; backward near stub F_13E9; g_c9a5=g_a5ce*-8 imul. */
-#include <dos.h>
-typedef unsigned word;
-typedef struct {
-	word p0[5]; word _0a; word _0c; word _0e; word pf[3]; word _16; word _18; word p1a[2]; word _1e; word _20; word p22[10]; word _36; word p38[3]; word _3e; word p40[3]; word _46;
-} objtype;
-extern int g_a5ce, g_c9a5, g_c9a3, g_cb3d;
+#include "k4_m7.h"
 extern void far F_9E5(int);
 extern void far F_120A(objtype *, int);
 extern void far F_6A5(objtype *);

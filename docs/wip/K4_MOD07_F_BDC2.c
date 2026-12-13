@@ -23,21 +23,7 @@
  *     shared epilogue at the end (image: `jne <end>`); the negated
  *     `if (... != 1) return 0;` inverts the branch and splits the epilogue.
  *=======================================================================*/
-#include <dos.h>
-typedef unsigned char byte;
-typedef unsigned word;
-typedef struct {
-	word p0[3]; word _06; word p8[1]; word _0a; word pc[8]; word _1c;
-	word p1e[3]; word _24; word p26[6]; word _32; word _34;
-} objtype;
-extern unsigned     g_a86b;		/* map-plane segment (map base) */
-extern byte     _seg *g_c923;		/* collision tables (id: tinf) */
-extern word g_rowoff[];			/* row byte-offset table */
-extern long g_a5ca;			/* TimeCount */
-extern long g_cb39;			/* next-allowed-time threshold */
-extern int  g_a852;			/* facing / direction (-1 == special) */
-extern int  g_c9a5, g_c9a3;		/* motion accumulators */
-
+#include "k4_m7.h"
 int F_BDC2(objtype *ob)
 {
 	unsigned far *mapptr;
@@ -50,7 +36,7 @@ int F_BDC2(objtype *ob)
 	if (g_a852 == -1)
 		mapptr = (unsigned far *)MK_FP(g_a86b, (g_rowoff[(ob->_24 + 0x60) >> 8] >> 1) << 1);
 	else
-		mapptr = (unsigned far *)MK_FP(g_a86b, (g_rowoff[ob->_32 + 1] >> 1) << 1);
+		mapptr = (unsigned far *)MK_FP(g_a86b, (g_rowoff[(unsigned)ob->_32 + 1] >> 1) << 1);
 	mapptr += ob->_34;
 
 	if ((g_c923[*mapptr + 0x44a6] & 0x7f) == 1) {
@@ -58,7 +44,7 @@ int F_BDC2(objtype *ob)
 		g_c9a5 = 0;
 		g_c9a3 = g_a852 << 5;
 		ob->_06 = 0;
-		ob->_1c = 0xef0;
+		ob->_1c = (statetype *)0xef0;
 		return 1;
 	}
 	return 0;

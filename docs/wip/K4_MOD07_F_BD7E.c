@@ -13,14 +13,7 @@
  * position _0a = x<<8, _0c = (y<<8) - 0xf1, facing _0e = dir, _10 = 1, then
  * calls the module-6 state-setter F_B4BC(ob, 0x98c) to install its state.
  *=======================================================================*/
-#include <dos.h>
-typedef unsigned char byte;
-typedef unsigned word;
-typedef struct {
-	word _00; word _02; word _04[3]; word _0a; word _0c; word _0e; word _10;
-	word _12[7]; word _20;
-} objtype;
-extern objtype *g_a858;			/* player object pointer */
+#include "k4_m7.h"
 extern void far F_B4BC(objtype *ob, int s);	/* cross-module mod6:118C state-setter */
 
 void F_BD7E(int a, int b, int c)

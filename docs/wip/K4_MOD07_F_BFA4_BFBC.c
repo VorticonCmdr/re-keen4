@@ -10,10 +10,7 @@
  * for the increment to emit `add si,0x4c`. F_BFBC is 1 byte longer only because
  * `mov ax,1` (constant 1) is 3 bytes vs `xor ax,ax` (constant 0) at 2.
  *=======================================================================*/
-#include <dos.h>
-typedef unsigned char byte;
-typedef unsigned word;
-typedef struct { word f[38]; } objtype;	/* 0x4c bytes */
+#include "k4_m7.h"
 extern void far SD_9E5(int n);			/* ID_SD routine @ mod18:09E5 */
 
 void F_BFA4(objtype *ob) { SD_9E5(0); ob++; }

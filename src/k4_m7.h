@@ -24,7 +24,7 @@ typedef struct {
 	int _1e, _20;
 	unsigned _22, _24, _26, _28;
 	int _2a, _2c, _2e, _30, _32, _34, _36, _38, _3a, _3c, _3e, _40, _42, _44,
-	    _46, _48, _4a, _4c, _4e, _50, _52;
+	    _46, _48, _4a;			/* sizeof(objtype)==0x4c (dead ob++ in F_BFA4) */
 } objtype;
 
 /* --- globals (image address = name) --- */

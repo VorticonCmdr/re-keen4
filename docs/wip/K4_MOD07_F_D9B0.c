@@ -1,15 +1,5 @@
 /* F_D9B0 @0xD9B0 825B -- BYTE-EXACT-MODULO-LINK (aligned, 0 non-reloc). Idioms: unsigned cast flips add->sub ((unsigned)x - const); mapptr = MK_FP(seg,(rowoff>>1)<<1) + col single expr; && chain of byte-table tests; shared-zero stores; backward stub F_13E9; all paths fall to the common F_1629 tail call. */
-typedef unsigned word;
-typedef unsigned char byte;
-#include <dos.h>
-typedef struct {
-	int _00,_02,_04,_06,_08,_0a,_0c,_0e,_10,_12,_14,_16,_18,_1a,_1c,_1e,_20,_22,_24,_26,_28,_2a,_2c,_2e,_30,_32,_34,_36,_38,_3a,_3c,_3e,_40,_42,_44;
-	int p46[2];
-} objtype;
-extern int g_a850,g_c6ad,g_cb3d,g_a866;
-extern unsigned _seg *g_a86b;
-extern byte _seg *g_c923;
-extern word g_rowoff[];
+#include "k4_m7.h"
 extern void far F_9E5(int);
 extern void far F_120A(objtype *ob,int st);
 extern void far F_1629(int *,int,int,int,int,int);
@@ -45,9 +35,9 @@ void F_D9B0(objtype *ob)
 		} else if (ob->_36 == 0x19 && g_cb3d) {
 		} else {
 			ob->_3e = ob->_40 = 0;
-			if (ob->_1c == 0x11de)
+			if (ob->_1c == (statetype *)0x11de)
 				F_120A(ob, 0xd6a);
-			else if (ob->_1c == 0x1238)
+			else if (ob->_1c == (statetype *)0x1238)
 				F_120A(ob, 0xda6);
 			else if (g_a850)
 				F_120A(ob, 0x1094);
@@ -89,5 +79,5 @@ void F_D9B0(objtype *ob)
 			}
 		}
 	}
-	F_1629(ob->p46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
+	F_1629((char *)ob + 0x46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
 }

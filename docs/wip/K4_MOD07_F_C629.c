@@ -1,11 +1,5 @@
 /* K4_MOD07 F_C629 @0xC629, 379B. STATUS=BYTE-EXACT-MODULO-LINK. Idioms: index-first MK_FP(seg,idx<<1) immediate deref; MK_FP(seg,off)+hi-(di!=lo) pointer arithmetic (idiom 2); (char) cast for signed cwde read; di/si register order. F_0F13 takes 6 args (far ptr + 5 ints). */
-#include <dos.h>
-typedef unsigned char byte;
-typedef unsigned word;
-typedef struct { word p0[23]; word _2e; word p30[2]; word _34; } objtype;
-extern unsigned g_a86b, g_a86d, g_a866;
-extern byte _seg *g_c923;
-extern word g_rowoff[];
+#include "k4_m7.h"
 extern void F_0F13(unsigned far *p, int a, int b, int c, int d, int e);
 extern void F_09E5(int n);
 void F_C629(objtype *ob)
