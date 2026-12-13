@@ -1796,3 +1796,38 @@ referenced by module-2 code that is NOT YET WRITTEN (e.g. the planeA accessor
 `mov dx,0x208` at image 0x5647, inside module-2's unwritten 66%). So finishing
 module-2 DATA requires first writing module-2's remaining ~4900 B of CODE — the
 two are entangled. Module-1 was matchable end-to-end because it is 100% written.
+
+## Module-2 continuation plan (in-order bottleneck)
+
+Functions must be written in image order so each lands at its offset (a wrong
+size in any earlier fn shifts all later ones). Module-2's unwritten functions,
+in order, from 0x4E8E:
+
+| addr | size | role (from disasm) |
+|------|-----:|------|
+| 0x4E8E | 733 | palette-fade/scale setup: INT10h set-palette (0x219), EGA port I/O, MM_GetPtr, fixed-point coord table (F_LXMUL/div) — **large, next to write** |
+| 0x516B | ~705 | (unanalyzed) |
+| 0x542C | ~927 | uses OR/AND masks (0x22a/0x232 via CompileMask path) |
+| 0x57CB | 110 | **DECODED**: build 0x4000-B EGA bit→plane LUT |
+| 0x5839 | 538 | palette table alloc (MM_GetPtr a5af), mod22 calls |
+| 0x5A53..0x6195 | ~2100 | 9 more fns |
+
+**0x57CB decoded (ready to write when reached):**
+```c
+void Func57CB(void){
+    int mask; byte far *ptr;          // [bp-2], [bp-6:bp-4]
+    register int di, si;
+    mod15_071B(&g_a0f5, 0x4000L);     // MM_GetPtr
+    ptr = MK_FP(g_a0f5, 0);
+    for (di = 1; di < 0x100; di <<= 1)
+        for (mask = 1; mask < 0x100; mask <<= 1)
+            for (si = 0; si < 0x100; si++)
+                *ptr++ = (di & si) ? mask : 0;
+}
+```
+
+**Bottleneck:** module-2 DATA (const tables + strings) and every downstream
+module's DGROUP offset depend on module-2 CODE being fully written (its data
+size sets where module-3 data begins). So module 2 must be completed front-to-
+back before Stage-5 data can advance past module 1.  This, plus the compiler
+blocker on byte-exactness, is why the remaining work is inherently multi-session.
