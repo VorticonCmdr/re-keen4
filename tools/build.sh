@@ -42,6 +42,13 @@ if [ "${GEN_DATA:-1}" = 1 ]; then
         tools/gen_data_obj.py >/dev/null || echo "gen_data_obj failed (continuing)" >&2
 fi
 
+# Generate the 6 binary-asset OMF objects (BSAVE screen + audio/EGA/map heads + 2 Huffman dicts)
+# extracted byte-exact from the image, linked in standard order after ID_VW_A. (GEN_FAR=0 to skip.)
+if [ "${GEN_FAR:-1}" = 1 ]; then
+    "${PYBIN:-/Users/valentin/projects/dosgames/Reachfor/compiler/venv/bin/python}" \
+        tools/gen_far_obj.py >/dev/null || echo "gen_far_obj failed (continuing)" >&2
+fi
+
 objs=""
 set --
 while read -r addr file extra; do
