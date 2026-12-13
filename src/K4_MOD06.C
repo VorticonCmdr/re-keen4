@@ -520,8 +520,10 @@ void F_B0D0(objtype *ob, objtype *hit, int flag)
 		g_c9a3 = -d4;
 		F_AE79(ob);
 		if (flag != 0 && (*(int *)&ob->_3a) != 0) mod7_13E9();
-		if ((*(int *)&ob->_3a) != 0) return;
-		ob->_36 = 0x19;
+		if ((*(int *)&ob->_3a) == 0) {
+			ob->_36 = 0x19;
+			return;
+		}
 		return;
 	}
 	if (d3 >= 0 && d3 <= dy)
