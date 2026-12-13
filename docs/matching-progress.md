@@ -1768,3 +1768,31 @@ All three differences are optimizer-level and block full byte-exactness of ~8
 K4_MOD07 functions (and the analogous ones in every game module), so Stage 6
 RESULT: MATCH is unreachable with the available toolchain until the exact
 shipping compiler build is sourced.
+
+## TRUE coverage (corrected) — code is ~65% written, not "17 modules done"
+
+progress.py reports "bytes in **matching functions**" — 100% there means every
+*written* function matches, NOT that the module is complete. Measuring each
+module's written `_TEXT` against its real image size (next module base, incl.
+disabled modules as boundaries) gives the honest picture:
+
+| module | img size | written | cov |
+|--------|---------:|--------:|----:|
+| K4_MOD01 | 1793 | 1792 | ~100% |
+| **K4_MOD02** | 7509 | 2598 | **34%** (partial!) |
+| K4_MOD03 | 4003 | 4003 | 100% |
+| K4_MOD04 | 9587 | 9587 | 100% |
+| K4_MOD05 | 3177 | 3176 | ~100% |
+| K4_MOD10/11/12 | 3458/4648/4161 | ~same | ~100% |
+| ID_CA/IN/MM/RF/SD/US_1/VW | — | — | ~100% each |
+| ID_*_A.ASM | — | — | ~100% |
+
+Enabled-module code is mostly complete EXCEPT **K4_MOD02 (34%)**. Entirely
+unwritten (disabled): **K4_MOD06, K4_MOD07 (35/43 WIP), K4_MOD08, K4_MOD09,
+ID_US_2**. Total code written **73,041 / 111,792 B = 65%**; unwritten ~38,750 B.
+
+IMPLICATION for Stage 5: module-2's const tables (planeA/planeB etc.) are
+referenced by module-2 code that is NOT YET WRITTEN (e.g. the planeA accessor
+`mov dx,0x208` at image 0x5647, inside module-2's unwritten 66%). So finishing
+module-2 DATA requires first writing module-2's remaining ~4900 B of CODE — the
+two are entangled. Module-1 was matchable end-to-end because it is 100% written.
