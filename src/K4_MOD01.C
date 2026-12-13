@@ -41,7 +41,6 @@ extern int	bioskey(int cmd);
 extern void	mod13_1575(void);			// mod13:1575
 extern void	vw_02DD(int x);				// mod22:02DD
 extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
-extern void	mod0_057D(int x);			// mod0:057D
 extern unsigned	g_a06d;					// [0xa06d] saved text-screen seg
 extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
 extern long	g_memstat[];				// [0xa08d] four free-mem longs
@@ -227,7 +226,7 @@ void Quit(char *error)
 		}
 		else if (USL_CheckParmInArgv("windows"))
 			bioskey(0);
-		mod0_057D(1);
+		exit(1);
 	}
 	if (!g_7b5a)
 	{
@@ -236,7 +235,7 @@ void Quit(char *error)
 		if (USL_CheckParmInArgv("windows"))
 			bioskey(0);
 	}
-	mod0_057D(0);
+	exit(0);
 }
 
 //===========================================================================
@@ -276,7 +275,7 @@ void MemError(void)
 	ShutdownId();
 	movedata(screen,7,0xb800,0,0xfa0);
 	gotoxy(1,0x18);
-	mod0_057D(1);
+	exit(1);
 }
 
 //===========================================================================
@@ -389,18 +388,18 @@ void CombineEGA(void)
 	if (rename("EGA1.CK4","EGAGRAPH.CK4") == 0xffff)
 	{
 		puts("Can't rename EGA1.CK4!");
-		mod0_057D(1);
+		exit(1);
 	}
 	if ((dst = open("EGAGRAPH.CK4",0x8802)) == 0xffff)
 	{
 		puts("Can't open EGAGRAPH.CK4!");
-		mod0_057D(1);
+		exit(1);
 	}
 	lseek(dst,0L,2);
 	if ((src = open("EGA2.CK4",0x8001)) == 0xffff)
 	{
 		puts("Can't find EGA2.CK4!");
-		mod0_057D(1);
+		exit(1);
 	}
 	remaining = filelength(src);
 	buf = farmalloc(0x7d00L);

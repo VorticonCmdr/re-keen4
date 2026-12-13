@@ -244,7 +244,6 @@ extern void	mod19_05D6(void);
 extern void	mod16_012D(void);
 extern void	mod13_097F(void);
 extern void	mod15_06EB(void);
-extern void	mod0_057D(int a);
 
 //===========================================================================
 // @0763C DebugVideo - full-screen EGA page dump, wait ESC (debug).
@@ -290,7 +289,7 @@ void Func763C(void)
 	while (((bioskey(0) >> 8) & 0xff) != 1)
 		;
 	mod22_008E();
-	mod0_057D(0);
+	exit(0);
 }
 
 // ---- @0775F plane-table merge support -----------------------------------
