@@ -213,7 +213,6 @@ char g_objarray[1];
 char g_objfreelist[1];
 char g_rowoff[1];
 char g_str242[1];
-char GetNewObj[1];
 char heights[1];
 char in_gate[1];
 char in_k0[1];

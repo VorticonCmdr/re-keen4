@@ -58,7 +58,7 @@ typedef struct obj {
 extern obj	*g_a85a;		// @0xa85a new object (set by GetNewObj)
 extern obj	*g_a858;		// @0xa858 object list head
 
-extern int	GetNewObj(int usedummy);	// mod4:1E03 (@08F53)
+extern void far	mod4_1E03(int);	/* @08F53 GetNewObj (set g_a85a) */
 extern void	rf_0D63(int a,int b,int c,int d,int e,int f);	// mod16:0D63
 extern void	mod6_118C(obj *ob,int a);	// mod6:118C (set think/behavior)
 extern int	g_1fa0[];			// [0x1fa0] anim-base table
@@ -82,7 +82,7 @@ extern int	g_c9a3, g_c9a5;			// [0xc9a3],[0xc9a5]
 //===========================================================================
 void Func0FFD6(int tilex, int tiley)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 1;
 	g_a85a->f2 = 2;
 	g_a85a->fa = tilex;
@@ -150,7 +150,7 @@ void Func10151(obj *o)
 //===========================================================================
 void Func10179(int x, int y, int anim)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f6 = 0;
 	g_a85a->f20 = 2;
 	g_a85a->f0 = 4;
@@ -168,7 +168,7 @@ void Func10179(int x, int y, int anim)
 //===========================================================================
 void Func101E2(int x, int y)
 {
-	GetNewObj(1);
+	mod4_1E03(1);
 	g_a85a->f6 = 0;
 	g_a85a->f20 = 3;
 	g_a85a->f0 = 1;
@@ -191,7 +191,7 @@ void Func10224(obj *o)
 //===========================================================================
 void Func1023F(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 6;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 0;
@@ -221,7 +221,7 @@ void Func102AA(obj *o)
 //===========================================================================
 void Func102D2(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 5;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 2;
@@ -256,7 +256,7 @@ void Func1033D(obj *o)
 //===========================================================================
 void Func1037A(obj *src)
 {
-	GetNewObj(1);
+	mod4_1E03(1);
 	g_a85a->f0 = 1;
 	g_a85a->f2 = 3;
 	g_a85a->f20 = 0;
@@ -291,7 +291,7 @@ void Func103BE(obj *a, obj *b)
 //===========================================================================
 void Func10417(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 9;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 0;
@@ -360,7 +360,7 @@ void Func104BE(obj *o)
 //===========================================================================
 void Func1052F(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 8;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 2;
@@ -384,7 +384,7 @@ void Func1057D(obj *o)
 //===========================================================================
 void Func1058B(int x, int y)
 {
-	GetNewObj(1);
+	mod4_1E03(1);
 	g_a85a->f0 = 0x1b;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 2;
@@ -411,7 +411,7 @@ void Func105F9(obj *a, obj *b)
 		a->f2 = 3;
 		mod6_120A(a, 0x213e);
 
-		GetNewObj(1);
+		mod4_1E03(1);
 		g_a85a->f0 = 0x1b;
 		g_a85a->f2 = 1;
 		g_a85a->fa = a->fa;
@@ -423,7 +423,7 @@ void Func105F9(obj *a, obj *b)
 		g_a85a->f10 = 1;
 		mod6_118C(g_a85a, 0x21b6);
 
-		GetNewObj(1);
+		mod4_1E03(1);
 		g_a85a->f0 = 1;
 		g_a85a->f2 = 3;
 		g_a85a->fa = a->fa;
@@ -432,7 +432,7 @@ void Func105F9(obj *a, obj *b)
 		g_a85a->f18 = 0xffd8;
 		mod6_118C(g_a85a, 0x215c);
 
-		GetNewObj(1);
+		mod4_1E03(1);
 		g_a85a->f0 = 1;
 		g_a85a->f2 = 3;
 		g_a85a->fa = a->fa;
@@ -441,7 +441,7 @@ void Func105F9(obj *a, obj *b)
 		g_a85a->f18 = 0xffd8;
 		mod6_118C(g_a85a, 0x217a);
 
-		GetNewObj(1);
+		mod4_1E03(1);
 		g_a85a->f0 = 1;
 		g_a85a->f2 = 3;
 		g_a85a->fa = a->fa;
@@ -611,7 +611,7 @@ void Func10986(obj *o)
 //===========================================================================
 void Func10A60(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 0xa;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 0;
@@ -664,7 +664,7 @@ void Func10B1A(obj *a, obj *b)
 //===========================================================================
 void Func10B39(int x, int y)
 {
-	GetNewObj(0);
+	mod4_1E03(0);
 	g_a85a->f0 = 0xb;
 	g_a85a->f2 = 1;
 	g_a85a->f20 = 0;
