@@ -53,3 +53,25 @@ void F_B8BF(objtype *ob)
 		g_c9a5 += ob->_16;
 	}
 }
+
+/*-------------------------------------------------------------------------
+ * @0B7CF F_B7CF -- horizontal accel+clamp (twin of F_B847, uses _16/g_c9a5).
+ * BYTE-EXACT (120/120) in isolation.
+ *-----------------------------------------------------------------------*/
+/* struct: { word _00[11]; int _16; }  globals g_a5ca,g_a5ce,g_c9a5 */
+void F_B7CF(objtype *ob, int accel, int limit)
+{
+	long i;
+	for (i = g_a5ca - g_a5ce; i < g_a5ca; i++)
+	{
+		if (i & 1)
+		{
+			ob->_16 += accel;
+			if (ob->_16 > limit)
+				ob->_16 = limit;
+			else if (ob->_16 < -limit)
+				ob->_16 = -limit;
+		}
+		g_c9a5 += ob->_16;
+	}
+}
