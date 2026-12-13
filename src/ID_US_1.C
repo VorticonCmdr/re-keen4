@@ -497,7 +497,7 @@ USL_ScreenDraw(word x,word y,char *s,byte attr)
 	byte    far *screen,far *oscreen;
 
 	screen = MK_FP(0xb800,(x * 2) + (y * 80 * 2));
-	oscreen = (&introscn + 7) + ((x - 1) * 2) + (y * 80 * 2) + 1;
+	oscreen = (fardata_2032 + 7) + ((x - 1) * 2) + (y * 80 * 2) + 1;
 	while (*s)
 	{
 		*screen++ = *s++;
@@ -548,7 +548,7 @@ US_TextScreen(void)
 
 	USL_ClearTextScreen();
 
-	_fmemcpy(MK_FP(0xb800,0),7 + &introscn,80 * 25 * 2);
+	_fmemcpy(MK_FP(0xb800,0),7 + fardata_2032,80 * 25 * 2);
 
 	// Check for TED launching here
 	for (i = 1;i < _argc;i++)
@@ -585,7 +585,7 @@ USL_Show(word x,word y,word w,boolean show,boolean hilight)
 	byte    far *screen,far *oscreen;
 
 	screen = MK_FP(0xb800,((x - 1) * 2) + (y * 80 * 2));
-	oscreen = (&introscn + 7) + ((x - 1) * 2) + (y * 80 * 2) - 1;
+	oscreen = (fardata_2032 + 7) + ((x - 1) * 2) + (y * 80 * 2) - 1;
 	*screen++ = show? 251 : ' ';    // Checkmark char or space
 //      *screen = 0x48;
 //      *screen = (*oscreen & 0xf0) | 8;
@@ -653,7 +653,7 @@ US_UpdateTextScreen(void)
 		y = 16;
 		w = 14;
 		screen = MK_FP(0xb800,(x * 2) + (y * 80 * 2) - 1);
-		oscreen = (&introscn + 7) + (x * 2) + (y * 80 * 2) - 1;
+		oscreen = (fardata_2032 + 7) + (x * 2) + (y * 80 * 2) - 1;
 		oscreen += 2;
 		for (w++;w--;screen += 2,oscreen += 2)
 			*screen = (*oscreen & 0xf0) | 0x0f;

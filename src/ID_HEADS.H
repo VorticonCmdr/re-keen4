@@ -40,7 +40,7 @@ typedef word    soundnames;     // sound chunk index
 #include "ID_US.H"
 
 /* ---- cross-module routines/vars not yet provided by an included header ---- */
-extern char far introscn;
+extern byte far fardata_2032[];		/* 0x20320 BSAVE title screen (was introscn stub) */
 extern void     Quit(char *error);
 extern int      US_CheckParm(char *parm,char **strings);
 extern int      _argc;

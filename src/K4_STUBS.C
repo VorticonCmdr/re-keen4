@@ -287,7 +287,6 @@ char in_k3[1];
 char in_resA[1];
 char in_resB[1];
 char in_scanflag[1];
-char introscn[1];
 char leftedge_a0ff[1];
 char levelChunk_7b6f[1];
 char nopanflag[1];
