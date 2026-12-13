@@ -1922,3 +1922,25 @@ are unwritten, so the cumulative offset is wrong. => A single missing dead-store
 byte anywhere shifts every downstream function out of place. This is precisely why
 `verify.py RESULT: MATCH` requires the exact 1991 Borland build: logic-correct C is
 necessary but not sufficient; every function must also be byte-identical in size.
+
+### Compiler-gate investigation: version + flag sweep (both ruled out)
+
+Tested whether the residual gap is an available-compiler or flag issue, using
+ScaleViewUp (7 residuals) as the probe:
+- **Version**: built identical source with bc30 (Borland C++ 3.0) and bc31 (3.1).
+  Result: *identical divergence* -- both emit 729 bytes (image 733) with the same
+  residuals. bc30 is not better (1 diff worse). All of bc20/bc30/bc31 ship a C0
+  whose banner says "Copyright 1991", so the year string does not disambiguate.
+  (bc30p exists only as un-extracted install disks under work/tc/bc30p/disks.)
+- **Flags**: swept -O/-O-/-O1/-O2/-Od/-Z-/-r-/-G- and combos. `-G -O -Z` (current)
+  is the closest; -O1 (size) and others are equal or worse. No combination
+  reproduces the double-store or the reg-alloc/load-elim residuals, and none hits
+  the exact 733-byte size.
+
+Conclusion (now evidence-backed, not assumed): the shipping toolchain is a Borland
+build NOT among bc20/bc30/bc31 as configured here, or uses a setting these sweeps
+did not cover. bc31 `-G -O -Z` remains the closest available. The ~7 ScaleViewUp
+residuals and the K4_MOD07 gap are robust across every available version and flag,
+so `verify.py RESULT: MATCH` stays gated on sourcing that exact build -- writing
+more C or tuning flags cannot close it. MakeAndMaskTable shows simple functions
+still reach byte-exact regardless, so reconstruction coverage remains worth growing.
