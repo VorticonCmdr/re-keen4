@@ -235,8 +235,6 @@ char showscorebox[1];
 char str[1];
 char str2[1];
 char TEDDeath[1];
-char tedlevel[1];
-char tedlevelnum[1];
 char thinktable[1];
 char vblsyncflag[1];
 char widths[1];

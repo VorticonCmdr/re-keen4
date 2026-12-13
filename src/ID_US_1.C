@@ -71,6 +71,8 @@ extern  byte            cfg_cc87[8];
 					HighScoresDirty;
 		word            PrintX,PrintY;
 		word            WindowX,WindowY,WindowW,WindowH;
+		boolean         tedlevel;		/* ID_US own global (0x7B5C under -Fc) */
+		word            tedlevelnum;		/* ID_US own global (0x7B5E) */
 
 //      Internal variables
 #define ConfigVersion   4	/* Keen 4: image cmp version,4 */
