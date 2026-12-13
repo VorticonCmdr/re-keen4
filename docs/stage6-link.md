@@ -203,3 +203,14 @@ bytes (relocations included), so the shift makes even byte-exact code read as "d
    pass-through is ready).
 6. Solve the 3 real keystones (RenderMaskedRow, F_B0D0, F_EDD7) -- the only true codegen gaps.
 7. Delete K4_STUBS.C; verify.py -> RESULT: MATCH.
+
+## m2_* function refs are near think-function pointers (analysis)
+InitGame (mod1 @0x3DFB) does: us_0148(0x1e0, 0xd3, 0x466)  [mov ax,imm; push ax -- NEAR
+offsets, no segment] then thinktable[2]=0x66f, [1]=0x7ec, [0]=0x85d (mov word [0x7b6x],imm).
+So m2_00d3/01e0/0466/066f/07ec/085d are NEAR function-pointer offsets (think callbacks),
+called near within one code segment. They do NOT land on 55 8b ec prologues at mod2 base
+(0x4460+off) nor mod1 base, so either (a) they use bp-less prologues under -O, or (b) they are
+offsets in a different segment than assumed. RESOLUTION NEEDED: find which segment's functions
+sit at 0xd3/0x1e0/0x466/0x66f/0x7ec/0x85d (disassemble candidates; think funcs take objtype far*
+and may start without push bp), then alias m2_<off> to that function. thinktable itself is an
+undefined far table (one of the 80 named) holding these near pointers.
