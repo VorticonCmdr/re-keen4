@@ -260,7 +260,7 @@ void Func763C(void)
 	}
 	mod18_09E5(2);
 	mod18_0AF1();
-	di = displayofs + masterofs;
+	di = displayofs + panadjust;
 	mod22_00E7(0xf);
 	mod22_02DD(0x28);
 	mod23_07DE(0, 0);
@@ -929,18 +929,18 @@ void Func8669(void)
 	if (g_a877 > 0x98)
 	{
 		si = g_a877 - 0x98;
-		di = g_a879 + masterofs + 8;
-		tmp = bufferofs + masterofs + 8;
+		di = g_a879 + panadjust + 8;
+		tmp = bufferofs + panadjust + 8;
 		mod23_0499(di, tmp, 0x18, si);
 		mod22_042E((g_c7dd + 0x88) >> 3, -(0x10 - si) + g_c7db, 0x7b);
-		di = g_a879 + masterofs + 0x408;
-		tmp = bufferofs + masterofs + (si << 6) + 8;
+		di = g_a879 + panadjust + 0x408;
+		tmp = bufferofs + panadjust + (si << 6) + 8;
 		si = 0x98;
 	}
 	else
 	{
-		di = g_a879 + masterofs + ((0x98 - g_a877) << 6) + 0x408;
-		tmp = bufferofs + masterofs + 8;
+		di = g_a879 + panadjust + ((0x98 - g_a877) << 6) + 0x408;
+		tmp = bufferofs + panadjust + 8;
 		si = g_a877;
 	}
 	if (si > 0)
@@ -948,12 +948,12 @@ void Func8669(void)
 	if (g_a875 != 0)
 	{
 		si = 0xa8 - g_a877;
-		di = g_a5c8 + masterofs + (g_a877 << 6) + 8;
-		tmp = bufferofs + masterofs + (g_a877 << 6) + 8;
+		di = g_a5c8 + panadjust + (g_a877 << 6) + 8;
+		tmp = bufferofs + panadjust + (g_a877 << 6) + 8;
 		mod23_0499(di, tmp, 0x18, si);
 		si = g_a877;
-		di = g_a879 + masterofs + 8 - 3;
-		tmp = bufferofs + masterofs + 8 - 3;
+		di = g_a879 + panadjust + 8 - 3;
+		tmp = bufferofs + panadjust + 8 - 3;
 		if (si > 0)
 			mod23_0499(di, tmp, 3, si);
 	}
@@ -962,8 +962,8 @@ void Func8669(void)
 		si = g_a877 - 0x48;
 		if (si > 0)
 		{
-			di = g_a879 + masterofs + 8 - 3;
-			tmp = bufferofs + masterofs + 8 - 3;
+			di = g_a879 + panadjust + 8 - 3;
+			tmp = bufferofs + panadjust + 8 - 3;
 			if (si > 0)
 				mod23_0499(di, tmp, 3, si);
 		}

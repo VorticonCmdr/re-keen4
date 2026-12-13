@@ -1289,7 +1289,7 @@ void RemapStringToTiles(char *s)
 	}
 }
 
-extern unsigned	g_a5b3,g_a5b5,g_a5b7,masterofs,g_a0fd,g_a0f7;
+extern unsigned	g_a5b3,g_a5b5,g_a5b7,panadjust,g_a0fd,g_a0f7;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
@@ -1304,7 +1304,7 @@ void BuildStoryPage(void)
 	g_a5b3 = 0x150;
 	g_a5b7 = 1;
 	bufferofs = 0;
-	masterofs = 0;
+	panadjust = 0;
 	src = (char far *)MK_FP(0x1f32, 0);
 	g_a0fd = 0;
 	while (*src != 0)
@@ -1457,7 +1457,7 @@ extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
 
 void Func5E13(void)
 {
-	masterofs = 0;
+	panadjust = 0;
 	mod13_10F9(0x6d);
 	mod22_035C(0, 0, 0x6d);
 	mod23_07DE(displayofs, 0);
