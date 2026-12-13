@@ -96,3 +96,35 @@ Deferred (NOT a safe mechanical rename -- need per-reference care):
   a word symbol at the long's low-word offset, or keep as offset-placed stubs.
 - **DemoBuffer** (g_a5c5): `byte _seg *DemoBuffer` vs the game's raw-segment unsigned use
   (`&g_a5c5`, `MK_FP(g_a5c5,0)`). Pointer-vs-unsigned codegen differs; needs separate verification.
+
+## Step-2 COMPLETE: engine-communal families (all byte-exact, verified)
+
+Renamed to real ID_* globals, type-preserving per module (EXTDEF name-only), with use-site casts for
+conflicting ID_HEADS views. See [[extdef-name-only-communal-rename]].
+- Video (ID_VW): linewidth, masterofs, displayofs, bufferofs, ylookup  [MOD02-05]
+- Input (ID_IN): LastScan, Keyboard, DemoOffset, DemoSize             [MOD02-04]
+- Timing/demo (ID_SD/ID_RF/ID_IN): TimeCount, lasttimecount, tics, DemoBuffer [MOD02/03/04/06/07/09/11]
+- 16 dead stubs removed (306 -> 290). Links 252896, 0 undefined. All affected modules held baselines
+  (incl. MOD11 41/41 full match, MOD07 restored 37/43 after the type-preserving fix).
+
+## Step-3 plan: the COUPLED-CONVERGENCE phase (different verification model)
+
+The remaining _BSS work is NOT incrementally objdiff-verifiable: near-data refs are reloc-masked, so
+objdiff is byte-exact regardless of whether a symbol lands at its image offset. Correctness only shows
+in the FINAL linked image (verify.py). So step 3 must be done as a convergence set, then diffed whole:
+
+1. **grsegs folds** -- NOT simple constant-index. Evidence (matching-progress.md): `g_7b6f[si]` is a
+   grsegs SUB-ARRAY base with a VARIABLE index; split doc marks 0x7b5a-0x7b60 a "wide shared base".
+   So the game holds grsegs sub-bases (g_7b5a, g_7b6f, g_7b75, g_7f81, ...) that are `&grsegs[K]`,
+   indexed as `base[i]` = grsegs[K+i]. BLOCKER: grsegs base is unconfirmed. Hypothesis base=0x7b75
+   (NUMCHUNKS=4751 -> 0x251E bytes -> 0x7b75..0xa093, fits the g_7b75..g_a07d range), but the sub-base
+   stubs below 0x7b75 (7b5a/5c/5e/60/6e/6f) imply base <= 0x7b5a. MUST establish grsegs base rigorously
+   (e.g. place grsegs under -Fc and read its linked offset, or find a &grsegs[known-const] immediate in
+   the image) BEFORE folding -- a wrong base silently corrupts every fold (objdiff won't catch it).
+2. **Keyboard[sc_*] folds** -- base 0xC6C9 (confirmed via input family). g_c6cf.. = Keyboard[(off-0xc6c9)/2].
+3. **~115 true game globals + 7 K4_MOD02 statics** -- declare in owning modules (correct types/sizes),
+   so they become COMDEFs under -Fc and insert in image order.
+4. **Global -Fc** -- flips engine+game communals into _COMDEF_; converges to 0xE8C8. Then verify.py
+   whole-image diff is the only real check.
+
+Keystones (RenderMaskedRow -6, F_B0D0 -6, F_EDD7 -7) remain independent of all this.
