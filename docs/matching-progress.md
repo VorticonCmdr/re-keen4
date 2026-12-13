@@ -1831,3 +1831,24 @@ module's DGROUP offset depend on module-2 CODE being fully written (its data
 size sets where module-3 data begins). So module 2 must be completed front-to-
 back before Stage-5 data can advance past module 1.  This, plus the compiler
 blocker on byte-exactness, is why the remaining work is inherently multi-session.
+
+### @0x4E8E reconstruction aid: adapt from DrawView (@0x483D, already matching)
+@0x4E8E shares DrawView's core — the fixed-point column-scale loop, the two EGA
+inline-asm blocks (3C4 map-mask / the rep-movsw row blit), and the tail
+(`g_74e4 ^= 1; ... do{y=g_tc; g_a5ce=y-g_ltc;}while(<2); if(mod14_0F51())...;
+if(g_a5c7)return;`). DrawView is the template; copy its asm/idioms verbatim.
+
+@0x4E8E's DIFFERENCES (reconstruct these):
+- Prologue sets EGA palette: `es=ds; dx=offset palette2(0x219); ax=0x1002; int 10h`.
+  (references the 17-B palette table at DGROUP 0x219 — a data dependency.)
+- `BuildScaleTables()` call early (push cs; call).
+- `MM_GetPtr(&g_a0ed, 0x1388L)` — allocates its own coord buffer; fills it with a
+  fixed-point ramp via `F_LXMUL`(CM.LIB 0:5B8) + long-div (mod0:0613).
+- 18 word-locals incl. a 2-element `int scrn[2]` @[bp-0x20] indexed by g_74e4, and
+  a `long` @[bp-0x24]. Note the double-store `[bp-0xa]=0x21` twice at 0x4EDE/0x4EE3.
+- Body draws scaled rows via `mod22:0641` (not BlitHudSprite) and `mod23:07DE`.
+- Epilogue frees both buffers: `MM_FreePtr(&g_a0ed); MM_FreePtr(&g_a0ef)` (mod15:0990).
+
+So @0x4E8E is an ADAPTATION of DrawView (lower risk than from-scratch), but it
+pulls in the palette data table — confirming the code/data entanglement. This is
+the concrete starting point for the next module-2 work session.
