@@ -15,6 +15,12 @@ int g_slope[8][16] = {
 	{240,224,208,192,176,160,144,128,112,96,80,64,48,32,16,0},
 };
 
+/* DGROUP 0x89C/0x8BA: two statetypes. #1 all-zero but _04=2; #2 _04=2 with
+   think/_10 and contact+react/_14 all = F_BC32 (far). (ddiff masks the ptr relocs.) */
+void F_BC32(void);
+statetype g_state89c = {0,0,2,0,0,0,0,0, 0, {0,0}, 0};
+statetype g_state8ba = {0,0,2,0,0,0,0,0, F_BC32, {F_BC32,F_BC32}, 0};
+
 /* ---- @A335 MoveObjHoriz ---- */
 void MoveObjHoriz(objtype *ob, int dx)
 {

@@ -315,3 +315,13 @@ needs the statetype field layout + which fns, so defer to focused work.
 Then MOD08-12, then the ID_* engine modules (their _DATA is present but UNVERIFIED vs
 image -- ddiff each at its cumulative offset once upstream modules are complete), then
 resource-header binary includes (AUDIOHED/EGAHEAD/MAPHEAD) + far-BSS frames.
+
+## Module 6 data COMPLETE (2026-12-13): statetype pair @0x89C/0x8BA
+Defined the two statetypes that sit between g_slope and module 6's strings:
+- g_state89c (0x89C, 30B): all zero except _04=0x0002.
+- g_state8ba (0x8BA, 30B): _04=0x0002; think/_10 = far &F_BC32; contact+react /_14 =
+  {F_BC32,F_BC32} (far). Changed statetype._14 from `word[4]` to `void(far *[2])()` so the
+  initializer emits the far-pointer relocations the image has (ddiff masks them). struct
+  stays 30B; _14 is only ever used on objtype in code, so no code change.
+Module 6 _DATA now ddiff DIFFS=0 over 368B (0x79C..0x8EC: g_slope 256 + 2 statetypes 60 +
+strings). Code unaffected (objdiff still matches all functions up to the F_B0D0 keystone).

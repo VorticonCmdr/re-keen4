@@ -17,7 +17,7 @@ typedef struct statetype_s {
 	int	_0c;		/* 0x0c */
 	int	_0e;		/* 0x0e */
 	void	(far *_10)();	/* 0x10 think (far, 4 bytes) */
-	word	_14[4];	/* 0x14..0x1b */
+	void	(far *_14[2])();	/* 0x14..0x1b contact, react (two far ptrs) */
 	struct statetype_s *_1c;	/* 0x1c next state */
 } statetype;
 

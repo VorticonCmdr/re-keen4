@@ -37,7 +37,11 @@ ROLE = {'ca':[13],'in':[14],'mm':[15],'rf':[16],'sd':[18],'us':[19,20],'vw':[22]
 # modules containing a known keystone (recon runs short of the image, so a target's
 # image offset = obj_offset + pad + upstream-shortfall). Allow a small extra delta
 # ONLY here; keystone-free modules must hit at the exact pad (no mis-match risk).
-KEYSTONE = {2, 6, 8, 16, 20}   # 16=ID_RF has an internal 1-byte shortfall mid-module
+# Modules where a target's image offset differs from its OBJ offset by a small amount:
+# {2,6,8,20} have real keystones (recon runs short); 16=ID_RF differs only by a benign
+# switch-table word-align pad (objdiff flags "+1 switch-table pad") -- ID_RF IS byte-exact,
+# the +1 just shifts later-fn image offsets vs the OBJ; TLINK resolves it.
+KEYSTONE = {2, 6, 8, 16, 20}
 MAXSHIFT = 12
 
 def text_publics(objfile):
