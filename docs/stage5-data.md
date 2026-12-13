@@ -422,3 +422,33 @@ needed, each like gen_data_obj.py:
   BSS symbol offsets are baked into code as near refs, so each must land at its exact offset.
 
 Then Phase B fixups (game + far reloc slots) + the 3 keystones -> drop K4_STUBS -> MATCH.
+
+## Complete remaining-symbol taxonomy (all 362 undefined classified)
+CORRECTION: the engine _DATA is NOT oversized. ID_MM's 14.4KB is a FAR segment (ID_MM5_DATA,
+class FAR_DATA), not near _DATA. Far data is PER-MODULE segments of class FAR_DATA
+(ID_MM5_DATA 14400, ID_CA5_DATA 4751, ID_US_2's ID_US_2N_DATA, K4_MOD09N_DATA, ...), each
+placed in the far region 0x1F210..0x2F350 in link order -- same combine model as DGROUP but a
+separate address space. So the near _DATA half is in good shape (game slice byte-exact via
+K4_DATA, engine near _DATA small + already defined).
+
+Undefined breakdown (362):
+- 34 game-7-12 near DATA  -> DONE (K4_DATA.OBJ, ddiff=0).
+- 244 g_<hex> BSS (>=0x74E0) -> data-alias/layout problem (see caveat above).
+- 80 named/other, which split into:
+  * Resource-header binaries (far): audiohead@0x212D0, EGAhead@0x21560, maphead@0x24D10,
+    audiodict, EGAdict (the two ~1KB Huffman dicts). Self-contained binary blobs to wrap as
+    FAR_DATA OBJs (BINOBJ-style) -- no C, extract exact bytes from the image.
+  * Far tables: fardata_2032 (the 4016B table @0x20320), fdata_2a88, thinktable, arttext,
+    introscn, tedlevel/tedlevelnum, dstsegs, scv0..3, scaler_a28f, pal_4eb4, ylook_a5d6,
+    yscale_a0dd, leftedge_a0ff, widths, heights, arr*/arrA/arrB.
+  * BSS globals (descriptive): g_highscores, g_objarray, g_objfreelist, g_lastobj,
+    g_dummyobj, g_tc/g_ltc/g_time/g_lasttimecount, g_memstat, g_rowoff, g_str242,
+    g_measure43bc, in_* (joy/keys/scanflag/gate/res), cj_button*, numpages, pagenum, scan,
+    showscorebox, nopanflag, oldshooting, vblsyncflag, str/str2, MeasureRtn, GetNewObj, etc.
+    Many pair with a g_<hex> alias at the same offset (the 244) -- unify them.
+  * fn refs: m2_00d3/01e0/0466/066f/07ec/085d (6 title/demo think statics in K4_MOD02),
+    mod0_057D/2d1b/30A0/310A/3172/3caa (6 startup/runtime), GetNewObj/MeasureRtn/TEDDeath.
+  * 3 keystones separate (RenderMaskedRow, F_B0D0, F_EDD7).
+
+The far-data resource headers are the most self-contained next step (binary extraction, like
+K4_DATA but FAR_DATA class); BSS + descriptive/g_<hex> unification is the larger coupled piece.
