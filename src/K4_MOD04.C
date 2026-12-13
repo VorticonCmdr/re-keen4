@@ -610,7 +610,6 @@ extern int	g_c7d9, g_c701, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
 		g_a5bd, g_c6b1, g_c705, g_7a98, g_c751, g_c703, g_c6b7, g_c6bb,
 		g_c6b9;					// flags
 extern int	g_a5d0;					// view/scroll state
-extern long	g_a5bf, g_a5ca;				// scroll-pos pair (dword copy)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -632,7 +631,7 @@ void Func7E23(void)
 		Func8833();
 		mod14_08B6();
 		mod16_0D44();
-		g_a5ca = g_a5bf;
+		lasttimecount = TimeCount;
 	}
 	if (g_c6c7)				/* paused */
 	{
@@ -690,7 +689,7 @@ void Func7E23(void)
 			}
 			if (g_a5bd)
 				g_7af2 = 6;
-			g_a5ca = g_a5bf;
+			lasttimecount = TimeCount;
 		}
 		if (LastScan == 0x43)
 		{
@@ -704,7 +703,7 @@ void Func7E23(void)
 			mod22_00E7(g_a5d0);
 			mod16_0D44();
 			mod14_08B6();
-			g_a5ca = g_a5bf;
+			lasttimecount = TimeCount;
 			mod18_0AFE();
 		}
 	}
@@ -713,7 +712,7 @@ void Func7E23(void)
 	if (g_7a98 && g_c751 && Func792A())
 	{
 		mod16_0D44();
-		g_a5ca = g_a5bf;
+		lasttimecount = TimeCount;
 	}
 	if (g_7af4 && g_c703 && LastScan == 0x1f)
 	{
@@ -1560,7 +1559,7 @@ void Func9308(void)
 		mod21_0010(0);
 	else
 		mod21_0010(1);
-	g_a5bf = g_a5ca = tics = 3;
+	TimeCount = lasttimecount = tics = 3;
 
 	do
 	{
@@ -1675,7 +1674,7 @@ void Func9308(void)
 		if (g_c6af)
 		{
 			mod23_0AD7(0xe);
-			g_a5ca = g_a5bf;
+			lasttimecount = TimeCount;
 		}
 		if (g_a87b)
 			mod23_0AD7(g_a87b);

@@ -63,7 +63,6 @@ extern unsigned	g_7aa0[];			// type dispatch table @0x7aa0
 extern unsigned	g_a86b, g_a86d;			// plane segments
 extern int	g_a844;				// @0xa844
 extern int	g_a846;				// @0xa846
-extern long	g_a5bf, g_a5ca;			// time-count longs
 extern void	mod22_016F(void);			// mod22:016F
 extern void	mod22_01C2(void);			// mod22:01C2
 extern void	mod16_0C3B(void (*cb)());		// mod16:0C3B (far fn ptr)
@@ -106,7 +105,6 @@ extern char far	*g_18f4[];				// level-name far-ptr table @0x18f4
 extern char	g_7ae2[];				// @0x7ae2
 extern void	mod22_0F83(int x1, int x2, int y, int c);	// VWB_Hlin
 extern void	mod22_0FCC(int y1, int y2, int x, int c);	// VWB_Vlin
-extern long	g_a5bf;					// time count @0xa5bf
 extern int	g_a848, g_a84a, g_a852;			// control info
 extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 extern int	g_a5c5;					// demo buf seg
@@ -382,7 +380,7 @@ void Func6711(void)
 	{
 		mod22_01C2();
 		mod16_0C3B(0);
-		g_a5bf = g_a5ca;
+		TimeCount = lasttimecount;
 	}
 }
 
@@ -600,7 +598,7 @@ void Func6BAE(void)
 			si = bp_4;
 		else
 			si = bp_2;
-		if ((g_a5bf >> 4) & 1)
+		if ((TimeCount >> 4) & 1)
 			di = 0xc;
 		else
 			di = 1;
