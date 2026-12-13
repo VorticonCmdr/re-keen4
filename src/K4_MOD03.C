@@ -5,7 +5,7 @@
 #include "ID_HEADS.H"
 #pragma hdrstop
 
-extern memptr	g_7b6f[];			// grseg table @DGROUP 0x7b6f
+extern memptr	grsegs[];			// grseg table @DGROUP 0x7b6f
 extern void	mod15_0A5B(memptr *p, int flag);	// mod15:0A5B
 
 void *memset(void *s, int c, unsigned n);
@@ -133,11 +133,11 @@ void Func61B6(void)
 	register int	si;
 
 	for (si = 0x7c; si < 0x209; si++)
-		if (g_7b6f[si])
-			mod15_0A5B(&g_7b6f[si], 1);
+		if (grsegs[si])
+			mod15_0A5B(&grsegs[si], 1);
 	for (si = 0x20b; si < 0x127f; si++)
-		if (g_7b6f[si])
-			mod15_0A5B(&g_7b6f[si], 1);
+		if (grsegs[si])
+			mod15_0A5B(&grsegs[si], 1);
 }
 
 //=============================================================================

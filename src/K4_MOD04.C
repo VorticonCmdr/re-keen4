@@ -64,7 +64,6 @@ typedef struct {			// sprite-table entry @ g_c7d7:0xf748, 0x12 bytes
 
 extern unsigned	g_a5b9;				// window var @0xa5b9
 extern unsigned	g_c7d7;				// sprite-table segment @0xc7d7
-extern unsigned	g_7b6f[];			// per-sprite grseg table @0x7b6f
 extern void	mod19_0D8E(unsigned long n);	// mod19:0D8E US_PrintUnsigned (hex)
 extern void	mod22_0DBC(int a, int b, int c, int d, int e);	// mod22:0DBC VWB_Bar
 extern void	mod22_0E4C(int a, int b, int c);			// mod22:0E4C draw sprite
@@ -155,7 +154,7 @@ void Func72B7(void)
 	else if (si < 0x7c)
 		si = 0x7c;
 	sprptr = (sprtab far *)MK_FP(g_c7d7, si * 0x12 + 0xf748);
-	grseg = g_7b6f[si];
+	grseg = (unsigned)grsegs[si];
 	mod22_0DBC(winx2, winx, 0x28, savex - winx, 0xf);
 	g_a5b9 = winx2;
 	g_a5b7 = winx;

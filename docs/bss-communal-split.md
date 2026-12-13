@@ -113,7 +113,7 @@ The remaining _BSS work is NOT incrementally objdiff-verifiable: near-data refs 
 objdiff is byte-exact regardless of whether a symbol lands at its image offset. Correctness only shows
 in the FINAL linked image (verify.py). So step 3 must be done as a convergence set, then diffed whole:
 
-1. **grsegs folds** -- NOT simple constant-index. Evidence (matching-progress.md): `g_7b6f[si]` is a
+1. **grsegs folds** -- grsegs base = 0x7b6f CONFIRMED (20 canonical accesses in ID_CA: mov/push/cmp [bx+0x7b6f] with bx=chunk<<1, add ax,0x7b6f for &grsegs[k]; NOT 0x7b75). grsegs = void _seg *[4751], spans 0x7b6f..0xa08d. g_7b6f IS grsegs base: g_7b6f[si]=grsegs[si].
    grsegs SUB-ARRAY base with a VARIABLE index; split doc marks 0x7b5a-0x7b60 a "wide shared base".
    So the game holds grsegs sub-bases (g_7b5a, g_7b6f, g_7b75, g_7f81, ...) that are `&grsegs[K]`,
    indexed as `base[i]` = grsegs[K+i]. BLOCKER: grsegs base is unconfirmed. Hypothesis base=0x7b75
