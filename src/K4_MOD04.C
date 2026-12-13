@@ -290,7 +290,6 @@ void Func763C(void)
 }
 
 // ---- @0775F plane-table merge support -----------------------------------
-extern unsigned	g_89a5[];			// table of segment values @0x89a5
 
 //===========================================================================
 // @0775F - merge two plane/mask tables (seg a into seg b area), debug.
@@ -306,8 +305,8 @@ void Func775F(int p6, int p8)
 	unsigned	seg8, seg6;
 	int		save, si, di, i;
 
-	seg8 = g_89a5[p8];
-	seg6 = g_89a5[p6];
+	seg8 = grsegs[1819 + p8];
+	seg6 = grsegs[1819 + p6];
 	for (i = 0; i < 0x40; i++)
 	{
 		si = i & 0xf;
@@ -349,7 +348,7 @@ void Func77C1(void)
 		mod13_10F9(si);
 	for (si = 0; si < 0xb64; si++)
 	{
-		if (g_89a5[si] == 0)
+		if (grsegs[1819 + si] == 0)
 			continue;
 		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0xbb2] & 7;
 		if (di != 0)
@@ -381,9 +380,7 @@ void Func77C1(void)
 }
 
 // ---- @0792A DebugKeys dispatcher support --------------------------------
-extern int	g_c729, g_c725, g_c709, g_c6ed, g_c70d, g_c6f7, g_c711,
-		g_c72d, g_c72b, g_c6fb, g_c707, g_c6f1, g_c727, g_c6eb,
-		g_c6f3, g_c721, g_c6b3;			// key / debug-gate flags
+extern int	g_c6b3;			// debug-gate flag (non-Keyboard; others folded to Keyboard[])
 extern int	g_c6ab, g_c6ad, g_c6af;			// god / jump / slow toggles
 extern int	g_3bd6, g_7b5e, g_7af2, g_6020, g_6022;
 extern int	g_a87b, g_7aea, g_7aec, g_7ada, g_7ade;
@@ -401,7 +398,7 @@ int Func792A(void)
 	int	si;
 	int	di;
 
-	if (g_c729 && g_c6b3)			/* border color */
+	if (Keyboard[48] && g_c6b3)			/* border color */
 	{
 		mod22_0982();
 		mod19_1046(0x18, 3);
@@ -417,12 +414,12 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (g_c725 && g_c6b3)			/* object list */
+	if (Keyboard[46] && g_c6b3)			/* object list */
 	{
 		Func7159();
 		return 1;
 	}
-	if (g_c709 && g_c6b3)
+	if (Keyboard[32] && g_c6b3)
 	{
 		if (g_3bd6 == 0)
 			mod3_0862();
@@ -433,13 +430,13 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (g_c6ed && g_c6b3)
+	if (Keyboard[18] && g_c6b3)
 	{
 		if (g_7b5e)
 			mod1_031D();
 		g_7af2 = 2;
 	}
-	if (g_c70d && g_c6b3)			/* god mode */
+	if (Keyboard[34] && g_c6b3)			/* god mode */
 	{
 		mod22_0982();
 		mod19_1046(0xc, 2);
@@ -452,7 +449,7 @@ int Func792A(void)
 		g_c6ab ^= 1;
 		return 1;
 	}
-	if (g_c6f7)				/* free items */
+	if (Keyboard[23])				/* free items */
 	{
 		mod22_0982();
 		mod19_1046(0xc, 3);
@@ -466,7 +463,7 @@ int Func792A(void)
 		Func9034(0xbb8);
 		return 1;
 	}
-	if (g_c711)				/* jump cheat */
+	if (Keyboard[36])				/* jump cheat */
 	{
 		g_c6ad ^= 1;
 		mod22_0982();
@@ -479,12 +476,12 @@ int Func792A(void)
 		mod14_0EED();
 		return 1;
 	}
-	if (g_c72d)				/* memory */
+	if (Keyboard[50])				/* memory */
 	{
 		Func71DD();
 		return 1;
 	}
-	if (g_c72b)				/* no clipping */
+	if (Keyboard[49])				/* no clipping */
 	{
 		mod22_0982();
 		mod19_1046(0x12, 3);
@@ -502,13 +499,13 @@ int Func792A(void)
 		mod14_0EED();
 		return 1;
 	}
-	if (g_c6fb)				/* video page dump */
+	if (Keyboard[25])				/* video page dump */
 	{
 		mod14_08B6();
 		Func763C();
 		return 1;
 	}
-	if (g_c707 && g_c6b3)			/* slow motion */
+	if (Keyboard[31] && g_c6b3)			/* slow motion */
 	{
 		g_c6af ^= 1;
 		mod22_0982();
@@ -521,12 +518,12 @@ int Func792A(void)
 		mod14_0EED();
 		return 1;
 	}
-	if (g_c6f1)				/* sprite test */
+	if (Keyboard[20])				/* sprite test */
 	{
 		Func72B7();
 		return 1;
 	}
-	if (g_c727)				/* extra VBLs */
+	if (Keyboard[47])				/* extra VBLs */
 	{
 		mod22_0982();
 		mod19_1046(0x1e, 3);
@@ -542,7 +539,7 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (g_c6eb && g_c6b3)			/* warp to level */
+	if (Keyboard[17] && g_c6b3)			/* warp to level */
 	{
 		mod22_0982();
 		mod19_1046(0x1a, 3);
@@ -561,12 +558,12 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (g_c6f3)				/* wall debug */
+	if (Keyboard[21])				/* wall debug */
 	{
 		Func77C1();
 		return 1;
 	}
-	if (g_c721)
+	if (Keyboard[44])
 	{
 		g_7aec = 0;
 		mod7_13E9();
@@ -605,9 +602,9 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_c701, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
-		g_a5bd, g_c6b1, g_c705, g_7a98, g_c751, g_c703, g_c6b7, g_c6bb,
-		g_c6b9;					// flags
+extern int	g_c7d9, g_c6c5, g_c6c3, g_c6c7, g_c64f, g_7af4, g_474a,
+		g_a5bd, g_c6b1, g_7a98, g_c6b7, g_c6bb,
+		g_c6b9;					// flags (Keyboard entries folded out)
 extern int	g_a5d0;					// view/scroll state
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
@@ -625,7 +622,7 @@ void Func7E23(void)
 {
 	if (g_c7d9)
 		return;
-	if (g_c701 || (g_c6c5 && g_c6c3))
+	if (Keyboard[28] || (g_c6c5 && g_c6c3))
 	{
 		Func8833();
 		mod14_08B6();
@@ -706,14 +703,14 @@ void Func7E23(void)
 			mod18_0AFE();
 		}
 	}
-	if (g_c729 && g_c705 && g_c6f1)
+	if (Keyboard[48] && Keyboard[30] && Keyboard[20])
 		Func7DAE();
-	if (g_7a98 && g_c751 && Func792A())
+	if (g_7a98 && Keyboard[68] && Func792A())
 	{
 		mod16_0D44();
 		lasttimecount = TimeCount;
 	}
-	if (g_7af4 && g_c703 && LastScan == 0x1f)
+	if (g_7af4 && Keyboard[29] && LastScan == 0x1f)
 	{
 		if (g_c6b7)
 		{
@@ -733,7 +730,7 @@ void Func7E23(void)
 		}
 		mod13_0B0A();
 	}
-	if (g_c703 && LastScan == 0x10)
+	if (Keyboard[29] && LastScan == 0x10)
 	{
 		mod14_08B6();
 		mod1_0223(0);
@@ -974,7 +971,7 @@ void Func8669(void)
 }
 
 // ---- @08833 status-screen presenter support -----------------------------
-extern int	g_a860, g_a85e, g_c705, g_c6cf, g_7a98;
+extern int	g_a860, g_a85e, g_7a98;
 extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
 extern void	mod16_06CF(void);			// mod16:06CF
 extern int	mod16_12D4(void);			// mod16:12D4 (returns scroll y)
@@ -991,7 +988,7 @@ void Func8833(void)
 	g_a5b3 = 0x140;
 	g_a860 = 0;
 	g_a85e = 0xc8;
-	if (g_c705 != 0 && g_c6cf != 0)
+	if (Keyboard[30] != 0 && Keyboard[3] != 0)
 	{
 		mod19_1046(0x14, 2);
 		g_a5b7 += 2;
@@ -1693,7 +1690,7 @@ void Func9308(void)
 		else
 			Func7E23();
 
-		if (g_c6ed != 0 && g_c72b != 0 && g_c709 != 0)
+		if (Keyboard[18] != 0 && Keyboard[49] != 0 && Keyboard[32] != 0)
 		{
 			g_7ae0 = 7;
 			g_7af2 = 3;
