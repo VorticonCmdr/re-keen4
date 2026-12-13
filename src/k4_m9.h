@@ -74,7 +74,7 @@ extern char g_1d43[];
 extern char g_1da7[];
 extern objtype *g_a85a;
 extern unsigned tics;
-extern long g_a5ca;
+extern long lasttimecount;
 extern int g_a850;
 extern int g_a852;
 extern int g_c64b;

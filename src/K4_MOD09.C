@@ -513,7 +513,7 @@ void F_FC69(objtype *ob)
 		if (g_a850)
 			ob->_0e = g_a850;
 	}
-	for (i = g_a5ca - tics; i < g_a5ca; i++) {
+	for (i = lasttimecount - tics; i < lasttimecount; i++) {
 		if (!(i & 7)) {
 			if (ob->xmove > 12) dx = -3;
 			else if (ob->xmove > 0) dx = -1;

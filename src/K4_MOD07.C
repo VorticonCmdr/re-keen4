@@ -97,9 +97,9 @@ int F_BDC2(objtype *ob)
 {
 	unsigned far *mapptr;
 
-	if (g_a5ca < g_cb39)
+	if (lasttimecount < g_cb39)
 		g_cb39 = 0;
-	else if (g_a5ca - g_cb39 < 0x13)
+	else if (lasttimecount - g_cb39 < 0x13)
 		return 0;
 
 	if (g_a852 == -1)
@@ -582,7 +582,7 @@ void F_CB9D(objtype *ob)
 		g_cb3d = 10;
 		ob->_1c = (statetype *)0x1166;
 		ob->_10 = 1;
-		g_cb39 = g_a5ca;
+		g_cb39 = lasttimecount;
 	}
 }
 

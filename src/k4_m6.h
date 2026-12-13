@@ -55,7 +55,7 @@ typedef struct objtype_s {
 
 /* globals */
 extern objtype * g_7af0;
-extern long g_a5ca;
+extern long lasttimecount;
 extern word tics;
 extern objtype * g_a858;
 extern word g_a866;

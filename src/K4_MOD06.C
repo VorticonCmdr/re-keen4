@@ -692,7 +692,7 @@ void F_B5C6(objtype *ob)
 {
 	long	i;
 
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -714,7 +714,7 @@ void F_B5C6(objtype *ob)
 void F_B645(objtype *ob)
 {
 	long i;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -736,7 +736,7 @@ void F_B645(objtype *ob)
 void F_B6C4(objtype *ob)
 {
 	long i;
-	for (i = g_a5ca - tics; i < g_a5ca; i++) {
+	for (i = lasttimecount - tics; i < lasttimecount; i++) {
 		if ((i == 0) & 3) {
 			ob->ymove++;
 			if (ob->ymove > 0x46) ob->ymove = 0x46;
@@ -752,7 +752,7 @@ void F_B72E(objtype *ob, int accel, int limit)
 	long i;
 
 	sign = ob->xmove & 0x8000;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -775,7 +775,7 @@ void F_B72E(objtype *ob, int accel, int limit)
 void F_B7CF(objtype *ob, int accel, int limit)
 {
 	long i;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -793,7 +793,7 @@ void F_B7CF(objtype *ob, int accel, int limit)
 void F_B847(objtype *ob, int accel, int limit)
 {
 	long i;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -821,7 +821,7 @@ void F_B8BF(objtype *ob)
 		step = 1;
 	else
 		step = 0;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
@@ -846,7 +846,7 @@ void F_B946(objtype *ob)
 		step = 1;
 	else
 		step = 0;
-	for (i = g_a5ca - tics; i < g_a5ca; i++)
+	for (i = lasttimecount - tics; i < lasttimecount; i++)
 	{
 		if (i & 1)
 		{
