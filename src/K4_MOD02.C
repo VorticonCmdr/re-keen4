@@ -973,9 +973,11 @@ void DissolveScreen(void)
 
 /* TODO @0x542C SetupGameLevel: unimplemented (needs inline asm / decode) */
 /* Zero-filled placeholder of the exact image size (0x2a7=927 B) so later
- * functions keep their offsets. NOTE: the module is still 7 bytes short overall
- * from two REAL unsolved defects upstream -- ScaleSprite (1 B / 3 diffs) and
- * RenderMaskedRow (6 B, the dup-epilogue tail-merge keystone). No fudge here. */
+ * functions keep their offsets. NOTE: the module is ~7 bytes short overall, but
+ * only RenderMaskedRow is a REAL code defect (6 B, the dup-epilogue tail-merge
+ * keystone). ScaleSprite's remaining ~1 B is its switch jump-table align pad
+ * (the table entries are relocations) -- byte-exact-modulo-link, not a bug.
+ * No fudge here. */
 void SetupGameLevel(void)
 {
 	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
