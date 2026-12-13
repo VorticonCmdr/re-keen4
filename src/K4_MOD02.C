@@ -1512,7 +1512,7 @@ void LoadLevelChunk(int level)
 
 typedef struct { char name[0x3a]; long score; unsigned count; } HiScore;
 extern HiScore	g_highscores[];			/* 0x43c4 */
-extern void (far *g_measure43bc)(char far *s, int *w, int *h);
+/* USL_MeasureString (id_us_1 global @0x43bc) comes from ID_US.H (was a g_measure43bc stub) */
 extern char	g_str242[];
 extern unsigned	g_a5c8, g_a5b9, g_a5bb;
 extern char	g_6025;
@@ -1550,7 +1550,7 @@ void Func5F59(void)
 		ltoa(di->score, buf, 10);
 		for (si = buf; *si != 0; si++)
 			*si += 0x51;
-		(*g_measure43bc)((char far *)buf, &w, &h);
+		(*USL_MeasureString)((char far *)buf, &w, &h);
 		g_a5b9 = 0x128 - w;
 		mod19_0CED(buf);
 	}

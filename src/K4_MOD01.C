@@ -7,7 +7,7 @@
 
 // Stored text-measure routine (set to VW_MeasurePropString / VW_MeasureMPropString
 // elsewhere); called indirectly at DGROUP [0x43bc].
-extern void (*MeasureRtn)(char far *string,word *width,word *height);
+extern void (*USL_MeasureString)(char far *string,word *width,word *height);	/* id_us_1 global @0x43bc (was MeasureRtn stub) */
 
 //===========================================================================
 // Stage-4/5 externs for the init path (@3DFB).  Cross-module far-call targets
@@ -90,7 +90,7 @@ void USL_MeasureMultiline(char *str,word *width,word *height)
 		*dst++ = c;
 		if ((c == '\n') || !*str)
 		{
-			(*MeasureRtn)(buf,&w,&h);
+			(*USL_MeasureString)(buf,&w,&h);
 			*height += h;
 			if (*width < w)
 				*width = w;
