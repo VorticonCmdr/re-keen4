@@ -19,6 +19,10 @@
 #   TLINK_OPTS default: /c /i /x
 # Objects go to build/, the EXE to build/KEEN4.EXE.
 set -e
+# Capture the flag BEFORE `set --` rebuilds $@ into the compile-command list,
+# otherwise $1 is the first bcc command and --no-verify never matches.
+NOVERIFY=0
+[ "$1" = "--no-verify" ] && { NOVERIFY=1; shift; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 LIST=src/modules.txt
@@ -39,6 +43,10 @@ while read -r addr file extra; do
     case "$file" in
         *.[Cc]) set -- "$@" "bcc $BCC_OPTS $extra -I$INC -I..\\SRC -o..\\BUILD\\$base.OBJ $file >> ..\\BUILD\\COMPILE.LOG" ;;
         *.[Aa][Ss][Mm]) set -- "$@" "tasm $TASM_OPTS $extra $file, ..\\BUILD\\$base.OBJ >> ..\\BUILD\\COMPILE.LOG" ;;
+        *.[Oo][Bb][Jj]) # prebuilt OMF object (e.g. a binary-asset data blob): pass through to the link
+            if [ -f "src/$file" ]; then cp "src/$file" "build/$base.OBJ";
+            elif [ -f "$file" ]; then cp "$file" "build/$base.OBJ";
+            else echo "missing prebuilt object: $file" >&2; exit 2; fi ;;
         *) echo "unknown file type: $file" >&2; exit 2 ;;
     esac
     objs="$objs ${base}.OBJ"
@@ -56,5 +64,5 @@ tools/dos.sh -d build "tlink $TLINK_OPTS @KEEN4.RSP > LINK.LOG"
 tr -d '\r' < build/COMPILE.LOG | grep -iE 'error|warning' || true
 tr -d '\r' < build/LINK.LOG | grep -v '^Turbo Link' | grep -v '^$' || true
 [ -f build/KEEN4.EXE ] || { echo "link failed, see build/LINK.LOG" >&2; exit 1; }
-[ "$1" = "--no-verify" ] && exit 0
+[ "$NOVERIFY" = 1 ] && exit 0
 python3 -I tools/verify.py build/KEEN4.EXE
