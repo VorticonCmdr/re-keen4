@@ -237,10 +237,11 @@ From call-site signatures + image disasm:
   mod0_310A(ptr,0,0x4a) far -> memset  (CM.LIB)   K4_MOD09 clear  [INTRINSIC - inlining risk]
   mod0_3172(name,flags,mode)-> open    (CM.LIB)   K4_MOD03 demo-file open
   mod0_3caa(h,buf,n)        -> write   (CM.LIB)   K4_MOD03 demo-file write
-  mod0_057D(int)            -> NOT library: a game fn @image 0x57D that decrements [0x6e86] and
-                               calls through a far fn-pointer table [bx+0x7960] (shutdown/driver
-                               loop). Mislabeled mod0_; needs brute-force-segbase to find its real
-                               module (see [[misnamed-nearptr-segbase]]).
+  mod0_057D(int)            -> startup/runtime segment (called `lcall 0,0x57D` -- segment 0 loads
+                               at program base, i.e. C0/CM.LIB _TEXT). Body dispatches a far
+                               fn-pointer table [bx+0x7960] with count [0x6e86] -- a runtime
+                               routine (exit/driver-shutdown dispatch), NOT a game fn. Exact
+                               CM.LIB/C0 name TBD; resolve like the other 5 (reference real name).
 RESOLUTION PLAN: the 5 CM.LIB routines are NOT yet pulled into the link (source uses mod0_* stubs),
 so aliasing needs them referenced by real name. Rename source refs to close/open/write/ltoa (no
 inline) + handle memset's -O intrinsic (declare without <mem.h> prototype, or #pragma intrinsic-)
