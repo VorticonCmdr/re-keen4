@@ -41,11 +41,12 @@ enum {
 	/* Code-referenced chunk numbers are derived from VWB_DrawPic/DrawMPic immediates
 	 * in the image; the rest are DGROUP struct-initializer placeholders (they do not
 	 * gate code objdiff). See memory graphics-chunk-immediates. */
+	CP_PADDLEWARPIC = 100,
 	CP_JOYSTICKPIC = 102,
 	CP_MENUSCREENPIC = 103, CP_MENUMASKPICM = 121, CP_MAINMENUPIC, CP_NEWGAMEMENUPIC,
 	CP_SOUNDMENUPIC, CP_MUSICMENUPIC, CP_OPTIONSMENUPIC, CP_LOADMENUPIC,
 	CP_SAVEMENUPIC, CP_CONFIGMENUPIC, CP_KEYBOARDMENUPIC, CP_KEYMOVEMENTPIC,
-	CP_KEYBUTTONPIC, CP_JOYSTICKMENUPIC, CP_PADDLEWARPIC
+	CP_KEYBUTTONPIC, CP_JOYSTICKMENUPIC
 };
 /* PLACEHOLDER: Keen 4 PADDLE WAR (Pong) sprite/sound chunk numbers and the control-
  * panel graphics lump range markers. Real values from the Stage 5 enumeration. */
