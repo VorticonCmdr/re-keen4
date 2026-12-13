@@ -26,7 +26,6 @@ char cfg_e886[1];
 char cj_buttonmap[1];
 char firescan[1];	/* ScanCode; was ID_US_2 non-KEEN local, now extern under KEEN */
 char dstsegs[1];
-char fdata_2a88[1];
 char g_3bd6[1];
 char g_474a[1];
 char g_6020[1];

@@ -75,7 +75,6 @@ extern int	g_a86f;				// @0xa86f
 extern int	g_a5b1;				// @0xa5b1
 extern char	g_7b0a[];			// save-name buffer @0x7b0a
 extern char far	*g_1958[];			// far-ptr table @0x1958
-extern unsigned char far fdata_2a88[];		// far data seg 0x2a88
 extern void	mod21_0010(int a);			// mod21:0010
 extern void	mod13_1242(int a);			// mod13:1242
 extern void	mod16_01BB(void);			// mod16:01BB
@@ -452,7 +451,7 @@ void Func681F(char *di, int arg8)
 		for (si = 0; si < 6; si++)
 		{
 			mod13_10F9(si + 0x73);
-			fdata_2a88[si + 0x73] &= ~g_7b6e;
+			grneeded[si + 0x73] &= ~g_7b6e;
 			if (g_7c55[si])
 				mod15_0A5B(&g_7c55[si], 3);
 			else
@@ -468,7 +467,7 @@ void Func681F(char *di, int arg8)
 		mod22_0C62(g_a5b5, g_a860, 0x73);
 	else
 		g_a838 = 5;
-	fdata_2a88[0x73] &= ~g_7b6e;
+	grneeded[0x73] &= ~g_7b6e;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	mod1_0000(di, &bp_2, &bp_4);
