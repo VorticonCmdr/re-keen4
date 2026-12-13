@@ -75,3 +75,24 @@ Named (BOTH, engine-owned — strong evidence):
 
 ## Flagged for manual review (weak/ambiguous engine evidence — may be game-owned)
 7b5a 7b5c 7b5e 7b60 7b75 7f81 7f83 89a5(wide shared base) c705 c6bd c923 c9a7(shared array) 7a96.
+
+## Step-2 execution log (engine-communal renames)
+
+Done (byte-exact preserved, verified per module):
+- **Video family** (MOD02/03/04/05): g_a82e->linewidth, g_a832->masterofs, g_a834->displayofs,
+  g_a836->bufferofs, ylook_a5d6->ylookup (ID_VW.C globals). unsigned game externs are harmless
+  same-type dups of ID_VW.H; int->unsigned safe for offset arithmetic; dropped MOD02 int ylookup[].
+- **Input family** (MOD02/03/04): g_a5c7->LastScan, g_c6c9->Keyboard, g_a862->DemoOffset,
+  g_a5c3->DemoSize (ID_IN.C globals). ScanCode=byte<->unsigned char; boolean=enum=int<->int[];
+  word<->unsigned. Pruned game-local externs (ID_IN.H provides via ID_HEADS.H).
+
+Deferred (NOT a safe mechanical rename -- need per-reference care):
+- **Timing family**: g_a5bf/g_a5c1 (TimeCount), g_a5ca/g_a5cc (lasttimecount), g_a5ce (tics).
+  TimeCount & lasttimecount are *longs* (ID_SD/ID_RF) but the game accesses g_a5bf/g_a5ca as
+  *words* -- deliberate low-word views (e.g. `g_a5bf = g_a5ca`, `(g_a5bf>>4)&1`). The current
+  word stubs MATCH the image (MOD03 14/17), proving word access is correct. Renaming to the engine
+  longs would turn 2-byte moves into 4-byte long codegen and REGRESS. These need a word-typed view
+  of the long's low word (type pun), not a rename -- handle with the game-global/stub pass, placing
+  a word symbol at the long's low-word offset, or keep as offset-placed stubs.
+- **DemoBuffer** (g_a5c5): `byte _seg *DemoBuffer` vs the game's raw-segment unsigned use
+  (`&g_a5c5`, `MK_FP(g_a5c5,0)`). Pointer-vs-unsigned codegen differs; needs separate verification.
