@@ -356,3 +356,19 @@ linked at list position 7 (modules 7-12 contribute empty _DATA, so it lands exac
 This is byte-exact by construction and avoids naming 855 pointer targets. Engine-module
 (13-23) _DATA must then be verified/positioned the same way (ddiff), plus _BSS and the
 far-data + resource headers (AUDIOHED/EGAHEAD/MAPHEAD as prebuilt .OBJ). Then drop K4_STUBS.C.
+
+## Per-module _DATA/_BSS census (from build/*.OBJ) -- what is actually missing
+Game 1-6 (hand-reconstructed, ddiff=0): 324/84/336/898/133/368 B.
+Game 7-12 (STUBBED, the real gap): 1/26/8/~0 B -- their data is in K4_STUBS.
+Engine 13-23 (PRESENT but UNVERIFIED vs image): ID_MM 14749, ID_VW_A 5818, ID_CA 5118,
+ID_US_2 3077, ID_IN 1267, ID_US_1 918, ID_RF 676, ID_VW 285, ID_US_A 258, ID_SD 143 B
+(+BSS: ID_CA 9956, ID_RF 7276, ID_MM 94 ...). Engine _DATA totals ~32 KB.
+
+CAUTION: ~32 KB of engine _DATA is suspiciously large (ID_MM's 14.7 KB especially) and the
+sum exceeds a plausible _DATA span (BSS starts ~0x74E0). So the engine _DATA is NOT yet
+confirmed byte-exact or correctly positioned -- it must be ddiff'd region by region once the
+game 7-12 gap is filled and the layout settles. Do not assume engine data is done.
+
+Also: the game/engine DGROUP boundary is NOT cleanly derivable from reloc target segments
+(DGROUP data cross-references far-data and many code segments), so the data generator should
+cover a region bounded by verified ddiff, not by a guessed module boundary.
