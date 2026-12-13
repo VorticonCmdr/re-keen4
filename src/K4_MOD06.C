@@ -4,6 +4,8 @@
  * inferred from field offsets; sibling used only as structural template).
  *=======================================================================*/
 
+#include <dos.h>
+
 typedef unsigned char	byte;
 typedef unsigned	word;
 
@@ -61,22 +63,24 @@ void MoveObjVert(objtype *ob, int dy)
 //=============================================================================
 // @0A385 ClipToWalls - right/left tile collision + slope clip along a column
 //=============================================================================
-void ClipToWalls(register objtype *ob)
+void ClipToWalls(objtype *obp)
 {
+	register objtype *ob;
 	word far	*mapptr;
-	int		ycount;
 	word		tileval;
 	int		shape;
 	int		dir;
+	int		ycount;
 	register int	di;
 
+	ob = obp;
 	mapptr = (word far *)MK_FP(g_a86b, (g_rowoff[ob->tileright - 1] >> 1) << 1);
 	if (ob->_0e == 1)
 	{
 		dir = 0;
 		mapptr += ob->tilebottom;
 		ycount = ob->bottom - ob->_2a;
-		if (((byte far *)MK_FP(g_c923, 0))[mapptr[-g_a866] + 0x2dde] != 0)
+		if (((byte far *)MK_FP(g_c923, 0))[*(mapptr - g_a866) + 0x2dde] != 0)
 			return;
 		if (((byte far *)MK_FP(g_c923, 0))[*mapptr + 0x2dde] != 0)
 			return;
@@ -86,7 +90,7 @@ void ClipToWalls(register objtype *ob)
 		dir = 0xf;
 		mapptr += ob->tiletop;
 		ycount = ob->top - ob->_2a;
-		if (((byte far *)MK_FP(g_c923, 0))[mapptr[-g_a866] + 0x1716] != 0)
+		if (((byte far *)MK_FP(g_c923, 0))[*(mapptr - g_a866) + 0x1716] != 0)
 			return;
 		if (((byte far *)MK_FP(g_c923, 0))[*mapptr + 0x1716] != 0)
 			return;
