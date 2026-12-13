@@ -543,3 +543,14 @@ TLINK iteration): force the uninitialized far buffers into a class/group that so
 (a FAR_BSS-like class), or find the TLINK option that appends uninitialized far segments. Once the
 order matches, generate the ~44 KB initialized-far content blob (fardata_2032 + AUDIOHEAD/EGAHEAD/
 MAPHEAD + dicts) and the far region can be made byte-exact.
+
+### Ruled out: TLINK /i is NOT the far-order cause
+Built with and without /i: far-segment ORDER is unchanged (still _FARDATA, FAR_DATA(US_A),
+K4_MOD09, ID_CA5 (4751), ID_IN5.., ID_MM5, ID_US_2* -- module order, ID_CA before ID_IN). Without
+/i the trailing uninit segments are dropped from the EXE file (185716 vs 206192 bytes) but the
+load-image addresses/order are the same. So the init-first/uninit-last separation seen in the
+image is NOT produced by my TLINK via module order + /i. Remaining hypotheses: (a) the original
+uninit far buffers are in a distinct class (FAR_BSS-like) that c0's segment template orders after
+FAR_DATA; (b) a different link/segment arrangement. Next practical path: the "whole far region as
+one generated blob" approach (extract 65856 image bytes, define every far symbol at its offset via
+far-pointer relocations, make module far buffers extern) -- sidesteps TLINK's ordering entirely.
