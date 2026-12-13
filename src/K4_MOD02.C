@@ -971,44 +971,161 @@ void DissolveScreen(void)
 //===========================================================================
 // --- appended functions 0x542C..0x61B6 ---
 
-/* TODO @0x542C SetupGameLevel: unimplemented (needs inline asm / decode) */
-/* Zero-filled placeholder of the exact image size (0x2a7=927 B) so later
- * functions keep their offsets. NOTE: the module is ~7 bytes short overall, but
- * only RenderMaskedRow is a REAL code defect (6 B, the dup-epilogue tail-merge
- * keystone). ScaleSprite's remaining ~1 B is its switch jump-table align pad
- * (the table entries are relocations) -- byte-exact-modulo-link, not a bug.
- * No fudge here. */
+/* @0x542C SetupGameLevel */
+extern char	pal_4eb4[];
+extern unsigned	g_a5d0;
+extern void	mod22_030D(int a);
+extern void	mod22_02DD(int a);
+extern void	mod13_1575(void);
+extern void	mod13_14FC(void);
+extern void	mod16_0132(void);
+extern void	mod14_0EED(void);
+extern void	mod22_035C(int a, int b, int c);
+extern unsigned	g_a836;
+extern char	pal_208[];
+extern unsigned	g_a06f,g_a071;
+extern void	mod15_0A5B(unsigned *p, int purge);
+extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
+typedef struct { unsigned x,y; } maskent;
+
 void SetupGameLevel(void)
 {
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	unsigned	i;
+	unsigned	j;
+	unsigned	size;
+	word far	*src;
+	byte far	*dest;
+	unsigned	s1;
+	unsigned	s2;
+	int		flag;
+	unsigned	tbl[200];
+
+	flag = 0;
+	mod13_1575();
+	pal_4eb4[0x10] = g_a5d0;
+	asm	mov	ax,ds
+	asm	mov	es,ax
+	asm	mov	dx,offset pal_4eb4
+	asm	mov	ax,0x1002
+	asm	int	0x10
+	mod22_030D(0);
+	mod22_02DD(0xf8);
+	mod13_10F9(0x6d);
+	mod13_10F9(0x1280);
+	mod13_10F9(0x1281);
+	g_a0f1 = g_a071;
+	g_a0f3 = g_a06f;
+	asm	cli
+	asm	mov	dx,0x3c4
+	asm	mov	ax,0x102
+	asm	out	dx,ax
+	asm	sti
+	g_a0d7 = *(int far *)MK_FP(g_a0f1, 2) + 0xc8;
+	mod23_07DE((g_a0d7 >> 3) + 1, 0);
+	for (i = 0; i < 0xc8; i++)
+	{
+		src = (word far *)MK_FP(g_a0f1, ((word far *)MK_FP(g_a0f1, 4))[i]);
+		dest = (byte far *)MK_FP(0xa000, ylook_a5d6[i]);
+		dest += 0x19;
+		CompileMask(src, dest);
+	}
+	mod23_0499(0, 0x7c, 0x6d, 0xc8);
+	g_a0db = (*(unsigned far *)MK_FP(g_a0f3, 2) + 7) >> 3;
+	g_a0db = (g_a0db + 3) & 0xfffe;
+	size = g_a0db * 0x64;
+	for (j = 0; j < 8; j++)
+		mod15_071B(&yscale_a0dd[j], (unsigned long)size);
+	g_a0f1 = g_a071;
+	g_a0f3 = g_a06f;
+	for (i = 0; i < 0x64; i++)
+	{
+		tbl[i * 2] = tbl[i * 2 + 1] = i * g_a0db;
+		src = (word far *)MK_FP(g_a0f3, ((word far *)MK_FP(g_a0f3, 4))[i * 2]);
+		dest = (byte far *)MK_FP(yscale_a0dd[0], tbl[i * 2]);
+		CompileMask(src, dest);
+	}
+	for (j = 1; j < 8; j++)
+	{
+		s1 = yscale_a0dd[j - 1];
+		s2 = yscale_a0dd[j];
+		asm	mov	ds,s1
+		asm	mov	es,s2
+		asm	mov	cx,size
+		asm	clc
+		asm	xor	si,si
+		asm	xor	di,di
+	rcrloop:
+		asm	lodsb
+		asm	rcr	al,1
+		asm	stosb
+		asm	loop	rcrloop
+		asm	mov	ax,ss
+		asm	mov	ds,ax
+	}
+	pal_208[0x10] = g_a5d0;
+	pal_208[0x21] = g_a5d0;
+	pal_208[0x10] = g_a5d0;
+	asm	mov	ax,ds
+	asm	mov	es,ax
+	asm	mov	dx,offset pal_208
+	asm	mov	ax,0x1002
+	asm	int	0x10
+	for (i = 0; i < 4; i++)
+		ExpandSprite(i);
+	g_74e6 = g_74ec = 0;
+	g_74ea = -1;
+	DrawView();
+	for (i = 0; i < 4; i++)
+		mod15_0990((unsigned *)&dstsegs[i]);
+	for (j = 0; j < 8; j++)
+		mod15_0990(&yscale_a0dd[j]);
+	if (!g_a5c7)
+		ScaleViewUp();
+	if (!g_a5c7)
+	{
+		DissolveScreen();
+		flag = 1;
+	}
+	mod15_0A5B(&g_a06f, 3);
+	mod15_0A5B(&g_a071, 3);
+	mod22_030D(0);
+	mod22_02DD(0x40);
+	mod22_0152();
+	mod16_0132();
+	mod13_14FC();
+	if (g_a5c7)
+	{
+		if (g_a5c7 == 0x3b)
+		{
+			mod5_09A5();
+			return;
+		}
+		if (!flag)
+		{
+			mod16_0132();
+			mod13_10F9(0x6d);
+			mod22_035C(0, 0, 0x6d);
+			mod23_07DE(g_a836, 0);
+			mod14_0EED();
+			mod13_14FC();
+			if (g_7af4)
+			{
+				g_7af2 = 5;
+				g_474a = 2;
+				mod14_08B6();
+				mod3_0063();
+				return;
+			}
+		}
+		mod20_2580();
+		if (g_474a)
+		{
+			g_7af2 = 5;
+			return;
+		}
+		if (g_a5bd)
+			g_7af2 = 6;
+	}
 }
 
 extern unsigned	g_a0f5;
