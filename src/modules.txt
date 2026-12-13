@@ -3,6 +3,8 @@
 # Lines beginning with # are skipped by build.sh / progress.py.
 # Uncomment each module as its source is written and matched.
 #
+# --- game far strings (story/level/entry): linked FIRST so the story block lands at far 0x110 ---
+FFFE0  FARSTR.OBJ
 # --- game logic modules 1-12 (filenames TBD, Stage 4) ---
 3D60   K4_MOD01.C
 4461   K4_MOD02.C

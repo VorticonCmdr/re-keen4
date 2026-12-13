@@ -49,6 +49,14 @@ if [ "${GEN_FAR:-1}" = 1 ]; then
         tools/gen_far_obj.py >/dev/null || echo "gen_far_obj failed (continuing)" >&2
 fi
 
+# Generate the game far strings (story + level names + entry texts) as FARSTR.OBJ, one
+# paragraph-aligned FAR_DATA segment per string. Linked FIRST (listed first in modules.txt) so
+# the story block lands at far 0x110 (paragraph 0x1F32). (GEN_FARSTR=0 to skip.)
+if [ "${GEN_FARSTR:-1}" = 1 ]; then
+    "${PYBIN:-/Users/valentin/projects/dosgames/Reachfor/compiler/venv/bin/python}" \
+        tools/gen_farstr_obj.py >/dev/null || echo "gen_farstr_obj failed (continuing)" >&2
+fi
+
 objs=""
 set --
 while read -r addr file extra; do
