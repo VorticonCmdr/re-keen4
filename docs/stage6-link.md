@@ -214,3 +214,18 @@ offsets in a different segment than assumed. RESOLUTION NEEDED: find which segme
 sit at 0xd3/0x1e0/0x466/0x66f/0x7ec/0x85d (disassemble candidates; think funcs take objtype far*
 and may start without push bp), then alias m2_<off> to that function. thinktable itself is an
 undefined far table (one of the 80 named) holding these near pointers.
+
+## RESOLVED: m2_* were mis-named module-3 near pointers (fixed)
+Brute-forcing the segment base showed all 6 offsets (0xd3/0x1e0/0x466/0x66f/0x7ec/0x85d) land
+on function prologues at base 0x61B0 = module 3's frame paragraph (K4_MOD03_TEXT @image 0x61B6,
+para 0x61B). They are module 3's already-public functions:
+  m2_00d3->Func6283  m2_01e0->Func6390  m2_0466->Func6616
+  m2_066f->Func681F  m2_07ec->Func699C  m2_085d->Func6A0D
+FIX: K4_MOD01.C now references the real Func6xxx names (extern + us_0148 args + thinktable[]),
+and the 6 K4_STUBS.C stubs are removed. Module 1 stays 9/9 byte-exact; the near-offset FIXUPPs
+resolve against module 3's canonical frame (0x61B0), so e.g. Func6616@0x6616 -> near 0x466
+byte-exact. In the current shifted build the resolved values are uniformly +8 (module 2's
+keystone/alignment not yet exact) -- a layout artifact affecting ALL relocations, not this fix.
+LESSON: near-offset cross-module refs are alignment-sensitive; they land exactly only once every
+preceding module is byte-exact and correctly aligned. 6 of 14 hard fn refs now resolved;
+remaining: us_0244/us_06A9 (ID_US statics) + mod0_* (startup/runtime).

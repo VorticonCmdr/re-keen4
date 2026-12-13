@@ -25,9 +25,9 @@ extern void	ca_182D(int lump);
 extern void	us_0244(unsigned seg,int n);		// mod15:0244
 extern void	vw_030D(int page),vw_00AA(int x),vw_00E7(int x);
 
-// module-2 routines referenced as far pointers (names TBD)
-extern void	m2_01e0(void),m2_00d3(void),m2_0466(void),
-		m2_066f(void),m2_07ec(void),m2_085d(void);
+// module-3 think/control routines referenced as near pointers
+extern void	Func6390(void),Func6283(void),Func6616(void),
+		Func681F(void),Func699C(void),Func6A0D(void);
 extern void	(*thinktable[3])(void);			// [0x7b62]
 
 extern memptr	g_7b75,g_7f81,g_7f83,g_7c63,g_7c65;	// MM_SetLock targets
@@ -154,11 +154,11 @@ register unsigned	seg;
 	ca_093A();
 	us_05B5();
 
-	us_0148(m2_01e0,m2_00d3,m2_0466);
+	us_0148(Func6390,Func6283,Func6616);
 
-	thinktable[2] = m2_066f;
-	thinktable[1] = m2_07ec;
-	thinktable[0] = m2_085d;
+	thinktable[2] = Func681F;
+	thinktable[1] = Func699C;
+	thinktable[0] = Func6A0D;
 
 	ca_14FC();
 
