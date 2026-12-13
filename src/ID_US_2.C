@@ -1,3 +1,4 @@
+#define KEEN	/* game-identity macro: Keen 4 build (only ID_US_2 uses it) */
 /* Keen 4 reconstruction: ID_US_2.C (module 20)
  * Independent source reconstruction. Based on the Catacomb 3-D ID_US_2.C sibling
  * (same ID_US_1/ID_US_2 split and ControlPanel framework). Keen 4 deltas applied
@@ -330,7 +331,7 @@ static  boolean USL_ConfigCustom(UserCall call,struct UserItem far *item),
 		{DefFolder(sc_C,"CONFIGURE",&configgroup)},
 		{DefButton(sc_R,nil),uc_Return},        // Return to Game/Demo
 		{DefButton(sc_E,"END GAME"),uc_Abort},
-		{DefFolder(sc_B,"SKULL 'N' BONES",&ponggroup)},
+		{DefFolder(sc_B,"PADDLE WAR",&ponggroup)},
 		{DefButton(sc_Q,"QUIT"),uc_Quit},
 		{uii_Bad}
 	};
@@ -842,7 +843,7 @@ USL_CKSetKey(UserItem far *item,word i)
 			}
 		}
 		if (on)
-			USL_CtlDialog("Key already used","Press a key",nil);
+			USL_CtlDialog("Key already used","Press any key",nil);
 		else
 			*(KeyMaps[i]) = scan;
 	}
@@ -955,7 +956,7 @@ USL_ConfigJoystick(word joy)
 			maxx,maxy;
 
 	BottomS1 = BottomS2 = "";
-	BottomS3 = "Esc to back out";
+	BottomS3 = "ESC to back out";
 	USL_DrawCtlPanel();
 	x = CtlPanelSX + 60;
 	y = CtlPanelSY + 19;
@@ -1045,7 +1046,7 @@ USL_CJButtons(char *prompt,char *s2,int numbuttons)
 		py = (i << 3) + 0x58;
 		USL_DrawString(cj_buttonnames[i]);
 		USL_DrawString(":");
-		s = "None";
+		s = "?";
 		for (j = 0;j < numbuttons;j++)
 			if (cj_buttonmap[j] == i)
 				s = cj_buttonlabels[j];
@@ -1342,7 +1343,7 @@ USL_DrawPongScore(word k,word c)
 	PrintY = py = CtlPanelSY + 4;
 	px = CtlPanelSX + 6;
 	VWB_Bar(px,py,42,6,BackColor);
-	USL_DrawString("YOU:");
+	USL_DrawString("KEEN:");
 	PrintX = px;
 	US_PrintUnsigned(k);
 	px = CtlPanelSX + 108;
