@@ -3,6 +3,7 @@
 //=============================================================================
 
 #include "ID_HEADS.H"
+#include "K4_UNIFY.H"
 #pragma hdrstop
 
 extern memptr	g_7b6f[];			// grseg table @DGROUP 0x7b6f

@@ -1,6 +1,7 @@
 // K4_MOD01.C - Keen 4 game module 1 (MAIN: demo, EGA combine, story text).
 // Reconstructed from the image (no source sibling). Stage 4.
 #include "ID_HEADS.H"
+#include "K4_UNIFY.H"
 #pragma hdrstop
 
 //===========================================================================
