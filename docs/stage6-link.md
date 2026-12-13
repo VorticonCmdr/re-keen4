@@ -229,3 +229,19 @@ keystone/alignment not yet exact) -- a layout artifact affecting ALL relocations
 LESSON: near-offset cross-module refs are alignment-sensitive; they land exactly only once every
 preceding module is byte-exact and correctly aligned. 6 of 14 hard fn refs now resolved;
 remaining: us_0244/us_06A9 (ID_US statics) + mod0_* (startup/runtime).
+
+## mod0_* function refs identified (5 CM.LIB routines + 1 mislabeled game fn)
+From call-site signatures + image disasm:
+  mod0_2d1b(h)              -> close   (CM.LIB)   K4_MOD03 demo-file close
+  mod0_30A0(long,buf,radix) -> ltoa    (CM.LIB)   K4_MOD08 score-to-string
+  mod0_310A(ptr,0,0x4a) far -> memset  (CM.LIB)   K4_MOD09 clear  [INTRINSIC - inlining risk]
+  mod0_3172(name,flags,mode)-> open    (CM.LIB)   K4_MOD03 demo-file open
+  mod0_3caa(h,buf,n)        -> write   (CM.LIB)   K4_MOD03 demo-file write
+  mod0_057D(int)            -> NOT library: a game fn @image 0x57D that decrements [0x6e86] and
+                               calls through a far fn-pointer table [bx+0x7960] (shutdown/driver
+                               loop). Mislabeled mod0_; needs brute-force-segbase to find its real
+                               module (see [[misnamed-nearptr-segbase]]).
+RESOLUTION PLAN: the 5 CM.LIB routines are NOT yet pulled into the link (source uses mod0_* stubs),
+so aliasing needs them referenced by real name. Rename source refs to close/open/write/ltoa (no
+inline) + handle memset's -O intrinsic (declare without <mem.h> prototype, or #pragma intrinsic-)
+to keep the explicit far CALL the image uses. Verify each call-site push order matches the image.
