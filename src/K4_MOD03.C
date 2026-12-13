@@ -69,7 +69,6 @@ void		Func6711(void);				// @06711 callback
 
 extern int	g_3bd6;				// @0x3bd6
 extern int	g_7aea, g_7aee;			// @0x7aea, @0x7aee
-extern int	g_a86f;				// @0xa86f
 extern int	g_a5b1;				// @0xa5b1
 extern char	g_7b0a[];			// save-name buffer @0x7b0a
 extern char far	*g_1958[];			// far-ptr table @0x1958
@@ -395,7 +394,7 @@ int Func6743(int si)
 	mod16_01BB();
 	mod13_14FC();
 	mod9_0005();
-	if (g_a86f != 0)
+	if (mapon != 0)
 		goto load_name;
 	Func6634();
 	mod16_0311();
@@ -415,7 +414,7 @@ int Func6743(int si)
 	}
 	goto load_name;
 load_name:
-	_fstrcpy((char far *)g_7b0a, g_1958[g_a86f]);
+	_fstrcpy((char far *)g_7b0a, g_1958[mapon]);
 	mod13_182D(g_7b0a);
 do_lock:
 	mod15_0F6D(1);
@@ -548,7 +547,7 @@ void Func6AA6(void)
 			handle = open(demname, 0x8102, 0x8180);
 			if (handle == -1)
 				mod1_0223("EndDemoRecord:  Cannot write demo file!");
-			write(handle, &g_a86f, 2);
+			write(handle, &mapon, 2);
 			write(handle, &DemoOffset, 2);
 			mod13_0132(handle, MK_FP((unsigned)DemoBuffer, 0), (unsigned long)DemoOffset);
 			close(handle);
@@ -566,7 +565,7 @@ void Func6BAE(void)
 	unsigned	bp_8, bp_a;
 	int		si, di;
 
-	_fstrcpy((char far *)g_7b0a, g_18f4[g_a86f]);
+	_fstrcpy((char far *)g_7b0a, g_18f4[mapon]);
 	mod1_0000(g_7b0a, &bp_8, &bp_a);
 	memset(g_7ae2, 0, 8);
 	g_7aec--;
@@ -689,10 +688,10 @@ L6FC4:
 		Func6BAE();
 		break;
 	case 3:
-		if (g_a86f != 0)
+		if (mapon != 0)
 			mod18_09E5(0xd);
-		g_a844 = g_a86f;
-		g_7aa0[g_a86f] = 1;
+		g_a844 = mapon;
+		g_7aa0[mapon] = 1;
 		mod9_0BA7();
 		if (g_7ae0 != 8)
 			g_7aea = 0;
@@ -709,15 +708,15 @@ L6FC4:
 	case 2:
 	case 7:
 	case 0xd:
-		if (g_a86f != 0)
+		if (mapon != 0)
 		{
 			mod18_09E5(0xd);
 			g_7aea = 0;
-			g_a844 = g_a86f;
-			g_7aa0[g_a86f] = 1;
+			g_a844 = mapon;
+			g_7aa0[mapon] = 1;
 			if (g_7af4 == 0)
 				break;
-			if (g_a86f == 2)
+			if (mapon == 2)
 			{
 				mod14_08B6();
 				return;

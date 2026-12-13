@@ -63,7 +63,7 @@ extern word g_a5b3;
 extern word g_a5b5;
 extern word PrintY;	/* ID_US PrintY (0xA5B7) */
 extern int g_a860;
-extern int g_a86f;
+extern int mapon;
 extern objtype *g_a856;
 extern char *g_19d4[];
 extern char *g_19dc[];

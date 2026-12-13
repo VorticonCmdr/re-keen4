@@ -1040,7 +1040,7 @@ void Func8833(void)
 }
 
 // ---- @089E7 scroll-bound setup support -----------------------------------
-extern int	g_c63b, g_a86f, g_a5b1;
+extern int	g_c63b, g_a5b1;
 extern unsigned	g_c7d1, g_c7cf;				// unsigned: +W-1 keeps add;dec (no fold)
 extern int	g_c6a7, g_c6a5;
 extern int	g_a883, g_a881, g_a87f, g_a87d;
@@ -1059,7 +1059,7 @@ void Func89E7(obj *o)
 		tmp = 0;
 	else
 		tmp = ((unsigned *)o)[5] - 0x980;
-	if (g_a86f == 0)
+	if (mapon == 0)
 	{
 		if (((unsigned *)o)[6] < 0x500)
 			di = 0;
@@ -1629,7 +1629,7 @@ void Func9308(void)
 		}
 
 		/* pass 3: run think functions */
-		if (g_a86f)
+		if (mapon)
 			mod7_18E9(g_a858);
 		else
 			mod8_08B1(g_a858);
@@ -1653,7 +1653,7 @@ void Func9308(void)
 		}
 
 		/* scroll, draw, score box */
-		if (g_a86f != 0 && g_a86f != 0x11)
+		if (mapon != 0 && mapon != 0x11)
 			Func8C0F(g_a858);
 		else
 			Func8AC5(g_a858);

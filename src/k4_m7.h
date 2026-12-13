@@ -28,7 +28,8 @@ typedef struct {
 } objtype;
 
 /* --- globals (image address = name) --- */
-extern unsigned      g_a86b, g_a86d, g_a86f;	/* map-plane segments (MK_FP base) */
+extern unsigned      g_a86b, g_a86d;	/* map-plane segments (MK_FP base) */
+extern int           mapon;			/* @0xa86f (ID_CA global) */
 extern byte     _seg *g_c923;			/* collision tables (id: tinf) */
 extern word g_rowoff[];				/* row byte-offset table @0xc9a7 */
 extern word g_a864, g_a866;			/* map width/height */

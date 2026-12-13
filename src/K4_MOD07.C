@@ -754,7 +754,7 @@ void F_D159(void)
 		g_a85c = 1;
 		g_a858->_06 = 0;
 		g_a858->_20 = 3;
-		if (g_a86f == 0x11) {
+		if (mapon == 0x11) {
 			if (M21_0038() < 0x80) M6_120A(g_a858, 0xd2e);
 			else M6_120A(g_a858, 0xd4c);
 		} else {
@@ -788,7 +788,7 @@ void F_D219(objtype *ob, objtype *o2)
 		break;
 	case 6:
 		if (ob->_36 == 0) break;
-		if (g_a86f == 0xe) {
+		if (mapon == 0xe) {
 			M9_07DB();
 			M16_0D44();
 			M4_1E7D(o2);

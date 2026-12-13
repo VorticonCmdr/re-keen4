@@ -262,7 +262,7 @@ void F_F497(void)
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	mod19_0EB1(g_1bb5);
-	if (g_a86f == 7)
+	if (mapon == 7)
 		mod19_0EB1(g_19d4[0]);
 	else
 		mod19_0EB1(g_19d4[1]);
@@ -275,7 +275,7 @@ void F_F497(void)
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
 	PrintY += 0xc;
-	if (g_a86f == 7)
+	if (mapon == 7)
 		mod19_0EB1(g_19d4[2]);
 	else
 		mod19_0EB1(g_19d4[3]);
@@ -423,7 +423,7 @@ void F_F9F7(void)
 	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
-	if (g_a86f == 0x11)
+	if (mapon == 0x11)
 		mod19_0EB1(g_1d43);
 	else
 		mod19_0EB1(g_1da7);
