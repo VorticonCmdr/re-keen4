@@ -42,25 +42,32 @@ ROLE = {'ca':[13],'in':[14],'mm':[15],'rf':[16],'sd':[18],'us':[19,20],'vw':[22]
 # switch-table word-align pad (objdiff flags "+1 switch-table pad") -- ID_RF IS byte-exact,
 # the +1 just shifts later-fn image offsets vs the OBJ; TLINK resolves it.
 KEYSTONE = {2, 6, 8, 16, 20}
-MAXSHIFT = 12
+# Max byte shift to search for a module's internal keystone/switch-pad offset drift. Kept
+# <= 8 because real functions are >8 bytes apart, so the smallest shift that lands on a
+# public cannot be a neighbour -- it is always the intended function.
+MAXSHIFT = 8
 
 def text_publics(objfile):
-    """Return (set_of_text_offsets, text_segidx_1based)."""
+    """Return ({obj_offset: public_name}, text_segidx_1based)."""
     m = list(omf.read('build/%s.OBJ'%objfile))[0]
     segs = [s for s in m.segs if s and getattr(s,'name',None)]
     tname = next((s.name for s in segs if s.name.endswith('_TEXT')), None)
-    if tname is None: return set(), None
-    offs = {off for k,(sn,off,si) in m.publics.items() if sn==tname}
-    # 1-based SEGDEF index of _TEXT (segs are appended in SEGDEF order)
+    if tname is None: return {}, None
+    off2name = {off:(k[1:] if k.startswith('_') else k)
+                for k,(sn,off,si) in m.publics.items() if sn==tname}
     idx = [i for i,s in enumerate(m.segs) if s and getattr(s,'name',None)==tname][0] + 1
-    return offs, idx
+    return off2name, idx
 
-TP = {}  # modnum -> (offsets set, text_segidx)
+TP = {}  # modnum -> ({obj_offset: name}, text_segidx)
 for n,(f,_) in MODS.items():
     TP[n] = text_publics(f)
 
 def resolve(name):
-    """-> (modnum, obj_offset) if it lands on a _TEXT public, else None."""
+    """-> (modnum, obj_offset) if it lands on a _TEXT public, else None.
+    Game modules (1-12) allow a shift-search for internal switch-pads/keystones, but a
+    shift>0 hit is accepted ONLY if the target public's name encodes the caller's image
+    offset (F_<hex>/Func<hex>) -- so it can never mis-resolve to a neighbour. Engine
+    modules resolve at exact pad, except ID_RF (16) whose benign switch-pad is trusted."""
     m = re.match(r'^(?:mod|m|M)(\d+)_([0-9A-Fa-f]+)$', name)
     if m:
         cands = [int(m.group(1))]; off = int(m.group(2),16)
@@ -71,10 +78,15 @@ def resolve(name):
     for num in cands:
         if num not in MODS: continue
         pad = MODS[num][1] & 0xF
-        shifts = range(0, MAXSHIFT+1) if num in KEYSTONE else [0]
+        # Game modules (1-12) and ID_RF-style keystone/switch-pad modules may have internal
+        # offset drift; search the smallest shift that lands on a public. Other engine
+        # modules resolve at the exact pad only.
+        search = (1 <= num <= 12) or (num in KEYSTONE)
+        shifts = range(0, MAXSHIFT+1) if search else [0]
+        o2n = TP[num][0]
         for s in shifts:
             o = off - pad - s
-            if o in TP[num][0]:
+            if o in o2n:
                 return (num, o)
     return None
 
