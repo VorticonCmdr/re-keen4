@@ -2,10 +2,13 @@
 #include "k4_m9.h"
 
 /* STAGE5: real far-string bytes TBD (placeholder initializers) */
-char far g_1fa6[96] = "Thanks for going to all\nthat trouble, but I'm\njust the janitor for the\nHigh Council.";
-char far g_1fac[80] = "I tried to tell the\nShikadi that but they\njust wouldn't listen...";
-char far g_1fb1[32] = "This had better\nbe a joke.";
-char far g_1fb3[48] = "Sorry.  You aren't\nmad, are you?";
+/* The 4 end-text far blocks live in FARSTR.OBJ as separate paragraph-aligned FAR_DATA segments
+   (paragraphs 0x1fa6/1fac/1fb1/1fb3), so far-ptr refs resolve to paragraph:0 like the image; bcc
+   would otherwise combine these into one segment (base:offset). See gen_farstr_obj.py. */
+extern char far g_1fa6[];
+extern char far g_1fac[];
+extern char far g_1fb1[];
+extern char far g_1fb3[];
 
 #define FB(o) (g_2a88[o] |= g_7b6e)
 /* ---- F_EE55 ---- */

@@ -28,8 +28,8 @@ ROOT = os.path.dirname(HERE)
 IMG = os.path.join(ROOT, 'work', 'keen4.bin')
 BUILD = os.path.join(ROOT, 'build')
 FAR = 0x1F210          # far region linear base
-START = 0x110          # story block (relative to FAR); region ends at 0x850
-END = 0x850
+START = 0x110          # story block (relative to FAR)
+END = 0x950            # through the 4 K4_MOD09 end-text blocks (0x850..0x950)
 
 
 def rec(t, body):
@@ -79,7 +79,12 @@ def derive_layout(img):
         while nxt < END and img[FAR + nxt] == 0:
             nxt += 16
         span = nxt - pos
-        if not idx_story_done:
+        para = 0x1F21 + (pos >> 4)
+        if pos >= 0x850:
+            # the 4 K4_MOD09 end-text blocks: name by paragraph (g_1fa6/g_1fac/g_1fb1/g_1fb3)
+            # so K4_MOD09 code can extern them; each its own paragraph segment.
+            sym = '_g_%04x' % para
+        elif not idx_story_done:
             sym = '_ck4_story'
             idx_story_done = True
         elif pos < 0x4C0:
