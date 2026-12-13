@@ -399,3 +399,26 @@ The full 23-module set now LINKS with the game data byte-exact: undefined=0, bui
 4. Phase B of gen_data_obj: add a segment-only BASE FIXUPP at each reloc slot in 0x90C..0x3A52
    so the reloc-target set matches (tools/verify.py step 2); Phase A left those slots un-relocated.
 5. The 14 hard fn refs (m2_/us_ statics, mod0_) + the 3 code keystones; then drop K4_STUBS.
+
+## Verification caveat + remaining-size findings (IMPORTANT for next session)
+The linked EXE is still SHORTER than the image (197040 vs 253088) because far data and BSS are
+incomplete, so the whole load image is SHIFTED. Comparing the built EXE to the image at fixed
+linear offsets is therefore meaningless (it shows the game-data slice as "differing" and the
+content at a shifted address) -- do NOT use verify.py's byte ranges to judge a single piece
+until the build is the correct total size. The AUTHORITATIVE per-piece check is ddiff on the
+OBJ (compares the segment's bytes to the image at the right DGROUP offset, link-layout
+independent): K4_DATA is confirmed DIFFS=0 that way.
+
+To make the build the right size (and verify.py meaningful), two more generated blobs are
+needed, each like gen_data_obj.py:
+- **far data (0x1F210..0x2F350, 64 KB, ~25 KB non-zero):** resource headers AUDIOHED@0x212D0,
+  EGAHEAD@0x21560, MAPHEAD@0x24D10 (0xABCD magic) + the table @0x20320. Extract image bytes into
+  a FAR_DATA-class segment OBJ + PUBDEFs; 44 relocs here need BASE fixups too.
+- **_BSS (0x74E0..~0xE8D0, ~29 KB):** 244 undefined g_<hex> symbols. NOTE their nature: engine
+  modules already define their BSS with descriptive names (barstep, vscrolledge, UMBbase...),
+  so many undefined g_<hex> are the SAME globals referenced by game code under offset-names --
+  i.e. a DATA-ALIAS problem (extend alias_inject to data: g_<off> -> the symbol at that DGROUP
+  offset), not storage to reserve. Genuine game BSS (no engine equivalent) needs reserving.
+  BSS symbol offsets are baked into code as near refs, so each must land at its exact offset.
+
+Then Phase B fixups (game + far reloc slots) + the 3 keystones -> drop K4_STUBS -> MATCH.
