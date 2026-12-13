@@ -892,7 +892,7 @@ void F_D4E5(int x, int y, unsigned t)
 /* ---- F_D5AF (@0xD5AF) ---- */
 void F_D5AF(int x, int y)
 {
-	M16_0F13((char far *)"", 1, x, y, 1, 1);
+	M16_0F13((char far *)&g_1424, 1, x, y, 1, 1);
 	M18_09E5(10);
 	M10_0212(x, y);
 	if (++g_7adc == 100) {

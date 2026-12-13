@@ -35,6 +35,13 @@ INC='C:\WORK\TC\BC31\INCLUDE'
 mkdir -p build
 rm -f build/*.OBJ build/KEEN4.EXE build/*.LOG
 
+# Generate the game-module (7-12) DGROUP data block as a prebuilt OMF object before the
+# module loop (which passes it through to the link). (GEN_DATA=0 to skip.)
+if [ "${GEN_DATA:-1}" = 1 ]; then
+    "${PYBIN:-/Users/valentin/projects/dosgames/Reachfor/compiler/venv/bin/python}" \
+        tools/gen_data_obj.py >/dev/null || echo "gen_data_obj failed (continuing)" >&2
+fi
+
 objs=""
 set --
 while read -r addr file extra; do
@@ -44,7 +51,8 @@ while read -r addr file extra; do
         *.[Cc]) set -- "$@" "bcc $BCC_OPTS $extra -I$INC -I..\\SRC -o..\\BUILD\\$base.OBJ $file >> ..\\BUILD\\COMPILE.LOG" ;;
         *.[Aa][Ss][Mm]) set -- "$@" "tasm $TASM_OPTS $extra $file, ..\\BUILD\\$base.OBJ >> ..\\BUILD\\COMPILE.LOG" ;;
         *.[Oo][Bb][Jj]) # prebuilt OMF object (e.g. a binary-asset data blob): pass through to the link
-            if [ -f "src/$file" ]; then cp "src/$file" "build/$base.OBJ";
+            if [ -f "build/$base.OBJ" ]; then : ;  # already generated (e.g. K4_DATA.OBJ)
+            elif [ -f "src/$file" ]; then cp "src/$file" "build/$base.OBJ";
             elif [ -f "$file" ]; then cp "$file" "build/$base.OBJ";
             else echo "missing prebuilt object: $file" >&2; exit 2; fi ;;
         *) echo "unknown file type: $file" >&2; exit 2 ;;

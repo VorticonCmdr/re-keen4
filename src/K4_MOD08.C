@@ -1,6 +1,10 @@
 /* K4_MOD08.C -- Keen 4 module 8. Assembled from 22 drafts (tools/assemble_mod8.py). */
 #include "k4_m8.h"
 
+/* "99"/"SpawnShot: Bad dir!" literals relocated into the shared game-data block
+   (K4_DATA.OBJ) at DGROUP 0x1846/0x1849/0x184c (Borland emits each literal once, in order) */
+extern char g_1846[], g_1849[], g_184c[];
+
 /* ---- F_DE5B ---- */
 void F_DE5B(void)
 {
@@ -127,7 +131,7 @@ void F_DFA7(objtype *obj)
 		adv = *(int far *)MK_FP(seg, 8);
 		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 7;
 		if (v > 99)
-			strcpy(buf, "99");
+			strcpy(buf, g_1846);
 		else
 			mod0_30A0((long)v, buf, 10);
 		len = strlen(buf);
@@ -148,7 +152,7 @@ void F_DFA7(objtype *obj)
 		adv = *(int far *)MK_FP(seg, 8);
 		p = (byte far *)MK_FP(g_7d69, 0) + *(int far *)MK_FP(seg, 0) + adv + width * 20 + 2;
 		if (g_7aec > 99)
-			strcpy(buf, "99");
+			strcpy(buf, g_1849);
 		else
 			mod0_30A0((long)g_7aec, buf, 10);
 		len = strlen(buf);
@@ -494,7 +498,7 @@ void F_EAC8(int y, int x, word dir)
 		g_a85a->_10 = 0;
 		break;
 	default:
-		mod1_0223("SpawnShot: Bad dir!");
+		mod1_0223(g_184c);
 	}
 	mod6_118C(g_a85a, 0x1738);
 }

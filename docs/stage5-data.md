@@ -372,3 +372,30 @@ game 7-12 gap is filled and the layout settles. Do not assume engine data is don
 Also: the game/engine DGROUP boundary is NOT cleanly derivable from reloc target segments
 (DGROUP data cross-references far-data and many code segments), so the data generator should
 cover a region bounded by verified ddiff, not by a guessed module boundary.
+
+## DONE: game-module (7-12) DGROUP data block is byte-exact (tools/gen_data_obj.py)
+tools/gen_data_obj.py emits build/K4_DATA.OBJ = the exact image bytes for DGROUP 0x90C..0x3A52
+(12614 B) as one word-aligned _DATA segment + DGROUP PUBDEFs for the 34 named data symbols in
+range. Linked right after module 6 (src/modules.txt), it fills the game-module data gap.
+VERIFIED: `ddiff build/K4_DATA.OBJ 0x90C` -> non-reloc-DIFFS=0, DIFFS=0.
+
+The 4 near string literals modules 7/8 emitted were externed so they don't double-define:
+mod7 (char far*)"" -> (char far*)&g_1424 (g_1424 already existed as int@0x1424 in k4_m7.h --
+the "" and g_1424 are the same object); mod8 "99"/"99"/"SpawnShot: Bad dir!" -> g_1846/g_1849/
+g_184c. Edited functions stay byte-exact (objdiff: F_D4E5, F_D5AF MATCH; mod8 no mismatches).
+build.sh runs gen_data_obj before the link (GEN_DATA=1) and K4_STUBS lost those 34 symbols.
+
+The full 23-module set now LINKS with the game data byte-exact: undefined=0, build/KEEN4.EXE
+= 206256 B (DGROUP 45.9KB, under the 64K limit once K4_STUBS BSS arrays were shrunk [64]->[1]).
+
+### Remaining DGROUP work (now the dominant barrier), in order
+1. _BSS reconstruction: 244 undefined BSS symbols (offsets >=0x74E0, up to ~0xE886). These are
+   uninitialized globals -- reserve the exact bytes in reverse decl order per module. Until
+   done, BSS is stubbed at wrong positions so verify.py still shows the whole DGROUP shifted.
+2. Engine (13-23) _DATA: re-verify each is byte-exact AND lands at its true offset now that the
+   game gap is filled (ID_CA data matched the image @0x3A52, ID_VW_A @0x4FCC -- good signs).
+3. far data (0x1F210..0x2F350): 38 KB differing -- resource headers AUDIOHED/EGAHEAD/MAPHEAD
+   (prebuilt .OBJ via BINOBJ) + the 4016 B table @0x20320 + the far strings/tables.
+4. Phase B of gen_data_obj: add a segment-only BASE FIXUPP at each reloc slot in 0x90C..0x3A52
+   so the reloc-target set matches (tools/verify.py step 2); Phase A left those slots un-relocated.
+5. The 14 hard fn refs (m2_/us_ statics, mod0_) + the 3 code keystones; then drop K4_STUBS.
