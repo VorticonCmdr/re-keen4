@@ -74,13 +74,14 @@ static	ScanCode	CurCode,LastCode;
 /* Keen 4 per-slot key-scan state (ISR). Stage-5 DGROUP globals; names TBD.
  * in_gate[] (word[4]) gates each slot; in_resA/in_resB[] (word[4]) are set when
  * CurCode matches one of four config-key bytes. Addresses are masked fixups. */
-extern	word		in_gate[4],in_resA[4],in_resB[4];
+extern	word		in_gate[4];
+word		in_resA[4],in_resB[4];		/* ID_IN own communals (0xCC71/0xCC79) */
 extern	byte		in_k0,in_k1,in_k2,in_k3;
-extern	word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
-extern	word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (Stage 5) */
+word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
+word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (0xCC81/0xCC83) */
 extern	word		cfg_c6c5;			/* [0xc6c5]: Gravis gamepad enabled */
-extern	word		in_joybtnmap[4];	/* [-0x3379]: gamepad button bit map */
-extern	word		in_joybtnstate[4];	/* [-0x3943]: gamepad button states */
+word		in_joybtnmap[4];	/* gamepad button bit map */
+word		in_joybtnstate[4];	/* gamepad button states */
 static	byte        far ASCIINames[] =		// Unshifted ASCII for scan codes
 					{
 //	 0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
