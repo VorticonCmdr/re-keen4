@@ -554,3 +554,15 @@ uninit far buffers are in a distinct class (FAR_BSS-like) that c0's segment temp
 FAR_DATA; (b) a different link/segment arrangement. Next practical path: the "whole far region as
 one generated blob" approach (extract 65856 image bytes, define every far symbol at its offset via
 far-pointer relocations, make module far buffers extern) -- sidesteps TLINK's ordering entirely.
+
+### Far region is interleaved content (not a clean init/uninit split)
+MAPHEAD @far 0x5B00 (linear 0x24D10): magic 0xABCD + 100 32-bit map offsets (~20 used), ends
+~0x5C92. AFTER it, content + scattered zero-runs continue to ~0xAED8+ (tileinfo/MAPDICT and more
+tables). So the far region is NOT "init content 0x0-0x6000 then zero buffers": real content runs
+well past the headers, interleaved with zero regions (zero-runs at far 0x5B51,0x5D69,0x5FCC,0x6279,
+0x64DC,0x9441,0x9657,0xAAD8,0xAC56...). bcc emits ONE far segment per module (verified: a test with
+init+uninit far arrays combined into one <MOD>5_DATA segment), so ID_CA5/ID_MM5 are per-module
+far units. REALISTIC far-region path: reconstruct the original LINK ORDER (resource-header OBJs
++ per-module far segments interspersed) from the full far layout, OR extract the whole 64 KB as one
+blob mapping every far symbol's offset from the image's far-pointer relocations. Both are large
+focused efforts; the content is richer/more interleaved than first modeled.
