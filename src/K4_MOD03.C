@@ -40,7 +40,6 @@ extern int	g_7af0;				// @0x7af0
 extern unsigned char g_7b6e;			// display scale @0x7b6e
 extern char	g_a868;				// @0xa868
 extern int	g_a871;				// out-of-memory flag @0xa871
-extern unsigned	g_a5b7;				// window var @0xa5b7
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
 extern int	mod13_00E6(int handle, void far *buf, unsigned long count);	// read
@@ -224,7 +223,7 @@ int Func6390(int handle)
 	{
 		g_a871 = 0;
 		mod19_1046(0x14, 8);
-		g_a5b7 += 0x14;
+		PrintY += 0x14;
 		mod19_0EB1("Not enough memory\nto load game!");
 		mod22_0A84();
 		mod14_0EED();
@@ -240,7 +239,7 @@ int Func6390(int handle)
 	{
 		g_a871 = 0;
 		mod19_1046(0x14, 8);
-		g_a5b7 += 0x14;
+		PrintY += 0x14;
 		mod19_0EB1("Not enough memory\nto load game!");
 		mod22_0A84();
 		mod14_0EED();
@@ -462,7 +461,7 @@ void Func681F(char *di, int arg8)
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	mod1_0000(di, &bp_2, &bp_4);
-	g_a5b7 += ((g_a85e - bp_4) >> 1) - 4;
+	PrintY += ((g_a85e - bp_4) >> 1) - 4;
 	mod19_0EB1(di);
 	mod22_0A84();
 	g_a83c = g_a840 = (unsigned)arg8 / 6;
@@ -511,7 +510,7 @@ void Func6A12(void)
 
 	mod22_0982();
 	mod19_1046(0x1e, 3);
-	g_a5b7 += 6;
+	PrintY += 6;
 	mod19_0CED("  Record a demo from level(0-21):");
 	mod22_0A84();
 	bp_2 = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
@@ -537,7 +536,7 @@ void Func6AA6(void)
 	mod14_0DAF();
 	mod22_0982();
 	mod19_1046(0x16, 3);
-	g_a5b7 += 6;
+	PrintY += 6;
 	mod19_0CED("  Save as demo #(0-9):");
 	mod22_0A84();
 	ok = !mod19_11DB(g_6020fp, g_7b0a, 0, 1, 2, 0);
@@ -575,16 +574,16 @@ void Func6BAE(void)
 		return;
 	mod22_0982();
 	mod19_1046(0x14, 8);
-	g_a5b7 += 3;
+	PrintY += 3;
 	mod19_0EB1("You didn't make it past");
-	bp_2 = g_a5b7 + 0x16;
+	bp_2 = PrintY + 0x16;
 	if (bp_a < 0xf)
-		g_a5b7 += 4;
+		PrintY += 4;
 	mod19_0EB1(g_7b0a);
-	g_a5b7 = bp_2 + 2;
+	PrintY = bp_2 + 2;
 	mod19_0EB1("Try Again");
-	g_a5b7 += 4;
-	bp_4 = g_a5b7 - 2;
+	PrintY += 4;
+	bp_4 = PrintY - 2;
 	mod19_0EB1("Exit to Shadowlands");
 	mod14_08B6();
 	bp_6 = 0;
@@ -654,7 +653,7 @@ reload:
 		{
 			g_a871 = 0;
 			mod19_1046(0x14, 8);
-			g_a5b7 += 0x14;
+			PrintY += 0x14;
 			mod19_0EB1("Insufficient memory\nto load level!");
 			mod22_0A84();
 			mod14_0EED();
@@ -730,7 +729,7 @@ L6FC4:
 			si = bufferofs;
 			bufferofs = displayofs;
 			mod19_1046(0x1a, 8);
-			g_a5b7 += 0x19;
+			PrintY += 0x19;
 			mod19_0EB1("One moment");
 			bufferofs = si;
 		}

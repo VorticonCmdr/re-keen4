@@ -258,7 +258,7 @@ void F_F497(void)
 	mod22_0982();
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5, g_a860, 0x72);
-	g_a5b7 += 6;
+	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	mod19_0EB1(g_1bb5);
@@ -274,7 +274,7 @@ void F_F497(void)
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
-	g_a5b7 += 0xc;
+	PrintY += 0xc;
 	if (g_a86f == 7)
 		mod19_0EB1(g_19d4[2]);
 	else
@@ -311,7 +311,7 @@ void F_F62B(void)
 	mod4_20B9(-1);
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5, g_a860, 0x6e);
-	g_a5b7 += 6;
+	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	_fstrcpy(buf, g_1fa6);
@@ -322,7 +322,7 @@ void F_F62B(void)
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5, g_a860, 0x6e);
-	g_a5b7 += 6;
+	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	_fstrcpy(buf, g_1fac);
@@ -334,7 +334,7 @@ void F_F62B(void)
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
-	g_a5b7 += 0xc;
+	PrintY += 0xc;
 	_fstrcpy(buf, g_1fb1);
 	mod19_0EB1(buf);
 	mod22_0A84();
@@ -343,7 +343,7 @@ void F_F62B(void)
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5, g_a860, 0x6e);
-	g_a5b7 += 6;
+	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	_fstrcpy(buf, g_1fb3);
@@ -373,7 +373,7 @@ void F_F8B8(void)
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
-	g_a5b7 += 0xc;
+	PrintY += 0xc;
 	mod19_0EB1(g_1bcd);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
@@ -393,7 +393,7 @@ void F_F934(void)
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
-	g_a5b7 += 0xc;
+	PrintY += 0xc;
 	mod19_0EB1(g_1bdb);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
@@ -420,7 +420,7 @@ void F_F9F7(void)
 	mod22_0982();
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5, g_a860, 0x6e);
-	g_a5b7 += 6;
+	PrintY += 6;
 	g_a5b3 -= 0x30;
 	g_a5b5 += 0x30;
 	if (g_a86f == 0x11)
@@ -434,7 +434,7 @@ void F_F9F7(void)
 	mod19_1046(0x1a, 8);
 	mod22_0C62(g_a5b5 + g_a5b3 - 0x30, g_a860, 0x6f);
 	g_a5b3 -= 0x30;
-	g_a5b7 += 0xc;
+	PrintY += 0xc;
 	mod19_0EB1(g_19dc[g_7ae0]);
 	mod22_0A84();
 	mod23_0AD7(0x1e);

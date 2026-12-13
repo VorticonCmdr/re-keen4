@@ -96,8 +96,6 @@ char g_a5af[1];
 char g_a5b1[1];
 char g_a5b3[1];
 char g_a5b5[1];
-char g_a5b7[1];
-char g_a5b9[1];
 char g_a5bb[1];
 char g_a5bd[1];
 char g_a5c8[1];

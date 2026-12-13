@@ -1288,7 +1288,7 @@ void RemapStringToTiles(char *s)
 	}
 }
 
-extern unsigned	g_a5b3,g_a5b5,g_a5b7,panadjust,g_a0fd,g_a0f7;
+extern unsigned	g_a5b3,g_a5b5,panadjust,g_a0fd,g_a0f7;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
@@ -1301,7 +1301,7 @@ void BuildStoryPage(void)
 
 	g_a5b5 = 0;
 	g_a5b3 = 0x150;
-	g_a5b7 = 1;
+	PrintY = 1;
 	bufferofs = 0;
 	panadjust = 0;
 	src = (char far *)MK_FP(0x1f32, 0);
@@ -1317,9 +1317,9 @@ void BuildStoryPage(void)
 		*si = 0;
 		RemapStringToTiles(buf);
 		mod19_0EB1(buf);
-		bufferofs += ylookup[g_a5b7];
-		g_a0fd += g_a5b7;
-		g_a5b7 = 0;
+		bufferofs += ylookup[PrintY];
+		g_a0fd += PrintY;
+		PrintY = 0;
 	}
 	mod15_071B(&g_a0f7, bufferofs);
 	asm	cli
@@ -1506,7 +1506,7 @@ typedef struct { char name[0x3a]; long score; unsigned count; } HiScore;
 extern HiScore	g_highscores[];			/* 0x43c4 */
 /* USL_MeasureString (id_us_1 global @0x43bc) comes from ID_US.H (was a g_measure43bc stub) */
 extern char	g_str242[];
-extern unsigned	g_a5c8, g_a5b9, g_a5bb;
+extern unsigned	g_a5c8, g_a5bb;
 extern char	g_6025;
 extern void	mod16_131B(int a, int b);
 extern void	mod22_0AA4(unsigned a, unsigned b, int c);
@@ -1530,20 +1530,20 @@ void Func5F59(void)
 	bufferofs = g_a5c8;
 	for (i = 0, di = g_highscores; i < 8; i++, di++)
 	{
-		g_a5b7 = (i << 4) + 0x33;
-		g_a5b9 = 0x18;
+		PrintY = (i << 4) + 0x33;
+		PrintX = 0x18;
 		mod19_0CED(di->name);
-		g_a5b9 = 0x98;
+		PrintX = 0x98;
 		for (j = 0; j < di->count; j++)
 		{
-			mod22_0AA4(g_a5b9, g_a5b7 + 1, 0x47);
-			g_a5b9 += 8;
+			mod22_0AA4(PrintX, PrintY + 1, 0x47);
+			PrintX += 8;
 		}
 		ltoa(di->score, buf, 10);
 		for (si = buf; *si != 0; si++)
 			*si += 0x51;
 		(*USL_MeasureString)((char far *)buf, &w, &h);
-		g_a5b9 = 0x128 - w;
+		PrintX = 0x128 - w;
 		mod19_0CED(buf);
 	}
 	g_6025 = 0xf;
@@ -1581,9 +1581,9 @@ void InsertHighScore(long score, unsigned count)
 		Func5F59();
 		mod16_1C51();
 		mod16_1C51();
-		g_a5b7 = (i << 4) + 0x33;
-		g_a5b9 = 0x18;
-		mod19_11DB(g_a5b9, g_a5b7, &g_highscores[insertpos], 0, 1, 0x39, 0x70);
+		PrintY = (i << 4) + 0x33;
+		PrintX = 0x18;
+		mod19_11DB(PrintX, PrintY, &g_highscores[insertpos], 0, 1, 0x39, 0x70);
 		g_a5b1 = 0;
 	}
 }

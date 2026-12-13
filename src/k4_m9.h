@@ -61,7 +61,7 @@ extern int g_7aea;
 extern int g_7ae0;
 extern word g_a5b3;
 extern word g_a5b5;
-extern word g_a5b7;
+extern word PrintY;	/* ID_US PrintY (0xA5B7) */
 extern int g_a860;
 extern int g_a86f;
 extern objtype *g_a856;

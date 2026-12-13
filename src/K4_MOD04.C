@@ -42,7 +42,6 @@ typedef struct obj {
 } obj;					/* size 0x4c */
 
 extern obj	*g_a858;			// object list head @0xa858
-extern unsigned	g_a5b7;				// window var @0xa5b7
 
 extern void	mod22_0982(void);		// mod22:0982
 extern void	mod22_0A84(void);		// mod22:0A84 VW_UpdateScreen
@@ -62,7 +61,6 @@ typedef struct {			// sprite-table entry @ g_c7d7:0xf748, 0x12 bytes
 	int	f0, f2, f4, f6, f8, fa, fc, fe, f10;
 } sprtab;
 
-extern unsigned	g_a5b9;				// window var @0xa5b9
 extern unsigned	g_c7d7;				// sprite-table segment @0xc7d7
 extern void	mod19_0D8E(unsigned long n);	// mod19:0D8E US_PrintUnsigned (hex)
 extern void	mod22_0DBC(int a, int b, int c, int d, int e);	// mod22:0DBC VWB_Bar
@@ -90,7 +88,7 @@ void Func7159(void)
 	}
 	mod22_0982();
 	mod19_1046(0x12, 4);
-	g_a5b7 += 7;
+	PrintY += 7;
 	mod19_0CED("Active Objects :");
 	mod19_0D66(di);
 	mod19_0CED("\nInactive Objects:");
@@ -139,11 +137,11 @@ void Func72B7(void)
 	accum = 0;
 	mod19_0EB1("Sprite Test");
 	mod19_0EB1("-----------");
-	winx = g_a5b7;
-	winx2 = (g_a5b9 + 0x38) & 0xfff8;
+	winx = PrintY;
+	winx2 = (PrintX + 0x38) & 0xfff8;
 	winx3 = winx2 + 0x28;
 	mod19_0CED("Chunk:\nWidth:\nHeight:\nOrgx:\nOrgy:\nXl:\nYl:\nXh:\nYh:\nShifts:\nMem:\n");
-	savex = g_a5b7;
+	savex = PrintY;
 	si = 0x7c;
 	di = 0;
 
@@ -156,20 +154,20 @@ void Func72B7(void)
 	sprptr = (sprtab far *)MK_FP(g_c7d7, si * 0x12 + 0xf748);
 	grseg = (unsigned)grsegs[si];
 	mod22_0DBC(winx2, winx, 0x28, savex - winx, 0xf);
-	g_a5b9 = winx2;
-	g_a5b7 = winx;
+	PrintX = winx2;
+	PrintY = winx;
 	mod19_0D66((long)si);
 	mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D66((long)sprptr->f0);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D66((long)sprptr->f2);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f4);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f6);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f8);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fa);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fc);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->fe);  mod19_0CED("\n");
-	g_a5b9 = winx2; mod19_0D8E((long)sprptr->f10); mod19_0CED("\n");
-	g_a5b9 = winx2;
+	PrintX = winx2; mod19_0D66((long)sprptr->f0);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D66((long)sprptr->f2);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->f4);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->f6);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->f8);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->fa);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->fc);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->fe);  mod19_0CED("\n");
+	PrintX = winx2; mod19_0D8E((long)sprptr->f10); mod19_0CED("\n");
+	PrintX = winx2;
 	if (grseg == 0)
 		mod19_0CED("-----");
 	else
@@ -187,12 +185,12 @@ void Func72B7(void)
 	mod22_0DBC(winx3, winx, 0x6e, savex - winx, 0xf);
 	if (grseg != 0)
 	{
-		g_a5b9 = winx3;
-		g_a5b7 = winx;
+		PrintX = winx3;
+		PrintY = winx;
 		mod19_0CED("Shift:");
 		mod19_0D66((long)di);
 		mod19_0CED("\n");
-		mod22_0E4C(winx3 + di * 2 + 0x10, g_a5b7, si);
+		mod22_0E4C(winx3 + di * 2 + 0x10, PrintY, si);
 	}
 	mod22_0A84();
 	sc = mod14_0E2D();
@@ -402,7 +400,7 @@ int Func792A(void)
 	{
 		mod22_0982();
 		mod19_1046(0x18, 3);
-		g_a5b7 += 6;
+		PrintY += 6;
 		mod19_0CED(" Border color (0-15):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
@@ -527,7 +525,7 @@ int Func792A(void)
 	{
 		mod22_0982();
 		mod19_1046(0x1e, 3);
-		g_a5b7 += 6;
+		PrintY += 6;
 		mod19_0CED("  Add how many extra VBLs(0-8):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
@@ -543,7 +541,7 @@ int Func792A(void)
 	{
 		mod22_0982();
 		mod19_1046(0x1a, 3);
-		g_a5b7 += 6;
+		PrintY += 6;
 		mod19_0CED("  Warp to which level(1-18):");
 		mod22_0A84();
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
@@ -590,7 +588,7 @@ void Func7DAE(void)
 			return;
 	}
 	mod19_1046(0x14, 7);
-	g_a5b7 += 2;
+	PrintY += 2;
 	mod19_0EB1("Cheat Option!\n\nYou just got all\nthe keys, 99 shots,\nand an extra keen!");
 	mod22_0A84();
 	mod14_0EED();
@@ -813,28 +811,28 @@ void Func816F(void)
 		si += 8;
 	}
 	mod22_0DBC(0x48, 0x18, 0xb0, 0x88, 7);
-	g_a5b7 = 0x1c;
+	PrintY = 0x1c;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0xa0;
 	mod19_0EB1("LOCATION");
 	mod22_0DBC(0x4f, 0x26, 0xa2, 0x14, 0xf);
 	_fstrcpy(g_7b0a, g_18f4[g_7aea]);
 	mod1_0000(g_7b0a, &mw, &mh);
-	g_a5b7 = ((0x14 - mh) >> 1) + 0x28 - 2;
+	PrintY = ((0x14 - mh) >> 1) + 0x28 - 2;
 	mod19_0EB1(g_7b0a);
-	g_a5b7 = 0x3d;
+	PrintY = 0x3d;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
 	mod19_0EB1("SCORE");
 	mod22_0DBC(0x4f, 0x47, 0x42, 0xa, 0);
 	Func80F0(0x50, 0x48, 8, 0x29, g_7ad2);
-	g_a5b7 = 0x3d;
+	PrintY = 0x3d;
 	g_a5b5 = 0xb0;
 	g_a5b3 = 0x40;
 	mod19_0EB1("EXTRA");
 	mod22_0DBC(0xaf, 0x47, 0x42, 0xa, 0);
 	Func80F0(0xb0, 0x48, 8, 0x29, g_7ad6);
-	g_a5b7 = 0x55;
+	PrintY = 0x55;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
 	mod19_0EB1("RESCUED");
@@ -846,12 +844,12 @@ void Func816F(void)
 		si++;
 		acc += 8;
 	}
-	g_a5b7 = 0x55;
+	PrintY = 0x55;
 	g_a5b5 = 0xb0;
 	g_a5b3 = 0x40;
 	mod19_0EB1("LEVEL");
 	mod22_0DBC(0xaf, 0x5f, 0x42, 0xa, 0xf);
-	g_a5b7 = 0x60;
+	PrintY = 0x60;
 	g_a5b5 = 0xb0;
 	g_a5b3 = 0x40;
 	switch (g_7aee)
@@ -866,8 +864,8 @@ void Func816F(void)
 		mod19_0EB1("Hard");
 		break;
 	}
-	g_a5b9 = 0x50;
-	g_a5b7 = 0x70;
+	PrintX = 0x50;
+	PrintY = 0x70;
 	mod19_0CED("KEYS");
 	mod22_0DBC(0x77, 0x6f, 0x22, 0xa, 0);
 	si = 0;
@@ -877,23 +875,23 @@ void Func816F(void)
 			mod22_0AA4((si << 3) + 0x78, 0x70, si + 0x24);
 		si++;
 	}
-	g_a5b9 = 0xb0;
-	g_a5b7 = 0x70;
+	PrintX = 0xb0;
+	PrintY = 0x70;
 	mod19_0CED("AMMO");
 	mod22_0DBC(0xd7, 0x6f, 0x1a, 0xa, 0);
 	Func80F0(0xd8, 0x70, 3, 0x29, (long)g_7ada);
-	g_a5b9 = 0x50;
-	g_a5b7 = 0x80;
+	PrintX = 0x50;
+	PrintY = 0x80;
 	mod19_0CED("KEENS");
 	mod22_0DBC(0x7f, 0x7f, 0x12, 0xa, 0);
 	Func80F0(0x80, 0x80, 2, 0x29, (long)g_7aec);
-	g_a5b9 = 0xb0;
-	g_a5b7 = 0x80;
+	PrintX = 0xb0;
+	PrintY = 0x80;
 	mod19_0CED("DROPS");
 	mod22_0DBC(0xe0, 0x7f, 0x10, 0xa, 0);
 	Func80F0(0xe0, 0x80, 2, 0x29, (long)g_7adc);
 	mod22_0DBC(0x4f, 0x8f, 0x42, 0xa, 0xf);
-	g_a5b7 = 0x90;
+	PrintY = 0x90;
 	g_a5b5 = 0x50;
 	g_a5b3 = 0x40;
 	if (g_7ade)
@@ -991,7 +989,7 @@ void Func8833(void)
 	if (Keyboard[30] != 0 && Keyboard[3] != 0)
 	{
 		mod19_1046(0x14, 2);
-		g_a5b7 += 2;
+		PrintY += 2;
 		mod19_0CED("Debug keys active");
 		mod22_0A84();
 		mod14_0EED();
@@ -1502,7 +1500,7 @@ void Func9209(unsigned level)
 	if (g_3bd6 != 0)
 		return;
 	mod19_1046(0x14, 8);
-	g_a5b7 += 0x14;
+	PrintY += 0x14;
 	mod19_0EB1("Insufficient memory\nfor background music!");
 	mod22_0A84();
 	v = g_c7d9;
