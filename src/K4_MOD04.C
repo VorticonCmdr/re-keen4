@@ -234,7 +234,6 @@ void Func72B7(void)
 // ---- DebugMemory-dump / page visualizer (@0763C) support ----------------
 extern int	bioskey(int cmd);		// CM.LIB _bioskey
 extern unsigned char g_a5c7;			// last scancode @0xa5c7
-extern unsigned	g_a832, g_a834;			// EGA base offsets
 extern void	mod14_08B6(void), mod14_0876(void);	// IN_ClearKeysDown / IN_Ack-ish
 extern void	mod18_09E5(int page), mod18_0AF1(void), mod18_0993(void);
 extern void	mod22_00E7(int x), mod22_02DD(int x), mod22_008E(void);
@@ -263,7 +262,7 @@ void Func763C(void)
 	}
 	mod18_09E5(2);
 	mod18_0AF1();
-	di = g_a834 + g_a832;
+	di = displayofs + masterofs;
 	mod22_00E7(0xf);
 	mod22_02DD(0x28);
 	mod23_07DE(0, 0);
@@ -918,7 +917,7 @@ void Func816F(void)
 }
 
 // ---- @08669 scroll-refresh support --------------------------------------
-extern int	g_a877, g_a879, g_a875, g_a836, g_a5c8;	// scroll deltas / origins
+extern int	g_a877, g_a879, g_a875, g_a5c8;	// scroll deltas / origins
 extern unsigned	g_c7db, g_c7dd;				// pixel scroll offsets
 extern void	mod22_042E(int a, int b, int c);	// mod22:042E
 
@@ -934,18 +933,18 @@ void Func8669(void)
 	if (g_a877 > 0x98)
 	{
 		si = g_a877 - 0x98;
-		di = g_a879 + g_a832 + 8;
-		tmp = g_a836 + g_a832 + 8;
+		di = g_a879 + masterofs + 8;
+		tmp = bufferofs + masterofs + 8;
 		mod23_0499(di, tmp, 0x18, si);
 		mod22_042E((g_c7dd + 0x88) >> 3, -(0x10 - si) + g_c7db, 0x7b);
-		di = g_a879 + g_a832 + 0x408;
-		tmp = g_a836 + g_a832 + (si << 6) + 8;
+		di = g_a879 + masterofs + 0x408;
+		tmp = bufferofs + masterofs + (si << 6) + 8;
 		si = 0x98;
 	}
 	else
 	{
-		di = g_a879 + g_a832 + ((0x98 - g_a877) << 6) + 0x408;
-		tmp = g_a836 + g_a832 + 8;
+		di = g_a879 + masterofs + ((0x98 - g_a877) << 6) + 0x408;
+		tmp = bufferofs + masterofs + 8;
 		si = g_a877;
 	}
 	if (si > 0)
@@ -953,12 +952,12 @@ void Func8669(void)
 	if (g_a875 != 0)
 	{
 		si = 0xa8 - g_a877;
-		di = g_a5c8 + g_a832 + (g_a877 << 6) + 8;
-		tmp = g_a836 + g_a832 + (g_a877 << 6) + 8;
+		di = g_a5c8 + masterofs + (g_a877 << 6) + 8;
+		tmp = bufferofs + masterofs + (g_a877 << 6) + 8;
 		mod23_0499(di, tmp, 0x18, si);
 		si = g_a877;
-		di = g_a879 + g_a832 + 8 - 3;
-		tmp = g_a836 + g_a832 + 8 - 3;
+		di = g_a879 + masterofs + 8 - 3;
+		tmp = bufferofs + masterofs + 8 - 3;
 		if (si > 0)
 			mod23_0499(di, tmp, 3, si);
 	}
@@ -967,8 +966,8 @@ void Func8669(void)
 		si = g_a877 - 0x48;
 		if (si > 0)
 		{
-			di = g_a879 + g_a832 + 8 - 3;
-			tmp = g_a836 + g_a832 + 8 - 3;
+			di = g_a879 + masterofs + 8 - 3;
+			tmp = bufferofs + masterofs + 8 - 3;
 			if (si > 0)
 				mod23_0499(di, tmp, 3, si);
 		}
@@ -1008,13 +1007,13 @@ void Func8833(void)
 	}
 	mod16_1C51();
 	mod16_06CF();
-	save836 = g_a836;
-	g_a836 = g_a879 = mod16_12D4();
-	mod23_0499(g_a834, g_a834, 0x2c, 0xe0);
-	mod23_0499(g_a834, g_a5c8, 0x2c, 0xe0);
-	mod23_0499(g_a834, g_a836, 0x2c, 0xa8);
+	save836 = bufferofs;
+	bufferofs = g_a879 = mod16_12D4();
+	mod23_0499(displayofs, displayofs, 0x2c, 0xe0);
+	mod23_0499(displayofs, g_a5c8, 0x2c, 0xe0);
+	mod23_0499(displayofs, bufferofs, 0x2c, 0xa8);
 	Func816F();
-	g_a836 = save836;
+	bufferofs = save836;
 	mod16_1C51();
 	mod18_09E5(0x22);
 	g_a877 = 0x10;

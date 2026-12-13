@@ -128,7 +128,6 @@ extern void	mod5_0B2D(void);			// mod5:0B2D
 extern void	mod2_1BE4(int a, int b, int c);		// mod2:1BE4 play level
 extern int	g_7ad2, g_7ad4;				// @0x7ad2, @0x7ad4
 extern int	g_7af4;					// @0x7af4
-extern int	g_a834, g_a836;				// @0xa834, @0xa836
 void		Func6F3F(void);				// @06F3F GameLoop
 
 //=============================================================================
@@ -736,12 +735,12 @@ L6FC4:
 		}
 		else
 		{
-			si = g_a836;
-			g_a836 = g_a834;
+			si = bufferofs;
+			bufferofs = displayofs;
 			mod19_1046(0x1a, 8);
 			g_a5b7 += 0x19;
 			mod19_0EB1("One moment");
-			g_a836 = si;
+			bufferofs = si;
 		}
 		break;
 	case 8:

@@ -37,11 +37,10 @@ extern unsigned	g_a0a3,g_a0a5,g_a0af,g_a0b3,g_a0ad,g_a0b7,g_a0ab;
 extern unsigned	g_a0b1;
 extern int	g_a0a7,g_a0b5;
 extern byte	g_a0a9;
-extern unsigned	g_a82e,g_a830,g_74ee;
+extern unsigned	linewidth,g_a830,g_74ee;
 extern int	g_74e4;
 extern int	arr74e0[];			// 0x74e0
 extern unsigned	arr5fd2[];			// 0x5fd2
-extern int	ylook_a5d6[];			// 0xa5d6 (accessed [bx-0x5a2a])
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
 
 // --- @0472A (ScaleSprite) ---
@@ -176,9 +175,9 @@ void BlitHudSprite(int arg6,unsigned x)
 	if (top < 0xc8 && ht > top)
 	{
 		count = ht - top;
-		dest = base + ylook_a5d6[top];
+		dest = base + ylookup[top];
 		asm	mov	es,[g_a830]
-		asm	mov	bx,[g_a82e]
+		asm	mov	bx,[linewidth]
 		asm	sub	bx,[g_a0b3]
 		asm	sub	bx,[g_a0b3]
 		asm	mov	di,[dest]
@@ -214,7 +213,7 @@ L1:
 	if (g_a0a7 <= 0)
 		return;
 	g_a0ab = arr5fd2[plane];
-	g_74ee = base + ylook_a5d6[y];
+	g_74ee = base + ylookup[y];
 	asm	mov	bx,[srcskip]
 	asm	push	bp
 	asm	mov	bp,[g_a0ab]
@@ -268,7 +267,7 @@ int ScaleSprite(int y)
 		g_a0b5 = widths[g_74ec];
 		g_a0b3 = (unsigned)(g_a0b5 + 3) >> 1;
 		g_a0b1 = heights[g_74ec];
-		g_a0ad = g_a82e - (g_a0b5 + 1);
+		g_a0ad = linewidth - (g_a0b5 + 1);
 		g_a0af = g_a0b5 * (int)g_a0b1 * 2;
 		g_74ea++;
 		g_74e6 = y;
@@ -584,7 +583,7 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 
 	mask = bitacc = 0;
 	rbound = 0x140 - xc;
-	dest = (byte far *)MK_FP(0xa000, g_a0a3 + g_a0a1 + ylook_a5d6[row]);
+	dest = (byte far *)MK_FP(0xa000, g_a0a3 + g_a0a1 + ylookup[row]);
 	if (xc < 0)
 	{
 		prev = -xc;
@@ -684,7 +683,7 @@ term:
 	bitacc &= 7;
 }
 
-extern unsigned	g_a0ed, g_a836;
+extern unsigned	g_a0ed, bufferofs;
 extern long	g_lasttimecount;	/* 0xa5ca (a5ca=lo, a5cc=hi) */
 extern void	mod22_0641(unsigned a,int b,int c,int d,int e);
 extern void	mod15_0990(unsigned *p);
@@ -761,7 +760,7 @@ void ScaleViewUp(void)
 		viewh = *(unsigned far *)MK_FP(g_a0ed, 0x190);
 		facc = 0;
 		finc = 0x10000L / cur;
-		g_a836 = g_a0a3 + g_a0a1;
+		bufferofs = g_a0a3 + g_a0a1;
 		if (e6 > 0)
 			mod22_0641(0, 0, 0x140, e6, 0);
 		asm	cli
@@ -782,7 +781,7 @@ void ScaleViewUp(void)
 				(word far *)MK_FP(g_a0ed, 0));
 			facc += finc;
 		}
-		g_a836 = g_a0a3 + g_a0a1;
+		bufferofs = g_a0a3 + g_a0a1;
 		newpos = viewh + e6;
 		if (scrn[g_74e4] > newpos)
 		{
@@ -815,7 +814,7 @@ void ScaleViewUp(void)
 	mod15_0990(&g_a0ef);
 }
 
-extern unsigned	g_a834;
+extern unsigned	displayofs;
 extern void	mod22_0152(void);
 extern void	mod22_035C(int a, int b, int c);
 extern void	mod23_0AD7(int a);
@@ -856,17 +855,17 @@ void DissolveScreen(void)
 	mod22_0152();
 	if (g_74e4)
 	{
-		g_a836 = g_a0a1 + 0x7c;
-		g_a834 = g_a0a1;
+		bufferofs = g_a0a1 + 0x7c;
+		displayofs = g_a0a1;
 	}
 	else
 	{
-		g_a836 = g_a0a1;
-		g_a834 = g_a0a1 + 0x7c;
+		bufferofs = g_a0a1;
+		displayofs = g_a0a1 + 0x7c;
 	}
-	mod23_07DE(g_a834, 0);
+	mod23_07DE(displayofs, 0);
 	mod22_035C(0, 0, 0x6d);
-	planew = g_a834 - g_a836;
+	planew = displayofs - bufferofs;
 	asm	mov	es,[g_a830]
 	for (i = 0; i < 0x168; i++)
 	{
@@ -878,7 +877,7 @@ void DissolveScreen(void)
 			rowend = 0xc7;
 		for (c = rowstart; c <= rowend; c++)
 		{
-			destbase = g_a836 + ylook_a5d6[c];
+			destbase = bufferofs + ylookup[c];
 			for (plane = 0; plane < 2; plane++)
 			{
 				srccol = col[prog[c]];
@@ -985,7 +984,7 @@ extern void	mod13_14FC(void);
 extern void	mod16_0132(void);
 extern void	mod14_0EED(void);
 extern void	mod22_035C(int a, int b, int c);
-extern unsigned	g_a836;
+extern unsigned	bufferofs;
 extern unsigned	g_a06f,g_a071;
 extern void	mod15_0A5B(unsigned *p, int purge);
 extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
@@ -1028,7 +1027,7 @@ void SetupGameLevel(void)
 	for (i = 0; i < 0xc8; i++)
 	{
 		src = (word far *)MK_FP(g_a0f1, ((word far *)MK_FP(g_a0f1, 4))[i]);
-		dest = (byte far *)MK_FP(0xa000, ylook_a5d6[i]);
+		dest = (byte far *)MK_FP(0xa000, ylookup[i]);
 		dest += 0x19;
 		CompileMask(src, dest);
 	}
@@ -1108,7 +1107,7 @@ void SetupGameLevel(void)
 			mod16_0132();
 			mod13_10F9(0x6d);
 			mod22_035C(0, 0, 0x6d);
-			mod23_07DE(g_a836, 0);
+			mod23_07DE(bufferofs, 0);
 			mod14_0EED();
 			mod13_14FC();
 			if (g_7af4)
@@ -1192,7 +1191,7 @@ void BuildCompScalers(void)
 		C = 0;
 		B += inc;
 		x26 = 0xa0 - (w >> 1);
-		destoff = ylook_a5d6[s] + (x26 >> 3);
+		destoff = ylookup[s] + (x26 >> 3);
 		bit = x26 & 7;
 		asm	mov	ax,0xd18c
 		asm	stosw
@@ -1254,7 +1253,7 @@ void BuildCompScalers(void)
 		asm	and	di,0xf
 		A -= v;
 		asm	push	es
-		mod23_0499(ylook_a5d6[s] + 0x8000, ylook_a5d6[s], 0x28, 1);
+		mod23_0499(ylookup[s] + 0x8000, ylookup[s], 0x28, 1);
 		asm	pop	es
 		if (g_a5c7)
 			break;
@@ -1295,7 +1294,7 @@ void RemapStringToTiles(char *s)
 	}
 }
 
-extern unsigned	g_a5b3,g_a5b5,g_a5b7,g_a832,g_a0fd,g_a0f7;
+extern unsigned	g_a5b3,g_a5b5,g_a5b7,masterofs,g_a0fd,g_a0f7;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
@@ -1309,8 +1308,8 @@ void BuildStoryPage(void)
 	g_a5b5 = 0;
 	g_a5b3 = 0x150;
 	g_a5b7 = 1;
-	g_a836 = 0;
-	g_a832 = 0;
+	bufferofs = 0;
+	masterofs = 0;
 	src = (char far *)MK_FP(0x1f32, 0);
 	g_a0fd = 0;
 	while (*src != 0)
@@ -1324,18 +1323,18 @@ void BuildStoryPage(void)
 		*si = 0;
 		RemapStringToTiles(buf);
 		mod19_0EB1(buf);
-		g_a836 += ylook_a5d6[g_a5b7];
+		bufferofs += ylookup[g_a5b7];
 		g_a0fd += g_a5b7;
 		g_a5b7 = 0;
 	}
-	mod15_071B(&g_a0f7, g_a836);
+	mod15_071B(&g_a0f7, bufferofs);
 	asm	cli
 	asm	mov	dx,0x3ce
 	asm	mov	ax,0x104
 	asm	out	dx,ax
 	asm	sti
-	movedata(g_a830, 0, g_a0f7, 0, g_a836);
-	g_a836 = 0;
+	movedata(g_a830, 0, g_a0f7, 0, bufferofs);
+	bufferofs = 0;
 	mod22_0641(0, 0, 0x140, 0xc8, 0);
 }
 
@@ -1431,7 +1430,7 @@ void PlayEndSequence(void)
 	BuildStoryPage();
 	g_a5d2 = 0;
 	mod13_10F9(0x6c);
-	g_a836 = 0x8000;
+	bufferofs = 0x8000;
 	mod22_035C(0, 0, 0x6c);
 	mod13_1575();
 	pal_1ee[0x10] = g_a5d0;
@@ -1440,7 +1439,7 @@ void PlayEndSequence(void)
 	asm	mov	dx,offset pal_1ee
 	asm	mov	ax,0x1002
 	asm	int	0x10
-	g_a836 = 0;
+	bufferofs = 0;
 	BuildCompScalers();
 	if (!g_a5c7)
 	{
@@ -1463,11 +1462,11 @@ extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
 
 void Func5E13(void)
 {
-	g_a832 = 0;
+	masterofs = 0;
 	mod13_10F9(0x6d);
 	mod22_035C(0, 0, 0x6d);
-	mod23_07DE(g_a834, 0);
-	mod23_0499(g_a836, g_a834, 0x2a, 0xe0);
+	mod23_07DE(displayofs, 0);
+	mod23_0499(bufferofs, displayofs, 0x2a, 0xe0);
 	mod14_0FA0(0x1a4L, 0);
 	mod13_14FC();
 	CheckDemoState();
@@ -1534,8 +1533,8 @@ void Func5F59(void)
 	register HiScore *di;
 
 	mod16_131B(0, 0);
-	saved = g_a836;
-	g_a836 = g_a5c8;
+	saved = bufferofs;
+	bufferofs = g_a5c8;
 	for (i = 0, di = g_highscores; i < 8; i++, di++)
 	{
 		g_a5b7 = (i << 4) + 0x33;
@@ -1555,7 +1554,7 @@ void Func5F59(void)
 		mod19_0CED(buf);
 	}
 	g_6025 = 0xf;
-	g_a836 = saved;
+	bufferofs = saved;
 }
 
 void InsertHighScore(long score, unsigned count)
