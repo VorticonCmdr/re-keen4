@@ -30,7 +30,7 @@ extern void	Func6390(void),Func6283(void),Func6616(void),
 		Func681F(void),Func699C(void),Func6A0D(void);
 extern void	(*thinktable[3])(void);			// [0x7b62]
 
-extern memptr	g_7b75,g_7f81,g_7f83,g_7c63,g_7c65;	// MM_SetLock targets
+extern memptr	g_7f81;	/* grsegs[521] -- shared w/ MOD08 */
 extern byte	g_6025;					// [0x6025]
 extern byte	far fardata_2032[];			// far table @ 20320
 
@@ -41,7 +41,6 @@ extern int	bioskey(int cmd);
 extern void	mod13_1575(void);			// mod13:1575
 extern void	vw_02DD(int x);				// mod22:02DD
 extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
-extern unsigned	g_a06d;					// [0xa06d] saved text-screen seg
 extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
 extern long	g_memstat[];				// [0xa08d] four free-mem longs
 extern unsigned	g_a073;					// [0xa073] saved text-screen seg
@@ -169,11 +168,11 @@ register unsigned	seg;
 
 	ca_182D(0);
 
-	MM_SetLock(&g_7b75,1);
+	MM_SetLock(&grsegs[3],1);
 	MM_SetLock(&g_7f81,1);
-	MM_SetLock(&g_7f83,1);
-	MM_SetLock(&g_7c63,1);
-	MM_SetLock(&g_7c65,1);
+	MM_SetLock(&grsegs[522],1);
+	MM_SetLock(&grsegs[122],1);
+	MM_SetLock(&grsegs[123],1);
 
 	g_6025 = 0xf;
 
@@ -211,7 +210,7 @@ void Quit(char *error)
 	{
 		mod13_1575();
 		ca_10F9(0x127f);
-		screen = g_a06d;
+		screen = (unsigned)grsegs[4735];
 	}
 	vw_030D(0);
 	vw_02DD(0x28);
