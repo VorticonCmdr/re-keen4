@@ -2,10 +2,10 @@
 #include "k4_m9.h"
 
 /* STAGE5: real far-string bytes TBD (placeholder initializers) */
-char far g_1fa6[] = "a";
-char far g_1fac[] = "b";
-char far g_1fb1[] = "c";
-char far g_1fb3[] = "d";
+char far g_1fa6[96] = "Thanks for going to all\nthat trouble, but I'm\njust the janitor for the\nHigh Council.";
+char far g_1fac[80] = "I tried to tell the\nShikadi that but they\njust wouldn't listen...";
+char far g_1fb1[32] = "This had better\nbe a joke.";
+char far g_1fb3[48] = "Sorry.  You aren't\nmad, are you?";
 
 #define FB(o) (g_2a88[o] |= g_7b6e)
 /* ---- F_EE55 ---- */
