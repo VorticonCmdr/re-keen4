@@ -578,3 +578,15 @@ exact bases, i.e. reproduce the original far-segment ORDER + SIZES so each lands
 paragraph. far-segment-map.txt is the paragraph list (order + gaps => sizes) to drive that. This
 also means the per-module far segments + resource-header OBJs must be link-ordered to hit these
 paragraphs -- the core remaining Stage-5 task, now fully specified by the map.
+
+### DGROUP _DATA chain realigned; engine _DATA verification underway
+After the mod2 +2 fix, the DGROUP _DATA chain is byte-exact and correctly placed through id_in:
+- c0, mod1, mod2 (86B), mod3..mod6, k4_data (12614B), id_ca (367B @0x3A52), id_in (847B @0x3BC2):
+  all ddiff DIFFS=0.
+- Verify.py now RUNS (RESULT: DIFFERENT, as expected while far/BSS absent).
+Remaining engine _DATA (ddiff vs image at MAP offsets): id_mm (+1 shift -> 338/349, 1-byte gap in
+id_in tail or inter-module pad, + ~11 far-ptr initializer diffs), id_rf (650), id_sd (133),
+id_us_1 (477), id_us_2 (1697), id_vw (274). Method: same as mod2/mod3 -- shift-scan to find each
+small missing/extra _DATA item (odd-length string or trailing 0 word), add it, cascade realigns the
+rest. Each engine module's _DATA is independent once aligned. This is the near-data half of Stage 5
+(the far half is the paragraph-segment layout in far-segment-map.txt).
