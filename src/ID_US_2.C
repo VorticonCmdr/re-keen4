@@ -1708,18 +1708,27 @@ USL_DoItem(void)
 static void
 USL_SetControlValues(void)
 {
-	USL_PushItem(&soundgroup,SoundMode,false);
+	extern boolean SoundBlasterPresent;
+	int     i;
+
+	i = SoundMode;
+	if (i == sdm_AdLib && SoundBlasterPresent)
+		i++;
+	USL_PushItem(&soundgroup,i,false);
 	USL_PushItem(&musicgroup,MusicMode,false);
 	if (!AdLibPresent)
 	{
 		soundi[2].flags |= ui_Disabled; // AdLib sound effects
+		soundi[3].flags |= ui_Disabled; // SoundBlaster sound effects
 		musici[1].flags |= ui_Disabled; // AdLib music
 	}
 
 	if (!JoysPresent[0])
-		configi[3].flags |= ui_Disabled;
-	if (!JoysPresent[1])
 		configi[4].flags |= ui_Disabled;
+	if (!JoysPresent[1])
+		configi[5].flags |= ui_Disabled;
+	if (!JoysPresent[0] && !JoysPresent[1])
+		configi[6].flags |= ui_Disabled;
 
 	rooti[4].text = ingame? "RETURN TO GAME" : "RETURN TO DEMO";
 	if (!ingame)
@@ -1729,7 +1738,6 @@ USL_SetControlValues(void)
 	}
 	rootgroup.cursor = ingame? 4 : 0;
 	USL_SetOptionsText();
-	// DEBUG - write the rest of this
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -1745,11 +1753,11 @@ USL_SetUpCtlPanel(void)
 
 	// Cache in all of the stuff for the control panel
 	CA_UpLevel();
-	for (i = CONTROLS_LUMP_START;i <= CONTROLS_LUMP_END;i++)
+	for (i = 0x58;i <= 0x67;i++)
 		CA_MarkGrChunk(i);
-	for (i = PADDLE_LUMP_START;i <= PADDLE_LUMP_END;i++)
+	for (i = 0x7c;i <= 0x80;i++)
 		CA_MarkGrChunk(i);
-	CA_MarkGrChunk(STARTFONT+1);            // Little font
+	CA_MarkGrChunk(4);                      // Little font
 	CA_MarkGrChunk(CP_MENUMASKPICM);        // Mask for dialogs
 	CA_CacheMarks("Control Panel");
 	CA_LoadAllSounds();
@@ -1758,7 +1766,7 @@ USL_SetUpCtlPanel(void)
 	fontnumber = 1;
 	US_SetPrintRoutines(VW_MeasurePropString,VWB_DrawPropString);
 	fontcolor = F_BLACK;
-	VW_Bar (0,0,320,200,3); // CAT3D patch
+	VW_ClearVideo(3);
 	RF_FixOfs();
 	VW_InitDoubleBuffer();
 
@@ -1807,10 +1815,17 @@ USL_HandleComm(UComm comm)
 static void
 USL_GetControlValues(void)
 {
+	extern boolean SoundBlasterPresent;
 	int     i;
 
-	// DEBUG - write the rest of this
 	i = USL_FindPushedItem(&soundgroup);
+	if (i == 3)
+	{
+		SoundBlasterPresent = true;
+		i--;
+	}
+	else
+		SoundBlasterPresent = false;
 	if (i != SoundMode)
 		SD_SetSoundMode(i);
 
@@ -1853,7 +1868,7 @@ USL_TearDownCtlPanel(void)
 
 	IN_ClearKeysDown();
 	SD_WaitSoundDone();
-	VW_Bar (0,0,320,200,3); // CAT3D patch
+	VW_ClearVideo(3);
 	CA_DownLevel();
 	CA_LoadAllSounds();
 }
@@ -1963,7 +1978,7 @@ extern void HelpScreens(void);
 			{
 				for (item = topcard->items,i = 0;item->type != uii_Bad;item++,i++)
 				{
-					if (item->hotkey == LastScan)
+					if ((byte)item->hotkey == LastScan)
 					{
 						USL_SelectItem(topcard,i,true);
 						resetitem = true;
