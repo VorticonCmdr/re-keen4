@@ -27,11 +27,9 @@ extern void F_120A(objtype *ob, int b);		/* same-module 0x120A */
 
 int F_B590(objtype *ob)
 {
-	if (ob->_30 < g_c7d1 || ob->_32 < g_c7cf || ob->_2c > g_c6a7)
+	if (ob->_30 < g_c7d1 || ob->_32 < g_c7cf || ob->_2c > g_c6a7 || ob->_2e > g_c6a5)
 		return 0;
-	if (ob->_2e <= g_c6a5)
-		return 1;
-	return 0;
+	return 1;
 }
 
 void F_B9C5(objtype *ob, int a, int b)

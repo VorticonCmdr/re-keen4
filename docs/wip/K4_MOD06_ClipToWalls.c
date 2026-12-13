@@ -23,14 +23,14 @@
 typedef unsigned char byte;
 typedef unsigned word;
 typedef struct {
-	word _00[7]; int _0e; word _10[8]; word _22; word _26; word _28;
-	word _2a; word _2c; word _30; word _32; word _34; int _36;
+	word _00[7]; int _0e; word _10[8]; word _20; word _22; word _24; word _26; word _28;
+	word _2a; word _2c; word _2e; word _30; word _32; word _34; int _36;
 } objtype;
 extern unsigned _seg *g_a86b;	/* map plane (id: mapsegs) */
 extern byte     _seg *g_c923;	/* collision tables (id: tinf) */
 extern word g_a866;		/* map width */
 extern word g_rowoff[];		/* row byte-offset table (id: mapbwidthtable) */
-extern int  g_slope[];		/* slope-height table @DGROUP 0x79c */
+extern int  g_slope[][16];		/* slope-height table @DGROUP 0x79c */
 extern int  g_c985;
 extern void F_05(objtype *ob, int d);	/* same-module 0x05 (vertical move) */
 extern void F_2D(objtype *ob, int d);	/* same-module 0x2d (horizontal move) */
@@ -38,8 +38,9 @@ extern void F_2D(objtype *ob, int d);	/* same-module 0x2d (horizontal move) */
 void ClipToWalls(objtype *ob)
 {
 	unsigned far *mapptr;
+	int d;
 	unsigned floortile;
-	int slope, index, move, d;
+	int slope, index, move;
 
 	mapptr = (unsigned far *)g_a86b + (g_rowoff[ob->_32 - 1] >> 1);
 	if (ob->_0e == 1)
@@ -58,11 +59,10 @@ void ClipToWalls(objtype *ob)
 		if (g_c923[*(mapptr - g_a866) + 0x1716]) return;
 		if (g_c923[*mapptr + 0x1716]) return;
 	}
-	if (g_c923[*mapptr + 0xbb2]) return;
+	if (!!g_c923[*mapptr + 0xbb2]) return;
 	mapptr += g_a866;
-	floortile = g_c923[*mapptr + 0xbb2];
-	if (floortile != 1) return;
-	slope = g_slope[((floortile & 7) << 4) + index];
+	if ((floortile = g_c923[*mapptr + 0xbb2]) != 1) return;
+	slope = g_slope[floortile & 7][index];
 	d = (ob->_32 << 8) + slope - 1 - ob->_28;
 	if (d > 0) return;
 	if (-g_c985 > d) return;

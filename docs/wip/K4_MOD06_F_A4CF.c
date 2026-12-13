@@ -30,7 +30,7 @@ extern unsigned _seg *g_a86b;	/* map plane (id: mapsegs) */
 extern byte     _seg *g_c923;	/* collision tables (id: tinf) */
 extern word g_a866;		/* map width */
 extern word g_rowoff[];		/* row byte-offset table */
-extern int  g_slope[];		/* slope-height table @DGROUP 0x79c */
+extern int  g_slope[][16];		/* slope-height table @DGROUP 0x79c */
 extern int  g_c989;
 extern void F_05(objtype *ob, int d);	/* same-module 0x05 (vertical move) */
 
@@ -38,8 +38,9 @@ void F_A4CF(objtype *ob)
 {
 	unsigned far *mapptr;
 	int index;
+	int d;
 	unsigned tileval;
-	int slope, d;
+	int slope;
 
 	mapptr = (unsigned far *)g_a86b + (g_rowoff[ob->_2e + 1] >> 1);
 	if (ob->_0e == 1)
@@ -56,12 +57,10 @@ void F_A4CF(objtype *ob)
 		if (g_c923[*(mapptr + g_a866) + 0x1716]) return;
 		if (g_c923[*(mapptr + 2 * g_a866) + 0x1716]) return;
 	}
-	tileval = g_c923[*mapptr + 0x227a];
-	if (tileval) return;
+	if (!!g_c923[*mapptr + 0x227a]) return;
 	mapptr -= g_a866;
-	tileval = g_c923[*mapptr + 0x227a];
-	if (tileval == 0) return;
-	slope = g_slope[((tileval & 7) << 4) + index];
+	if ((tileval = g_c923[*mapptr + 0x227a]) == 0) return;
+	slope = g_slope[tileval & 7][index];
 	d = ((ob->_2e + 1) << 8) - slope - ob->_24;
 	if (d < 0) return;
 	if (-g_c989 < d) return;

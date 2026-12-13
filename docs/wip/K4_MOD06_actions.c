@@ -44,7 +44,7 @@ typedef struct {
 	int	_3e;		/* 0x3e */
 	int	_40;		/* 0x40 */
 	word	_42[2];		/* 0x42..0x45 */
-	word	_46;		/* 0x46 */
+	void	*_46;		/* 0x46 */
 } objtype;
 
 extern int	g_c9a5, g_c9a3;		/* 0xc9a5, 0xc9a3 */
@@ -100,5 +100,5 @@ extern void RF_PlaceSprite(void **user, unsigned globalx, unsigned globaly,
 /* objtype fields used: _0a,_0c,_1e,_20(int),_46(void*) */
 void F_BA9E(objtype *ob)
 {
-	RF_PlaceSprite(&ob->_46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
+	RF_PlaceSprite(&ob->_46, ob->y, ob->x, ob->_1e, 0, ob->_20);
 }

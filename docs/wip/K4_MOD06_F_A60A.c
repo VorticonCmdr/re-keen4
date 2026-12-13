@@ -18,15 +18,15 @@
 typedef unsigned char byte;
 typedef unsigned word;
 typedef struct {
-	word _00[7]; int _0e; word _10[7]; word _24; word _262; word _28;
-	word _2a; word _2c; word _2e; word _30; word _32; word _34; int _36;
-	word _383; int _3a;
+	word _00[7]; int _0e; word _10[8]; word _20; word _22; word _24; word _26;
+	word _28; word _2a; word _2c; word _2e; word _30; word _32; word _34;
+	int _36; word _38; int _3a;
 } objtype;
 extern unsigned _seg *g_a86b;
 extern byte     _seg *g_c923;
 extern word g_a866;
 extern word g_rowoff[];
-extern int  g_slope[];
+extern int  g_slope[][16];
 extern int  g_c983, g_c985, g_c989, g_c999, g_c99d, g_c9a3;
 extern void F_05(objtype *ob, int d);
 
@@ -41,10 +41,9 @@ void F_A60A(objtype *ob)
 	mapptr = (unsigned far *)g_a86b + (g_rowoff[g_c999 - 1] >> 1) + ob->_34;
 	for (counter = g_c999 - 1; ob->_32 >= counter; counter++, mapptr += g_a866)
 	{
-		tileval = g_c923[*mapptr + 0xbb2];
-		if (tileval == 0) continue;
-		slope = g_slope[((tileval & 7) << 4) + index];
-		d = ((counter + 1) << 8) + slope - 1 - ob->_28;
+		if ((tileval = g_c923[*mapptr + 0xbb2]) == 0) continue;
+		slope = g_slope[tileval & 7][index];
+		d = (counter << 8) + slope - 1 - ob->_28;
 		if (d >= 0) continue;
 		if (d < limit) continue;
 		ob->_36 = tileval;
@@ -53,17 +52,16 @@ void F_A60A(objtype *ob)
 	}
 	limit = abs(g_c983) - g_c989 + 0x10;
 	mapptr = (unsigned far *)g_a86b + (g_rowoff[g_c99d + 1] >> 1) + ob->_34;
-	for (counter = g_c99d + 1; ob->_2e > counter; counter--, mapptr -= g_a866)
+	for (counter = g_c99d + 1; ob->_2e <= counter; counter--, mapptr -= g_a866)
 	{
-		tileval = g_c923[*mapptr + 0x227a];
-		if (tileval == 0) continue;
-		slope = g_slope[((tileval & 7) << 4) + index];
+		if ((tileval = g_c923[*mapptr + 0x227a]) == 0) continue;
+		slope = g_slope[tileval & 7][index];
 		d = ((counter + 1) << 8) - slope - ob->_24;
 		if (d <= 0) continue;
 		if (d > limit) continue;
 		temp = g_c9a3 + d;
 		if (temp >= 0x100) continue;
-		if (temp <= 0xff00) continue;
+		if (temp <= -0x100) continue;
 		ob->_3a = tileval;
 		F_05(ob, d);
 	}

@@ -22,8 +22,8 @@
 typedef unsigned char byte;
 typedef unsigned word;
 typedef struct {
-	word _00[9]; int _12; int _14; word _16; word _18[4]; int _22; int _24;
-	int _26; int _28; word _2a[5]; int _36; int _38; int _3a; int _3c;
+	word _00[9]; int _12; int _14; word _16; word _18[5]; int _22; int _24;
+	int _26; int _28; word _2a[6]; int _36; int _38; int _3a; int _3c;
 } objtype;
 extern word g_c9a3, g_c9a5;
 extern objtype *g_a858;		/* player obj ptr */
