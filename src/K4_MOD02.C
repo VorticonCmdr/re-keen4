@@ -563,10 +563,18 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 	   after the term-block epilogue at 0x1b3): the two `if(dx>rbound)return;` guards
 	   and the term-block `if(bitacc>7)` skip-branch all target 0x1b9, while the
 	   term-body fall-through flows to 0x1b3. bc31 here merges all exits into the one
-	   epilogue 0x1b3. Trigger for the non-merged duplicate epilogue not yet found
-	   (trailing `return;` is optimized away; goto-to-end-label merges too). This is
-	   the only gap; it shifts every later function by 6 B at link, so it blocks the
-	   in-order MATCH until resolved. See docs/matching-progress.md correction note. */
+	   epilogue 0x1b3. MINIMAL REPRO (scratchpad fa..fj): the goto-loop + two guard
+	   returns + trailing if naturally yields TWO epilogues under -O; adding an
+	   `if(..){..}` block immediately BEFORE a guard `return` (as here: the
+	   `if(bitacc>7){asm}` flush) flips bc31 to MERGE them into one. The image has the
+	   identical flush-if-then-return shape yet keeps TWO -- so this is bc31's -O
+	   tail-merge (cross-jump) heuristic, which I have not been able to steer from
+	   source after ~10 experiments; -O is mandatory (without it both this fn and
+	   ScaleViewUp break, 300+/70+ diffs), so it cannot simply be disabled. This 6 B
+	   is the ONLY thing between the enabled set and ~100%: ScaleViewUp @0x4E8E is
+	   byte-exact but shows non-matching in-order solely because this fn is 6 B short.
+	   See docs/matching-progress.md correction note. NEXT: bisect the tail-merge
+	   heuristic (epilogue distance / jump count) or try per-TU optimization pragmas. */
 
 	mask = bitacc = 0;
 	rbound = 0x140 - xc;
