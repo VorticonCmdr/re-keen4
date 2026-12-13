@@ -5,6 +5,25 @@ little-endian DGROUP offset in code (M = memory operand `a1/a3/8b/c7 06..`, x = 
 i = address-of immediate), mapping each hit to a module by _TEXT start address. 243 distinct
 offsets >= 0x74E0. Full table: scratchpad `out2.txt` (ephemeral) — key results captured here.
 
+## TLINK 5.1 _COMDEF_ allocation rule (THE constraint — verified against the -Fc map)
+TLINK 5.1 allocates `_COMDEF_` in **pass-1 symbol-table insertion order**: whichever .OBJ in link
+order first emits an EXTDEF or COMDEF for a symbol claims its `_COMDEF_` slot. That is WHY engine
+communals that K4_MOD01..12 `extern` (TimeCount 0xA5BF, LastScan 0xA5C7, ylookup 0xA5D6, bufferofs
+0xA836, Keyboard 0xC6C9) interleave inside 0x7A96..0xC7DD right where the first game module mentions
+them, while private engine communals never touched by game code sit at the tail in pure engine link
+order (ID_CA 0xCC0D -> ID_IN 0xCC81 -> ID_MM 0xCCEA -> ID_RF 0xE76A -> ID_US 0xE880 -> ID_VW
+0xE894..0xE8C4).
+
+**Consequences for the next unit (do exactly this):**
+- **Bucket 2 (83 engine communals): RENAME the externs in K4_MOD01..12 to the real ID_* names.
+  Do NOT OMF PUBDEF-alias them.** PUBDEF-injection would leave K4_MOD* emitting `EXTDEF _g_a5c7`
+  instead of `EXTDEF _LastScan`, delaying _LastScan's symbol-table insertion until ID_IN.OBJ and
+  moving it out of 0xA5C7 into the 0xCCxx tail. (Same careful type-preserving rename as
+  MeasureRtn->USL_MeasureString: keep each decl's TYPE so codegen stays byte-exact.)
+- Put the 7 K4_MOD02 static vars (arr74e0, g_74e4..g_74ee, 0x74E0..0x74EE) in K4_MOD02 as `static`.
+- Declare the ~160 game globals in their owning K4_MOD01..12 modules (as COMDEFs under -Fc).
+- Turn on global -Fc -> TLINK interleaves _COMDEF_ naturally toward 0xE8C8.
+
 ## The hard truth about the communal layer
 Game globals (0x7A98..0xCBBD) and engine communals (0xA5xx, 0xA8xx, 0xC6xx, 0xC7xx, 0xCCxx,
 0xE7xx, 0xE8xx) **interleave by offset**. In the image both are `_COMDEF_` (communal, emitted by
