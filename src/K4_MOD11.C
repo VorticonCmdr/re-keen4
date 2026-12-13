@@ -89,8 +89,6 @@ extern void	mod6_1695(obj *a,obj *b,int c);	// mod6:1695
 extern void	mod6_13FE(obj *ob,int a,int b);	// mod6:13FE
 extern int	mod6_1260(obj *ob);		// mod6:1260
 extern void	mod6_1296(obj *ob);		// mod6:1296
-extern int	g_a5ca;				// [0xa5ca] (low word, int view)
-extern long	g_time;				// [0xa5ca] 32-bit tic counter
 extern obj	*g_7af0;			// [0x7af0]
 extern void	mod16_183E(int *h);		// mod16:183E free masked sprite
 int		abs(int v);
@@ -521,9 +519,9 @@ void Func114E5(obj *a, obj *b)
 
 	if (b->f0 != 0x10)
 		return;
-	if (a->f3e != g_a5ca)
+	if (a->f3e != (int)lasttimecount)
 	{
-		a->f3e = g_a5ca;
+		a->f3e = (int)lasttimecount;
 		a->f40 = 0;
 	}
 	if (++a->f40 != 0xb)
@@ -873,7 +871,7 @@ void Func11CA8(obj *o)
 	int	blink;
 
 	mod16_1629(&o->f46, o->fa, o->fc, o->f1e, 0, o->f20);
-	blink = (int)(g_time >> 2) & 1;
+	blink = (int)(lasttimecount >> 2) & 1;
 	if (o->fe == 1)
 	{
 		mod16_1629(&o->f40, o->fa - 0x10, o->fc + 0x30, blink + 0x1e5, 0, 0);
