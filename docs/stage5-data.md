@@ -277,3 +277,41 @@ resource-header binary includes (AUDIOHED 0x212D0 / EGAHEAD 0x21560 / MAPHEAD
 0x24D10 via a BINOBJ step) and the far-BSS frames (grneeded 0x2A880, 0x2BB10).
 Verify each with `ddiff <OBJ> <cumulative_off>`; the exact inter-module offsets
 firm up at the Stage-6 link.
+
+## Stage-5 progress update 2 (modules 3-6 data)
+
+DGROUP near-data verified byte-exact (ddiff, cumulative from 0xAA):
+| module | range | bytes | content |
+|--------|-------|------:|---------|
+| MOD01 | 0xAA..0x1ED | 324 | ParmStrings/skill/strings (done earlier) |
+| MOD02 | 0x1EE..0x241 | 84 | 7 const tables (palettes/masks/chunkTable) |
+| MOD03 | 0x244..0x393 | 336 | 13-string pool (inlined) |
+| MOD04 | 0x394..0x715 | 898 | g_394 byte var + song table g_396[20] + 58 strings |
+| MOD05 | 0x716..0x79A | 133 | artchunks[5] + 5 strings |
+| MOD06 | 0x79C..0x89B | 256 | **g_slope[8][16]** (slope Y-offset lookup) -- PARTIAL |
+
+**Method confirmed across modules:** define const/data ARRAYS file-scope in DGROUP
+order (they group first), then string literals land in reference order after. Each
+string extern `g_XXX[]` = the literal at DGROUP 0xXXX; inline it at its use site and
+delete the extern. A non-pointer array must be DEFINED (not extern) or the linker has
+an unresolved symbol AND the following strings land early.
+
+**FALSE ALARM resolved:** defining g_slope appeared to "regress" mod6 to 13/39 via
+objdiff --resync, but that 13/39 is the pre-existing F_B0D0 keystone DESYNC (resync
+cannot measure past the 6B-short fn). Per-symbol fdiff confirms the g_slope-using
+functions (ClipToWalls, F_A4CF/A60A/A799) stay non-reloc=0. Defining a DGROUP array
+does NOT change reloc-masked code. Always verify mod2/mod6/ID_US_2 data edits with
+per-symbol fdiff, never whole-module --resync.
+
+**MOD06 remaining:** a `statetype` struct @0x89C (30 words: sparse + {0x1902,0x0A33}x3
+far-ptr pairs) defined in mod6, extern'd by mod8 (`g_a856->_1c=0x89c` @K4_MOD08.C:16,
+used as `((statetype*)p->_1c)->think/_0e`). Must be defined (as the 2nd mod6 array,
+after g_slope) for mod6's 2 inline strings ("FullClipToWalls: Bad obclass" @0x8D8,
+"Object with bad state!" @0x8F5) to land correctly and to resolve mod8's extern. The
+{0x1902,0x0A33} pairs are likely think/contact/react far function pointers (relocs) --
+needs the statetype field layout + which fns, so defer to focused work.
+
+**Next modules:** MOD07 data starts after mod6's data (~0x90C, after the 2 strings).
+Then MOD08-12, then the ID_* engine modules (their _DATA is present but UNVERIFIED vs
+image -- ddiff each at its cumulative offset once upstream modules are complete), then
+resource-header binary includes (AUDIOHED/EGAHEAD/MAPHEAD) + far-BSS frames.
