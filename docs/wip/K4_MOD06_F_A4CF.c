@@ -22,8 +22,8 @@
 typedef unsigned char byte;
 typedef unsigned word;
 typedef struct {
-	word _00[7]; int _0e; word _10[6]; word _24; word _2a2[2]; word _2a;
-	word _2c; word _2e; word _30; word _32; word _34; word _363; word _38;
+	word _00[7]; int _0e; word _10[10]; word _24; word _26; word _28; word _2a;
+	word _2c; word _2e; word _30; word _32; word _34; word _36; word _38;
 	int _3a;
 } objtype;
 extern unsigned _seg *g_a86b;	/* map plane (id: mapsegs) */
