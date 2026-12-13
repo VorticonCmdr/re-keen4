@@ -2081,3 +2081,14 @@ body breaks without `-O`. This is NOT a simple source idiom and NOT a wrong comp
 `#pragma`/build nuance) that both yields the correct body AND suppresses the merge. This 6 B
 cascade is the sole reason ScaleViewUp + DissolveScreen (both byte-exact in isolation) do not
 resync-count, and the only gap between the enabled set and ~100%.
+
+**Positive evidence (2026-12-13):** scanning the ~100 already-byte-exact functions, bc31
+DOES emit un-merged twin `5f 5e 8b e5 5d cb` epilogues — e.g. `ScanCommand` (K4_MOD05,
+byte-exact) has epilogue A @0x1fa (last case's fall-through end) AND B @0x200 (switch-break +
+default target), un-merged, identical. The trigger there is a **`switch`**: bc31 keeps the
+switch-end label's epilogue distinct from the final case's fall-through, whereas plain
+`return`s in a goto-loop (RenderMaskedRow) get cross-jumped into one. So the behavior is
+real and source-driven; the remaining question is whether RenderMaskedRow's original used a
+control structure (switch / nested loop with its own end label) that preserves the split
+without changing the byte-identical body. Not yet found; likely needs the Stage-6 link to
+confirm whether the 6 B actually breaks the final image or is absorbed.
