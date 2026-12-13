@@ -333,9 +333,7 @@ extern char	g_7af6[], g_7b0a[];		// scratch number + message buffers
 extern void	mod19_0E13(char *s);		// mod19:0E13 US_CPrint-ish
 extern void	mod13_10F9(int chunk);		// mod13:10F9
 extern void	mod1_0223(char *s);		// mod1:0223 debug log line
-extern char	*STRCPY(char *d, char *s);	// CM.LIB strcpy (far call, not inlined)
-extern char	*STRCAT(char *d, char *s);	// CM.LIB strcat
-extern char	*LTOA1(int v, char *b, int r);	// CM.LIB itoa/ltoa
+extern char	*itoa(int v, char *b, int r);	// CM.LIB itoa/ltoa
 
 //===========================================================================
 // @077C1 WallDebug - scan every tile, report & merge its wall-property planes.
@@ -366,9 +364,9 @@ void Func77C1(void)
 		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x1716] & 7;
 		if (di > 1)
 		{
-			STRCPY(g_7b0a, "WallDebug: East wall other than 1:");
-			LTOA1(si, g_7af6, 10);
-			STRCAT(g_7b0a, g_7af6);
+			strcpy(g_7b0a, "WallDebug: East wall other than 1:");
+			itoa(si, g_7af6, 10);
+			strcat(g_7b0a, g_7af6);
 			mod1_0223(g_7b0a);
 		}
 		if (di != 0)
@@ -376,9 +374,9 @@ void Func77C1(void)
 		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x2dde] & 7;
 		if (di > 1)
 		{
-			STRCPY(g_7b0a, "WallDebug: West wall other than 1:");
-			LTOA1(si, g_7af6, 10);
-			STRCAT(g_7b0a, g_7af6);
+			strcpy(g_7b0a, "WallDebug: West wall other than 1:");
+			itoa(si, g_7af6, 10);
+			strcat(g_7b0a, g_7af6);
 			mod1_0223(g_7b0a);
 		}
 		if (di != 0)
@@ -396,7 +394,6 @@ extern int	g_a87b, g_7aea, g_7aec, g_7ada, g_7ade;
 extern int	g_7ae2[];				// free-items count table
 extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
 extern void	mod3_0862(void), mod3_08F6(void), mod1_031D(void), mod7_13E9(void);
-extern long	ATOL(char *s);				// CM.LIB atol
 void		Func9034(unsigned points);		// fwd (GivePoints, same seg)
 
 //===========================================================================
@@ -418,7 +415,7 @@ int Func792A(void)
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
 		{
-			di = ATOL(g_7b0a);
+			di = atol(g_7b0a);
 			if (di >= 0 && di <= 15)
 				mod22_00E7(di);
 		}
@@ -543,7 +540,7 @@ int Func792A(void)
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
 		{
-			di = ATOL(g_7b0a);
+			di = atol(g_7b0a);
 			if (di >= 0 && di <= 8)
 				g_a87b = di;
 		}
@@ -559,7 +556,7 @@ int Func792A(void)
 		ok = !mod19_11DB(g_6020, g_6022, g_7b0a, 0, 1, 2, 0);
 		if (!ok)
 		{
-			di = ATOL(g_7b0a);
+			di = atol(g_7b0a);
 			if (di > 0 && di <= 18)
 			{
 				g_7aea = di;
@@ -622,7 +619,7 @@ extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
 extern void	mod16_183E(int *p), mod22_00AA(int a), mod13_0B0A(void);
-extern int	CPUTS(char *s);				// CM.LIB cputs
+extern int	cputs(char *s);				// CM.LIB cputs
 void		Func8833(void);				// fwd (same seg)
 void		Func91D4(void);				// fwd (same seg)
 void		Func9209(unsigned level);		// fwd (StartMusic, same seg)
@@ -703,7 +700,7 @@ void Func7E23(void)
 		{
 			mod22_008E();
 			mod18_0B09();
-			CPUTS("C:>");
+			cputs("C:>");
 			mod14_08B6();
 			while (g_a5c7 != 1)
 				;
@@ -750,8 +747,7 @@ void Func7E23(void)
 }
 
 // ---- @080F0 number-to-tiles renderer support ----------------------------
-extern char	*LTOA(long v, char *buf, int radix);	// CM.LIB ltoa
-extern int	STRLEN(char *s);			// CM.LIB strlen
+extern char	*ltoa(long v, char *buf, int radix);	// CM.LIB ltoa
 extern void	mod22_0AA4(int x, int y, int tile);	// mod22:0AA4 draw tile
 
 //===========================================================================
@@ -765,8 +761,8 @@ void Func80F0(int p1, int p2, int p3, int p4, long val)
 	int		di;
 
 	di = p1;
-	LTOA(val, buf, 10);
-	len = STRLEN(buf);
+	ltoa(val, buf, 10);
+	len = strlen(buf);
 	si = p3;
 	while (si > len)
 	{
@@ -787,7 +783,6 @@ extern int	g_a5b5, g_a5b3;				// print window width / color
 extern int	g_7ae0, g_7aee, g_7adc;			// counts / state
 extern long	g_7ad2, g_7ad6;				// score longs
 extern char far	*g_18f4[];				// level-name far-ptr table
-extern void	FSTRCPY(char far *d, char far *s);	// CM.LIB _fstrcpy (0x3d37)
 extern void	mod1_0000(char *s, unsigned *w, unsigned *h);	// US_MeasureString
 
 //===========================================================================
@@ -832,7 +827,7 @@ void Func816F(void)
 	g_a5b3 = 0xa0;
 	mod19_0EB1("LOCATION");
 	mod22_0DBC(0x4f, 0x26, 0xa2, 0x14, 0xf);
-	FSTRCPY(g_7b0a, g_18f4[g_7aea]);
+	_fstrcpy(g_7b0a, g_18f4[g_7aea]);
 	mod1_0000(g_7b0a, &mw, &mh);
 	g_a5b7 = ((0x14 - mh) >> 1) + 0x28 - 2;
 	mod19_0EB1(g_7b0a);
