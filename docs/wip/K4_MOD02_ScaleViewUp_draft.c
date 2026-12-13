@@ -1,18 +1,32 @@
+/* K4_MOD02 @0x4E8E ScaleViewUp -- reconstructed logic, 7 residual optimizer-
+ * encoding diffs vs image (double-store, inner-loop reg-alloc dead-spill,
+ * tc a5ca dx-reuse). Drop into K4_MOD02.C after RenderMaskedRow when the
+ * exact 1991 compiler build is available. Required externs:
+ *   extern unsigned g_a0ed,g_a836,g_a5cc,g_a5ca;
+ *   extern char     palette2[];
+ *   extern void     mod22_0641(unsigned a,int b,int c,int d,int e);
+ *   extern void     mod15_0990(unsigned *p);
+ * plus existing: g_a0ef,g_a0f3,g_a0a1,g_a0a3,g_74e4,g_tc,g_a5ce,g_a5c7,
+ *   mod15_071B,mod23_07DE,mod14_0F51,BuildScaleTables,RenderMaskedRow.
+ * Call shapes verified from image:
+ *   mod22_0641(0,0,0x140,e6,0);  mod22_0641(0,newpos,0x140,scrn[g_74e4]-newpos,0);
+ *   mod23_07DE(g_a0a3+g_a0a1,0);
+ */
 void ScaleViewUp(void)
 {
 	int		inner;		/* bp-2  */
 	int		i;		/* bp-4  */
-	int		total;		/* bp-6  */
-	int		cur;		/* bp-8  */
+	unsigned	total;		/* bp-6  */
+	unsigned	cur;		/* bp-8  */
 	int		step;		/* bp-0xa*/
-	int		facc;		/* bp-0xc*/
-	int		finc;		/* bp-0xe*/
+	unsigned	facc;		/* bp-0xc*/
+	unsigned	finc;		/* bp-0xe*/
 	long		tc;		/* bp-0x12:bp-0x10 */
 	int		yoff;		/* bp-0x14*/
 	int		yseg;		/* bp-0x16*/
-	int		viewh;		/* bp-0x18*/
-	int		e6;		/* bp-0x1a*/
-	int		newpos;		/* bp-0x1c*/
+	unsigned	viewh;		/* bp-0x18*/
+	unsigned	e6;		/* bp-0x1a*/
+	unsigned	newpos;		/* bp-0x1c*/
 	int		scrn[2];	/* bp-0x20/bp-0x1e */
 	long		t;		/* bp-0x24:bp-0x22 */
 	register int	si;
@@ -69,10 +83,10 @@ void ScaleViewUp(void)
 			inner = (int)(t * (total - i) / total);
 		viewh = *(unsigned far *)MK_FP(g_a0ed, 0x190);
 		facc = 0;
-		finc = (int)(0x10000L / cur);
+		finc = 0x10000L / cur;
 		g_a836 = g_a0a3 + g_a0a1;
 		if (e6 > 0)
-			mod22_0641(0, e6, 0x140, 0, 0);
+			mod22_0641(0, 0, 0x140, e6, 0);
 		asm	cli
 		asm	mov	dx,0x3ce
 		asm	mov	ax,5
@@ -85,9 +99,9 @@ void ScaleViewUp(void)
 		asm	sti
 		for (si = 0; si < viewh; si++)
 		{
-			yoff = (facc >> 8) << 1;
-			yseg = *(unsigned far *)MK_FP(g_a0ef, yoff + 4);
-			RenderMaskedRow(MK_FP(g_a0ef, yseg), si + e6, inner,
+			yseg = *(unsigned far *)MK_FP(g_a0ef, ((facc >> 8) << 1) + 4);
+			yoff = g_a0ef;
+			RenderMaskedRow(MK_FP(yoff, yseg), si + e6, inner,
 				MK_FP(g_a0ed, 0));
 			facc += finc;
 		}
@@ -95,10 +109,10 @@ void ScaleViewUp(void)
 		newpos = viewh + e6;
 		if (scrn[g_74e4] > newpos)
 		{
-			mod22_0641(0, scrn[g_74e4] - newpos, 0x140, newpos, 0);
+			mod22_0641(0, newpos, 0x140, scrn[g_74e4] - newpos, 0);
 			scrn[g_74e4] = newpos;
 		}
-		mod23_07DE(0, g_a0a3 + g_a0a1);
+		mod23_07DE(g_a0a3 + g_a0a1, 0);
 		g_74e4 ^= 1;
 		if (g_74e4)
 			g_a0a3 = 0x7c;
@@ -106,7 +120,7 @@ void ScaleViewUp(void)
 			g_a0a3 = 0;
 		tc = g_tc;
 		g_a5ce = (unsigned)tc - g_a5ca;
-		g_a5cc = (unsigned)(tc >> 16);
+		g_a5cc = ((unsigned *)&tc)[1];
 		g_a5ca = (unsigned)tc;
 		if (g_a5ce > 8)
 			g_a5ce = 8;

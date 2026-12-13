@@ -1872,3 +1872,29 @@ the concrete starting point for the next module-2 work session.
    the dead-code blocker is therefore already present in the enabled set, not only
    in the disabled K4_MOD07. Strict `RESULT: MATCH` is further off than the
    `--resync` metric implies — consistent with the compiler-gap conclusion.
+
+### ScaleViewUp (@0x4E8E) iterated: 599 -> 7 diffs (compiler-gap residual)
+
+Drove the draft from 599 raw byte-diffs to **7 residual instruction diffs** by
+fixing logic/signedness/call-shape (all verified against the image), then hit the
+same optimizer-encoding wall as K4_MOD07. The reconstruction is logic-complete;
+the 7 residuals are byte-encoding differences bc31 cannot reproduce. Fixes applied
+(now baked into `docs/wip/K4_MOD02_ScaleViewUp_draft.c`):
+- `total`,`cur`,`facc`,`finc`,`viewh`,`e6`,`newpos` are **unsigned** (image uses
+  `div`/`shr`/`jb`/`jbe`, not `idiv`/`sar`/`jl`/`jle`; `0x10000L/cur` zero-extends cur).
+- `mod22_0641(0,0,0x140,e6,0)` and `mod22_0641(0,newpos,0x140,scrn[g_74e4]-newpos,0)`
+  (arg order read from the two call sites); `mod23_07DE(g_a0a3+g_a0a1,0)`.
+- tc block uses a `long tc` local with `g_a5cc=((unsigned*)&tc)[1]` (direct hi-word,
+  no shift) and separate `g_a5ca`/`g_a5cc` words.
+- Inner loop: `yoff=g_a0ef` must be *used* or bcc eliminates it and repacks the
+  whole frame (shifting every local past [bp-0x14] by 2).
+
+The 7 residuals, all optimizer-behavior (not logic):
+1. `step=0x21` **double store** at +0x55 (image keeps a dead store; bc31 -O drops it).
+2. Inner-loop **register allocation**: image holds a0ef seg in `dx` and pushes `dx`
+   with a dead `[bp-0x14]` spill; bc31 pushes the memory local.
+3. tc `g_a5ca` store: image reuses `dx` (holds tc_lo); bc31 reloads `[bp-0x12]`.
+
+Not added to enabled K4_MOD02.C (would drop progress.py to 99%); draft banked for
+when the exact compiler build is available. Reinforces: the wall is the 1991
+compiler, reproducibly, even on a cleanly reconstructed from-scratch function.
