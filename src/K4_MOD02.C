@@ -1148,27 +1148,114 @@ void MakeAndMaskTable(void)
 					*ptr = 0;
 }
 
-/* TODO @0x5839 BuildCompScalers: unimplemented (needs inline asm / decode) */
-/* Zero-filled placeholder of the image size so later functions keep their offsets. */
+extern void	mod22_0576(int a,int b,int c,int d);
+extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
+extern unsigned	g_a5af;
+extern long	scaler_a28f[];			// 0xa28f far-ptr table (fwd)
+extern int	leftedge_a0ff[];		// 0xa0ff (fwd)
+
 void BuildCompScalers(void)
 {
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	register int	si;
+	int		s;
+	unsigned	w;
+	unsigned	v;
+	unsigned	inc;
+	long		A,B,C,sz;
+	char far	*p;
+	unsigned char	row,sub,bit;
+	unsigned	destoff,x,x26,mask,last;
+
+	MakeAndMaskTable();
+	sz = 0x2e630L;
+	mod15_071B(&g_a5af, sz);
+	p = (char far *)MK_FP(g_a5af, 0);
+	asm	mov	es,word ptr p+2
+	asm	mov	di,word ptr p
+	A = 0xa0000L;
+	v = 0xb33;
+	B = 0;
+	for (s = 0xc7; s >= 0; s--)
+	{
+		asm	push	es
+		mod22_0576(0, 0x140, s, 1);
+		asm	pop	es
+		asm	mov	word ptr p,di
+		asm	mov	word ptr p+2,es
+		scaler_a28f[s] = (long)p;
+		w = (unsigned)((A / 2L) >> 11) << 1;
+		leftedge_a0ff[s] = (int)(B >> 11);
+		inc = (unsigned)(0xa8000L / (long)w);
+		C = 0;
+		B += inc;
+		x26 = 0xa0 - (w >> 1);
+		destoff = ylook_a5d6[s] + (x26 >> 3);
+		bit = x26 & 7;
+		asm	mov	ax,0xd18c
+		asm	stosw
+		asm	mov	ax,0xd08e
+		asm	stosw
+		asm	mov	ax,0xc781
+		asm	stosw
+		asm	mov	ax,destoff
+		asm	stosw
+		asm	mov	ax,0xc030
+		asm	stosw
+		last = 0xffff;
+		for (si = 0; si < w; si++)
+		{
+			x = (unsigned)(C >> 11);
+			row = x >> 3;
+			sub = x & 7;
+			mask = ((((7 - sub) << 3) + 7 - bit) << 8);
+			if (row != last)
+			{
+				asm	mov	ax,0x5e8a
+				asm	stosw
+				asm	mov	al,row
+				asm	stosb
+				last = row;
+			}
+			asm	mov	ax,0x870a
+			asm	stosw
+			asm	mov	ax,mask
+			asm	stosw
+			bit++;
+			if (bit == 8)
+			{
+				bit = 0;
+				asm	mov	ax,0x30aa
+				asm	stosw
+				asm	mov	al,0xc0
+				asm	stosb
+			}
+			C += inc;
+		}
+		if (bit)
+		{
+			asm	mov	al,0xaa
+			asm	stosb
+		}
+		asm	mov	ax,0xd18e
+		asm	stosw
+		asm	mov	al,0xcb
+		asm	stosb
+		asm	mov	ax,di
+		asm	shr	ax,1
+		asm	shr	ax,1
+		asm	shr	ax,1
+		asm	shr	ax,1
+		asm	mov	bx,es
+		asm	add	ax,bx
+		asm	mov	es,ax
+		asm	and	di,0xf
+		A -= v;
+		asm	push	es
+		mod23_0499(ylook_a5d6[s] + 0x8000, ylook_a5d6[s], 0x28, 1);
+		asm	pop	es
+		if (g_a5c7)
+			break;
+	}
 }
 
 void RemapStringToTiles(char *s)
@@ -1249,20 +1336,68 @@ void BuildStoryPage(void)
 	mod22_0641(0, 0, 0x140, 0xc8, 0);
 }
 
-/* TODO @0x5BBE ScalerDriver: unimplemented (needs inline asm / decode) */
-/* Zero-filled placeholder of the image size so later functions keep their offsets. */
+extern unsigned	g_a5c8,g_a0f5;
+extern long	g_a0f9;			// a0f9 lo, a0fb hi
+extern int	leftedge_a0ff[];		// 0xa0ff
+extern long	scaler_a28f[];			// 0xa28f far-ptr table
 void ScalerDriver(void)
 {
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	asm	db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	register int	si;
+	long		t;
+	unsigned	acc;
+	int		col;
+
+	g_a5ce = g_tc = g_ltc = 0;
+	asm	cli
+	asm	mov	dx,0x3ce
+	asm	mov	ax,5
+	asm	out	dx,ax
+	asm	sti
+	asm	cli
+	asm	mov	dx,0x3c4
+	asm	mov	ax,0x802
+	asm	out	dx,ax
+	asm	sti
+	acc = 0;
+	while (g_a0fd + 0x190 >= acc)
+	{
+		for (si = 0xc7; si >= 0; si--)
+		{
+			col = acc - leftedge_a0ff[si];
+			if (col < 0 || col >= g_a0fd)
+				g_a5c8 = 0;
+			else
+				g_a5c8 = col * 0x2a;
+			g_a0f9 = scaler_a28f[si];
+			asm	mov	es,[g_a830]
+			asm	mov	di,[g_a0a3]
+			asm	mov	ds,[g_a0f5]
+			asm	push	bp
+			asm	mov	bp,ss:[g_a5c8]
+			asm	mov	ax,ss:[g_a0f7]
+			asm	xor	bh,bh
+			asm	cli
+			asm	call	dword ptr ss:[g_a0f9]
+			asm	sti
+			asm	pop	bp
+			asm	mov	ax,ss
+			asm	mov	ds,ax
+		}
+		mod23_07DE(g_a0a3, 0);
+		g_74e4 ^= 1;
+		g_a0a3 = g_74e4 << 15;
+		t = g_tc;
+		g_a5ce = g_a5ce + ((unsigned)t - (unsigned)g_ltc);
+		g_ltc = t;
+		if (g_a5ce > 0x14)
+			g_a5ce = 0x14;
+		acc = acc + (g_a5ce >> 2);
+		g_a5ce &= 3;
+		if (mod14_0F51() && g_a5c7 != 0x3b)
+			g_a5c7 = 0x39;
+		if (g_a5c7)
+			break;
+	}
 }
 
 extern char	pal_4eb4[], pal_1ee[];
