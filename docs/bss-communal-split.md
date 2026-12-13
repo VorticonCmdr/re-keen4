@@ -1,0 +1,58 @@
+# DGROUP _BSS / _COMDEF_ engine-vs-game split (0x74E0..0xE8C8)
+
+Derived by scanning `work/keen4.bin` for each offset-encoded K4_STUBS.C stub's 2-byte
+little-endian DGROUP offset in code (M = memory operand `a1/a3/8b/c7 06..`, x = `[bx+disp16]`,
+i = address-of immediate), mapping each hit to a module by _TEXT start address. 243 distinct
+offsets >= 0x74E0. Full table: scratchpad `out2.txt` (ephemeral) — key results captured here.
+
+## The hard truth about the communal layer
+Game globals (0x7A98..0xCBBD) and engine communals (0xA5xx, 0xA8xx, 0xC6xx, 0xC7xx, 0xCCxx,
+0xE7xx, 0xE8xx) **interleave by offset**. In the image both are `_COMDEF_` (communal, emitted by
+`-Fc`), tiled by the linker's COMDEF allocation order (module link order x per-module decl order).
+So a flat explicit-offset class-BSS SEGDEF for the game globals is WRONG: it would reserve one
+contiguous block and push the engine COMDEFs past 0xCBBD. To match exactly, BOTH layers must be
+COMDEFs in the correct order. Practical plan:
+1. Engine communals: declared in the engine modules (ID_*.C/.H) so `-Fc` emits them as COMDEFs;
+   game modules just EXTERN the real names (rename stubs g_a5c7 -> LastScan etc., preserving the
+   declared TYPE so codegen stays byte-exact, like the MeasureRtn->USL_MeasureString rename).
+2. Game communals: emitted as COMDEFs (from real C decls in K4_MOD01..12 with -Fc, OR COMDEF
+   records in K4_BSS.OBJ) in the right order.
+3. Static _BSS (0x74E0..0x7A96): ordinary class-BSS, linked before ID_CA.
+This is delicate; verify offsets with the MAP after each step. Needs ID_US_2 _DATA finished first
+(locks _BSS base at 0x74E0) and global -Fc on. See [[fc-flag-and-stub-retirement]].
+
+## Static _BSS (0x74E0..0x7A96) — K4_MOD02 file-static uninitialized vars (7 offsets)
+`arr74e0` (indexed), `g_74e4` `g_74e6` `g_74e8` `g_74ea` `g_74ec` `g_74ee`. Referenced only by
+K02 (the RT hits at 0xC8/0x147/0x16B are the c0 BSS-clear loop using 0x74E0 as BSS start, not
+uses). `g_74e8` has one stray K07 hit — review. Boundary static/communal = 0x7A96.
+
+## GAME-only communal globals (153 offsets, 0x7A98..0xCBBD) — zero engine hits -> K4_BSS / K4_MOD
+Clusters (near-verbatim from the scan):
+- 7a98 7a9a 7a9c 7a9e 7aa0 7ad2 7ad4 7ad6 7ad8 7ada 7adc 7ade 7ae0 7ae2 7aea 7aec 7aee 7af0 7af2 7af4 7af6 7b0a 7bcd 7bcf 7c55 7c57 7c5f 7c63 7c65 7d69
+- a06d a06f a071 a073 a07d a0a1 a0a3 a0a5 a0a7 a0a9 a0ab a0ad a0af a0b1 a0b3 a0b5 a0b7 a0d7 a0d9 a0db a0dd(yscale) a0ed a0ef a0f1 a0f3 a0f5 a0f7 a0f9 a0fd a0ff(leftedge) a28f(scaler)  [K02 ScaleView/wall-scaler cluster]
+- a5af a5b1 a838 a83c a840 a844 a846 a848 a84a a850 a852 a854 a856 a858 a85a a85c a873 a875 a877 a879 a87b a87d a87f a881 a883
+- c637 c639 c63d c63f c641 c643 c645 c647 c649 c64b c653 c6a5 c6a7 c6ab c6ad c6af c6bf c6c1 c6c3 c6cf c6eb c6ed c6f1 c6f3 c6f7 c6fb c701 c703 c707 c709 c70d c711 c721 c725 c727 c729 c72b c72d c751
+- c917 c925 c927 c931 c983 c985 c987 c989 c98b c98d c98f c991 c993 c995 c997 c999 c99b c99d c99f c9a1 c9a3 c9a5 cb37 cb39 cb3d cb41 cbbd
+Array-base suspects (i/x only): 7aa0 7bcd 7bcf 7b0a(address-taken heavily) c917 cb41 cbbd 7c63 7c65.
+
+## ENGINE communals — alias to real ID_* symbols (names inferred from engine disasm + KD structure)
+Engine-only (10): in_cc81 in_cc83 (IN joystick/input-state, cleared back-to-back @0x15222);
+cfg_cc87 cfg_cc8f (IN input-state table); cfg_c6cb (US2); cfg_e76a (RF scroll/refresh @0x16BF5);
+cfg_e880 e882 e884 e886 (US window/print-position state).
+Named (BOTH, engine-owned — strong evidence):
+- 0xC6C9 = Keyboard[] (ISR @0x14BA6 `c7 87 c9 c6 ..` bx=scancode*2)
+- 0xA5C7 = LastScan (byte; @0x14BB8 `a2 c7 a5`); 0x7503=CurCode 0x7502=LastCode in _DATA nearby
+- 0xA862 = DemoOffset, 0xA5C3 = DemoSize, 0xA5C5 = DemoBuffer(seg), [0x3BD6]=DemoMode (_DATA)
+- 0xA5BF:A5C1 = TimeCount (long; SD ISR @0x1929E `add [a5bf],1 / adc [a5c1],0`)
+  0xA5CA:A5CC = lasttimecount, 0xA5CE = tics (RF @0x16D87..16D95)
+- 0xA836 = bufferofs, 0xA834 = displayofs, 0xA832 = masterofs(?), 0xA82E = linewidth (VW/VWA/RF)
+- 0xA5D6 = ylookup[] (indexed VWx:14 VWAx:4, @0x1D8EE `[bx-0x5a2a]`)
+- 0xC7DB C7DD = origin/pan (RF-zeroed @0x16BEF/16BF2, read in VW); 0xC7CF C7D1 = originx/y(?) (RF clip)
+- 0xC6B7 = SoundMode/MusicMode(?) (tested vs 1/2 in CA/MM/SD/US1/US2); 0xC6B1..C6BB = SD/US mode family
+- 0xA86F = current-map/tileset index (CA sets 0xFFFF; RF `es=[bx-0x33cd]` @0x16C53)
+- 0xA5D0 = VW video-mode result after int10h (@0x1D665 `mov [a5d0],dx`)
+- 0xA5D2 A5D4; 0xA5B3..A5BD = US window/print state; 0xA095 A099 A09D = MM/US1 work vars; 0x7B6E
+  = CA startup flag (byte, set 1 @0x1390F); 0x7B6F = CA graphics-chunk/segment table base (indexed)
+
+## Flagged for manual review (weak/ambiguous engine evidence — may be game-owned)
+7b5a 7b5c 7b5e 7b60 7b75 7f81 7f83 89a5(wide shared base) c705 c6bd c923 c9a7(shared array) 7a96.

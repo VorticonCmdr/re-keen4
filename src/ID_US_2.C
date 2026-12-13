@@ -73,7 +73,6 @@ extern  ScanCode        firescan;
 #endif
 extern  boolean         compatability;
 extern  word            cfg_c64f, cfg_c651, cfg_c6c5, cfg_cc8f, cfg_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
-extern  char            *cj_buttonnames[], *cj_buttonlabels[];	/* joystick button tables (Stage 5) */
 extern  word            cj_buttonmap[];
 extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
 extern  word            cfg_c6cb;
@@ -1025,6 +1024,11 @@ USL_Joy2Custom(UserCall call,UserItem far *item)
 	else
 		return(false);
 }
+
+/* Joystick button name/label tables (DGROUP _DATA 0x476C/0x4774; pool order between
+   USL_Joy2Custom and USL_CJButtons so the strings land at 0x4CE2.. / 0x4CF8..). */
+char    *cj_buttonnames[] = {"Red","Blue","Yellow","Green"};
+char    *cj_buttonlabels[] = {"Jump","Pogo","Fire","Status"};
 
 static void
 USL_CJButtons(char *prompt,char *s2,int numbuttons)
