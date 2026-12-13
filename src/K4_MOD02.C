@@ -980,7 +980,6 @@ extern void	mod16_0132(void);
 extern void	mod14_0EED(void);
 extern void	mod22_035C(int a, int b, int c);
 extern unsigned	bufferofs;
-extern unsigned	g_a06f,g_a071;
 extern void	mod15_0A5B(unsigned *p, int purge);
 extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
 typedef struct { unsigned x,y; } maskent;
@@ -1010,8 +1009,8 @@ void SetupGameLevel(void)
 	mod13_10F9(0x6d);
 	mod13_10F9(0x1280);
 	mod13_10F9(0x1281);
-	g_a0f1 = g_a071;
-	g_a0f3 = g_a06f;
+	g_a0f1 = (unsigned)grsegs[4737];
+	g_a0f3 = (unsigned)grsegs[4736];
 	asm	cli
 	asm	mov	dx,0x3c4
 	asm	mov	ax,0x102
@@ -1032,8 +1031,8 @@ void SetupGameLevel(void)
 	size = g_a0db * 0x64;
 	for (j = 0; j < 8; j++)
 		mod15_071B(&yscale_a0dd[j], (unsigned long)size);
-	g_a0f1 = g_a071;
-	g_a0f3 = g_a06f;
+	g_a0f1 = (unsigned)grsegs[4737];
+	g_a0f3 = (unsigned)grsegs[4736];
 	for (i = 0; i < 0x64; i++)
 	{
 		tbl[i * 2] = tbl[i * 2 + 1] = i * g_a0db;
@@ -1083,8 +1082,8 @@ void SetupGameLevel(void)
 		DissolveScreen();
 		flag = 1;
 	}
-	mod15_0A5B(&g_a06f, 3);
-	mod15_0A5B(&g_a071, 3);
+	mod15_0A5B(&grsegs[4736], 3);
+	mod15_0A5B(&grsegs[4737], 3);
 	mod22_030D(0);
 	mod22_02DD(0x40);
 	mod22_0152();

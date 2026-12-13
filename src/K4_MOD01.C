@@ -43,7 +43,6 @@ extern void	vw_02DD(int x);				// mod22:02DD
 extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
 extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
 extern long	g_memstat[];				// [0xa08d] four free-mem longs
-extern unsigned	g_a073;					// [0xa073] saved text-screen seg
 
 // --- DemoLoop (@411F) ---
 extern int	g_7b5c,g_7aea,g_474a,g_7af2,g_7b60;
@@ -270,7 +269,7 @@ void MemError(void)
 	if (g_memstat[0]+g_memstat[1]+g_memstat[2]+g_memstat[3] >= 0x4baf0L)
 		return;
 	ca_10F9(0x1282);
-	screen = g_a073;
+	screen = (unsigned)grsegs[4738];
 	ShutdownId();
 	movedata(screen,7,0xb800,0,0xfa0);
 	gotoxy(1,0x18);

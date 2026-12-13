@@ -42,8 +42,6 @@ extern void	rf_0132(void);		// mod16:0132
 extern void	vwa_07DE(unsigned a,unsigned b);	// mod23:07DE
 extern void	mm_0990(void *p);	// mod15:0990 (MM_FreePtr)
 
-extern word	g_a07d;			// [0xa07d] end-text memptr segment
-extern word	g_7bcd,g_7bcf;		// [0x7bcd],[0x7bcf] end-text memptrs
 extern void	mod4_20B9(int a);	// mod4:20B9
 extern void	mod4_2084(void);	// mod4:2084
 extern int	mod14_0F51(void);	// mod14:0F51 (poll input)
@@ -689,7 +687,7 @@ register	int		si;
 	ca_10F9(0x30);
 	ca_10F9(0x2f);
 	ca_10F9(0x1287);
-	scan = (char far *)MK_FP(segm = g_a07d,0);
+	scan = (char far *)MK_FP(segm = (unsigned)grsegs[4743],0);
 	CacheLayoutGraphics();
 	mod4_20B9(7);
 	while (pagenum < numpages)
@@ -718,9 +716,9 @@ animdone:
 		;
 	}
 	mod4_2084();
-	mm_0990(&g_a07d);
-	mm_0990(&g_7bcd);
-	mm_0990(&g_7bcf);
+	mm_0990(&grsegs[4743]);
+	mm_0990(&grsegs[47]);
+	mm_0990(&grsegs[48]);
 	ca_14CF();
 	IN_ClearKeysDown();
 	vw_030D(4);
