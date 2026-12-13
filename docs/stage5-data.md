@@ -219,3 +219,12 @@ pads between them as the image shows (00-fill at 0x1FE, 0x208, 0x218, 0x229,
 code must name them for bcc to emit them (unreferenced statics are stripped under
 -O).  Next: disassemble BlitHudSprite/ScaleSprite inline-asm (0x458A/0x472A) to
 find how the EGA plane tables and bitmask are addressed, then wire the names in.
+
+### Module-2 hidden-table accessors (update)
+- colour (0x1EE): `mov dx, 0x1ee` @0x5d94 — address taken as a near pointer.
+- bitmask (0x23a): `mov ax, [0x23a]` @0x5175 — moffs word load (first entry / base).
+- planeA (0x209) / planeB (0x21a): **no raw ref in module-2 code** — reached via a
+  computed base pointer (likely `ptr = &planeA; ptr[row*0x11 + col]` or inline
+  asm with a running register). Needs a data-flow trace from the sprite-plane
+  code (BlitHudSprite/ScaleSprite) to name them. This is the remaining obstacle
+  to defining module-2's const block byte-exact.
