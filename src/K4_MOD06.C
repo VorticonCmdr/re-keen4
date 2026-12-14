@@ -212,7 +212,7 @@ void F_A929(objtype *ob, statetype *st)
 		ob->_1e = st->_02;
 	else
 		ob->_1e = st->_00;
-	bb = (spritetab far *)MK_FP(g_c7d7, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
+	bb = (spritetab far *)MK_FP(spritetable, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
 	ob->_22[0] = ob->y + bb->_08;
 	ob->_22[2] = ob->y + bb->_0c;
 	ob->_22[1] = ob->x + bb->_0a;
@@ -262,7 +262,7 @@ void F_A9D5(objtype *ob)
 	ob->_04 = 1;
 	if (ob->_1e == 0)
 		return;
-	bb = (spritetab far *)MK_FP(g_c7d7, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
+	bb = (spritetab far *)MK_FP(spritetable, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
 	g_c99b = ob->_30[0];
 	g_c99d = ob->_22[6];
 	g_c99f = ob->_22[5];
@@ -335,7 +335,7 @@ void FullClipToWalls(objtype *ob)
 	(*(word *)&ob->y) += g_c9a5;
 	(*(word *)&ob->x) += g_c9a3;
 	ob->_04 = 1;
-	bb = (spritetab far *)MK_FP(g_c7d7, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
+	bb = (spritetab far *)MK_FP(spritetable, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
 	switch ((*(int *)&ob->_00[0]))
 	{
 	case 2:    w = 0x280; h = 0x180; break;
@@ -397,7 +397,7 @@ void F_AE79(objtype *ob)
 	ob->_04 = 1;
 	if (ob->_1e == 0)
 		return;
-	bb = (spritetab far *)MK_FP(g_c7d7, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
+	bb = (spritetab far *)MK_FP(spritetable, (int)((unsigned)ob->_1e - 0x7c) * 0x12);
 	g_c99b = ob->_30[0];
 	g_c99d = ob->_22[6];
 	g_c99f = ob->_22[5];

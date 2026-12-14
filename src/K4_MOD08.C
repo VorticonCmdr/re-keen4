@@ -73,7 +73,7 @@ void F_DF23(void)
 	void far * far *pp;
 	word seg;
 
-	pp = (void far * far *)MK_FP(g_c7d7, 0x912);
+	pp = (void far * far *)MK_FP(spritetable, 0x912);
 	seg = (unsigned)grsegs[253];
 	mod13_0B90(seg, *(word far *)MK_FP(seg, 0), *(word far *)MK_FP(seg, 2), *pp, 2);
 	mod13_0B90(seg, *(word far *)MK_FP(seg, 0), *(word far *)MK_FP(seg, 4), *pp, 4);
@@ -437,7 +437,7 @@ void F_E8B3(int tx, int ty)
 /* ---- F_EA1A ---- */
 void F_EA1A(objtype *ob)
 {
-	if (g_c7d9 == 0) {
+	if (screenfaded == 0) {
 		mod18_0ACB();
 		mod18_09E5(0x2b);
 		ob->_1c = ((objtype *)ob->_1c)->_1c;

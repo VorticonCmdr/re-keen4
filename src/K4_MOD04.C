@@ -190,7 +190,7 @@ void Func72B7(void)
 		si = 0x208;
 	else if (si < 0x7c)
 		si = 0x7c;
-	sprptr = (sprtab far *)MK_FP(g_c7d7, si * 0x12 + 0xf748);
+	sprptr = (sprtab far *)MK_FP((unsigned)spritetable, si * 0x12 + 0xf748);
 	grseg = (unsigned)grsegs[si];
 	mod22_0DBC(winx2, winx, 0x28, savex - winx, 0xf);
 	PrintX = winx2;
@@ -652,7 +652,7 @@ void		Func9209(unsigned level);		// fwd (StartMusic, same seg)
 //===========================================================================
 void Func7E23(void)
 {
-	if (g_c7d9)
+	if (screenfaded)
 		return;
 	if (Keyboard[28] || (cfg_c6c5 && in_joybtnstate[3]))
 	{
@@ -1463,7 +1463,6 @@ void Func9089(void)
 
 // ---- @091D4 StopMusic support -------------------------------------------
 extern void	mod15_0A5B(int *p, int n);	// mod15:0A5B MM_SetLock/FreePtr
-extern int	g_c917[];			// @0xc917 cached-song handles [6]
 
 //===========================================================================
 // @091D4 StopMusic - stop the SC music and release the six cached song lumps.
@@ -1474,8 +1473,8 @@ void Func91D4(void)
 
 	mod18_0B09();
 	for (i = 0; i < 6; i++)
-		if (g_c917[i] != 0)
-			mod15_0A5B(&g_c917[i], 3);
+		if (audiosegs[STARTMUSIC+i] != 0)
+			mod15_0A5B((int *)&audiosegs[STARTMUSIC+i], 3);
 }
 
 // ---- @09209 StartMusic support ------------------------------------------
@@ -1519,7 +1518,7 @@ void Func9209(unsigned level)
 	PrintY += 0x14;
 	mod19_0EB1("Insufficient memory\nfor background music!");
 	mod22_0A84();
-	v = g_c7d9;
+	v = screenfaded;
 	if (v != 0)
 		mod22_0152();
 	mod14_08B6();
@@ -1531,7 +1530,7 @@ void Func9209(unsigned level)
 	}
 	return;
 startit:
-	mod18_0B56(0, g_c917[song]);
+	mod18_0B56(0, (int)audiosegs[STARTMUSIC+song]);
 }
 
 //===========================================================================
@@ -1600,7 +1599,7 @@ void Func9308(void)
 					goto on;
 				if (mod21_0038() < tics * 2)
 					goto scratch;
-				if (g_c7d9)
+				if (screenfaded)
 					goto scratch;
 				if (NoWait == 0)
 					goto on;
@@ -1689,7 +1688,7 @@ void Func9308(void)
 		/* transition / debug keys */
 		if (g_3bd6 == 2)
 		{
-			if (g_c7d9 == 0 && mod14_0F51())
+			if (screenfaded == 0 && mod14_0F51())
 			{
 				g_7af2 = 2;
 				if (LastScan != 0x3b)

@@ -24,7 +24,6 @@ char g_c63f[2];
 char g_c6c5[2];
 char g_c7d7[2];
 char g_c7d9[2];
-char g_c917[2];
 char g_c925[2];
 char g_c927[2];
 char g_c931[2];

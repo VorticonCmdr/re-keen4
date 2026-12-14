@@ -63,7 +63,7 @@ extern word g_c6a5;
 extern word g_c6a7;
 extern word originytile;
 extern word originxtile;
-extern word g_c7d7;
+extern word spritetable;
 extern byte _seg * tinf;
 extern int g_c983;
 extern int g_c985;
