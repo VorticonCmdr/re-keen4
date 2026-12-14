@@ -29,11 +29,11 @@ LIST=src/modules.txt
 [ -f "$LIST" ] || { echo "missing $LIST" >&2; exit 2; }
 BCC_OPTS=${BCC_OPTS:--c -mm -G -O -Z -f- -a}
 TASM_OPTS=${TASM_OPTS:-/MX /ZI /O}
-TLINK_OPTS=${TLINK_OPTS:-/c /i /x}
+TLINK_OPTS=${TLINK_OPTS:-/c /i /m}
 LIB='C:\WORK\TC\BC31\LIB'
 INC='C:\WORK\TC\BC31\INCLUDE'
 mkdir -p build
-rm -f build/*.OBJ build/KEEN4.EXE build/*.LOG
+rm -f build/*.OBJ build/KEEN4.EXE build/*.LOG build/*.MAP
 
 # Generate the game-module (7-12) DGROUP data block as a prebuilt OMF object before the
 # module loop (which passes it through to the link). (GEN_DATA=0 to skip.)
