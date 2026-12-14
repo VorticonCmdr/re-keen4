@@ -25,7 +25,7 @@ extern word	arrA[];			// [-0x36a5] per-row x positions
 extern word	arrB[];			// [-0x36c9] per-row x positions (alt side)
 
 extern int	pagenum,numpages;	// [0xc981],[0xc97f]
-extern char	str[],str2[];		// [0x7b0a],[0x7af6] scratch buffers
+extern char	g_7b0a[],g_7af6[];		// [0x7b0a],[0x7af6] scratch buffers
 extern int	g_c925;			// [0xc925] menu selection index
 
 extern void	ca_10F9(int chunk);	// mod13:10F9 (CA_CacheGrChunk)
@@ -33,7 +33,6 @@ extern void	vw_030D(int page);	// mod22:030D
 extern void	vw_0A84(void);		// mod22:0A84 (VW_UpdateScreen)
 
 int	artchunks[5] = {0x1283,0x1285,0x1284,0x1286,0};	// [0x716] selection -> chunk number
-extern unsigned	arttext[];		// [0x7b6f] chunk -> text-file segment
 extern void	ca_14AF(void);		// mod13:14AF
 extern void	ca_1601(void);		// mod13:1601
 extern void	ca_14CF(void);		// mod13:14CF
@@ -400,16 +399,16 @@ void PageLayout(boolean shownumber)
 
 	if (shownumber)
 	{
-		strcpy(str,"pg ");
-		itoa(pagenum,str2,10);
-		strcat(str,str2);
-		strcat(str," of ");
-		itoa(numpages,str2,10);
-		strcat(str,str2);
+		strcpy(g_7b0a,"pg ");
+		itoa(pagenum,g_7af6,10);
+		strcat(g_7b0a,g_7af6);
+		strcat(g_7b0a," of ");
+		itoa(numpages,g_7af6,10);
+		strcat(g_7b0a,g_7af6);
 		fontcolor = 8;
 		py = 0xba;
 		px = 0xda;
-		vw_0E05((char far *)str);
+		vw_0E05((char far *)g_7b0a);
 	}
 
 	fontcolor = oldfontcolor;
@@ -622,7 +621,7 @@ register	int		si,di;
 		}
 		di = artchunks[di];
 		ca_10F9(di);
-		scan = (char far *)MK_FP(arttext[di],0);
+		scan = (char far *)MK_FP((unsigned)grsegs[di],0);
 		CacheLayoutGraphics();
 		si = 1;
 		do
@@ -659,7 +658,7 @@ register	int		si,di;
 				break;
 			}
 		} while (LastScan != 1);
-		mm_0990(&arttext[di]);
+		mm_0990(&grsegs[di]);
 		IN_ClearKeysDown();
 	}
 }

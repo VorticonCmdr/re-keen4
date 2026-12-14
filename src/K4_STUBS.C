@@ -6,7 +6,6 @@
 /* ---- data stubs (tentative, wrong position) ---- */
 unsigned arrA[18];
 unsigned arrB[18];
-char arttext[1];
 char cfg_a5c7[2];
 char cfg_c6bb[2];
 char cfg_c6c5[2];
@@ -65,8 +64,6 @@ char scv0[1];
 char scv1[1];
 char scv2[1];
 char scv3[1];
-char str[1];
-char str2[1];
 char TEDDeath[1];
 char vblsyncflag[1];
 
