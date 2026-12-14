@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Confirmed engine communal offsets (real symbols emitted by engine modules under
 # -Fc; NOT game stubs). Keep in sync with docs/engine-bss-ground-truth.md.
 ENGINE_OFFSETS = {
-    0x7B5E: 'tedlevel', 0x7B6E: 'ca_levelbit', 0x7B6F: 'grsegs',
+    0x7B5C: 'tedlevelnum', 0x7B5E: 'tedlevel', 0x7B6E: 'ca_levelbit', 0x7B6F: 'grsegs',
     0xA08D: 'mminfo', 0xA5B7: 'PrintY', 0xA5B9: 'PrintX', 0xA5BF: 'TimeCount',
     0xA5C7: 'LastScan', 0xA5CA: 'lasttimecount', 0xA5CE: 'tics',
     0xA5D2: 'fontnumber', 0xA5D6: 'ylookup', 0xA832: 'panadjust',
@@ -29,7 +29,9 @@ ENGINE_OFFSETS = {
     0xC64F: 'showscorebox', 0xC651: 'oldshooting', 0xC6B5: 'MusicMode',
     0xC6B7: 'SoundMode', 0xC6B9: 'SoundBlasterPresent', 0xC6BB: 'AdLibPresent',
     0xC6C7: 'Paused', 0xC6C9: 'Keyboard', 0xC923: 'tinf',
-    0xC9A7: 'mapbwidthtable', 0xCC33: 'mapheaderseg',
+    0xC7DB: 'pansy', 0xC7DD: 'pansx', 0xC7DF: 'audiosegs',
+    0xC9A7: 'mapbwidthtable', 0xCC33: 'mapheaderseg', 0xCC8F: 'Controls',
+    0xE76A: 'compatability', 0xE880: 'USL_LoadGame', 0xE884: 'USL_SaveGame',
 }
 
 BSS_END = 0xE8C8   # _COMDEF_ end (DGROUP top)
