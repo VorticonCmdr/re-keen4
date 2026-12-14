@@ -86,7 +86,7 @@ extern  word            in_joybtnmap[4];	/* CC87 (== in_joybtnmap/cj_buttonmap) 
 
 static  char            *ParmStrings[] = {"TEDLEVEL","NOWAIT"},
 					*ParmStrings2[] = {"COMP","NOCOMP"};
-		boolean		US_Started;
+		static	boolean	US_Started;
 
 		boolean         Button0,Button1,
 					CursorBad;

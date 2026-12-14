@@ -116,7 +116,7 @@ static	word			alBlock;
 static	longword		alLengthLeft;
 static	longword		alTimeCount;
 static	Instrument		alZeroInst;
-static	word			sqSoftVol;		// TODO(name): DGROUP 0xc6b9 - softens FX carrier level
+word			sqSoftVol;			// TODO(name): DGROUP 0xc6b9 - softens FX carrier level
 
 // This table maps channel numbers to carrier and modulator op cells
 static	byte			carriers[9] =  { 3, 4, 5,11,12,13,19,20,21},
