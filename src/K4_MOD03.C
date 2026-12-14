@@ -42,8 +42,6 @@ typedef struct obj {
 } obj;					/* size 0x4c */
 extern obj	*g_a856, *g_a858, *g_a85a;	// object list heads
 extern int	g_7af0;				// @0x7af0
-extern unsigned char g_7b6e;			// display scale @0x7b6e
-extern char	g_a868;				// @0xa868
 extern int	g_a871;				// out-of-memory flag @0xa871
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
@@ -213,8 +211,8 @@ int Func6390(int handle)
 
 	if (mod13_00E6(handle, (void far *)g_7a9c, 0x56L) == 0)
 		return 0;
-	g_7b6e >>= 1;
-	g_a868--;
+	ca_levelbit >>= 1;
+	ca_levelnum--;
 	Func6743(0);
 	if (g_a871)
 	{
@@ -226,8 +224,8 @@ int Func6390(int handle)
 		mod14_0EED();
 		return 0;
 	}
-	g_7b6e <<= 1;
-	g_a868++;
+	ca_levelbit <<= 1;
+	ca_levelnum++;
 	bp_a = mapwidth * mapheight * 2;
 	mod15_0F6D(1);
 	MM_GetPtr(&bp_c, (unsigned long)bp_a);
@@ -307,11 +305,11 @@ int Func6390(int handle)
 void Func6616(void)
 {
 	Func6213();
-	g_a868--;
-	g_7b6e >>= 1;
+	ca_levelnum--;
+	ca_levelbit >>= 1;
 	mod13_14FC();
-	g_7b6e <<= 1;
-	g_a868++;
+	ca_levelbit <<= 1;
+	ca_levelnum++;
 }
 
 //=============================================================================
@@ -438,7 +436,7 @@ void Func681F(char *di, int arg8)
 		for (si = 0; si < 6; si++)
 		{
 			mod13_10F9(si + 0x73);
-			grneeded[si + 0x73] &= ~g_7b6e;
+			grneeded[si + 0x73] &= ~ca_levelbit;
 			if (grsegs[115 + si])
 				mod15_0A5B(&grsegs[115 + si], 3);
 			else
@@ -454,7 +452,7 @@ void Func681F(char *di, int arg8)
 		mod22_0C62(WindowX, g_a860, 0x73);
 	else
 		g_a838 = 5;
-	grneeded[0x73] &= ~g_7b6e;
+	grneeded[0x73] &= ~ca_levelbit;
 	WindowW -= 0x30;
 	WindowX += 0x30;
 	mod1_0000(di, &bp_2, &bp_4);

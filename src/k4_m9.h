@@ -49,7 +49,7 @@ extern objtype *g_a858;
 extern int g_7aee;
 extern int g_7ada;
 extern int g_19d2;
-extern byte g_7b6e;
+extern byte ca_levelbit;
 extern word g_194a[];
 extern word g_1860[];
 extern word g_18aa[];

@@ -25,7 +25,7 @@ void F_DE5B(void)
 		return;
 	}
 	mod6_118C(g_a856, 0x1474);
-	grneeded[0x81] |= g_7b6e;
+	grneeded[0x81] |= ca_levelbit;
 }
 
 /* ---- F_DED0 ---- */

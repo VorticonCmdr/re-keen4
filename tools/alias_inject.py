@@ -115,7 +115,7 @@ DATA_ALIASES = {
  'ID_IN':    [('_g_3bd6', 20)],           # @img 0x3BD6 (== _DemoMode)
  'ID_US_1':  [('_g_highscores', 16)],     # @img 0x43C4 (== _Scores)
  'ID_VW_A':  [('_arr5fd2', 4102),         # @img 0x5FD2 (== _shifttabletable)
-              ('_g_6020', 4180),          # @img 0x6020 (== _px)
+              ('_g_6020', 4180), ('_g_6020fp', 4180),          # @img 0x6020 (== _px)
               ('_g_6022', 4182)],         # @img 0x6022 (== _py)
 }
 
