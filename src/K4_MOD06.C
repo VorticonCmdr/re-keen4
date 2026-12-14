@@ -471,14 +471,12 @@ void F_B063(objtype *ob, objtype *hit)
 	if (dy < 0 || dy > dx)
 		return;
 	if (ob == g_a858)
-	{
 		g_7af0 = hit;
-		g_c9a3 = -dy;
-		save = ((word *)ob->_1c)[4];
-		((word *)ob->_1c)[4] = 0;
-		F_A9D5(ob);
-		((word *)ob->_1c)[4] = save;
-	}
+	g_c9a3 = -dy;
+	save = ((word *)ob->_1c)[4];
+	((word *)ob->_1c)[4] = 0;
+	F_A9D5(ob);
+	((word *)ob->_1c)[4] = save;
 	if (ob->_3a != 0)
 		return;
 	ob->_36 = 0x19;
@@ -647,10 +645,13 @@ void F_B4BC(objtype *ob, statetype *st)
 	int save;
 
 	ob->_1c = st;
-	if (st->_02 != 0 && ob->_0e > 0)
-		ob->_1e = st->_02;
-	else
-		ob->_1e = st->_00;
+	if (st->_02 != 0)
+	{
+		if (ob->_0e > 0)
+			ob->_1e = st->_02;
+		else
+			ob->_1e = st->_00;
+	}
 	if (ob->_1e == -1)
 		ob->_1e = 0;
 	save = ob->_06;
@@ -669,10 +670,13 @@ void F_B53A(objtype *ob, statetype *st)
 {
 	ob->_1c = st;
 	ob->_1a = 0;
-	if (st->_02 != 0 && ob->_0e > 0)
-		ob->_1e = st->_02;
-	else
-		ob->_1e = st->_00;
+	if (st->_02 != 0)
+	{
+		if (ob->_0e > 0)
+			ob->_1e = st->_02;
+		else
+			ob->_1e = st->_00;
+	}
 	if (ob->_1e == -1)
 		ob->_1e = 0;
 	ob->_04 = 1;
@@ -1002,7 +1006,7 @@ void F_BC43(objtype *ob)
 		o->_3e -= 10;
 		if (++o->_40 == 3)
 			o->_40 = 0;
-		mod16_1629(&o->_42, o->y + dy, o->x + dx, o->_40 + 0xa4, 0, 3);
 	}
+	mod16_1629(&o->_42, o->y + dy, o->x + dx, o->_40 + 0xa4, 0, 3);
 }
 
