@@ -571,28 +571,23 @@ void F_EC84(objtype *ob)
 
 /* ---- F_EDD7 ---- */
 /*
- * Keystone (16 residual bytes @0EE07-0EE17, correct length 126B, no cascade).
- * `register int dummy` claims SI so `ob` enregisters to DI and the frame stays
- * sub sp,0x6a (ob=DI, i=[bp-2], ptr=[bp-6]); `volatile int i` + buf[i++] pins i
- * to the stack and emits inc[bp-2] before ptr+=mapwidth, matching the image's
- * statement order. The residual 16 bytes are the far-deref scratch register:
- * the image computes &buf[i] into BX first (LHS-first), forcing the deref to
- * `les si` (SI free); our build, with SI held by `dummy`, is forced to `les bx`
- * (RHS-first). Reaching `les si` needs ob in DI AND SI free simultaneously --
- * a circular bc31 register-allocation dependency (ob->DI requires an SI
- * occupant; les si requires SI empty) with no pure-C lever. Was 26B before the
- * buf[i++]/volatile reorder; 16B is the floor.
+ * Byte-exact vs image 0xEDD7 (126 B). The key is that the map pointer is a
+ * SIGNED `int far *`, the same type as buf[]: with no unsigned->int conversion
+ * on the right-hand side, bc31 evaluates the &buf[i] address first (BX), so the
+ * far dereference needs a second index register and takes SI (`les si`). SI is
+ * then reserved as scratch, which leaves only DI for register variables: ob gets
+ * it and i stays on the stack at [bp-2]. An `unsigned far *` here made bc31
+ * evaluate the right-hand side first and enregister both ob and i (119 B).
+ * buf[i++] puts the increment before ptr += mapwidth, as in the image.
  */
 void F_EDD7(objtype *ob)
 {
-	register int dummy;
-	volatile int i;
-	unsigned far *ptr;
+	int i;
+	int far *ptr;
 	int buf[50];
 
-	ptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->x] >> 1) << 1) + ob->y;
-	i = 0;
-	while (i < ob->_3e + 2) {
+	ptr = (int far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->x] >> 1) << 1) + ob->y;
+	for (i = 0; i < ob->_3e + 2; ) {
 		buf[i++] = *ptr + 1;
 		ptr += mapwidth;
 	}
