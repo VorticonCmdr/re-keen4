@@ -115,7 +115,6 @@ extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 extern void	mod1_0223(char *s);			// mod1:0223 error print
 extern void	mod18_0AF1(void);			// mod18:0AF1
 extern void	mod4_21B8(void);			// mod4:21B8
-extern int	g_7b5e;					// @0x7b5e
 extern void	mod1_031D(void);			// mod1:031D
 extern void	mod18_09E5(int a);			// mod18:09E5
 extern void	mod9_0BA7(void);			// mod9:0BA7
@@ -676,7 +675,7 @@ L6FC4:
 	if (g_7af2 != 6)
 		memset(g_7ae2, 0, 8);
 	mod22_0982();
-	if (g_7b5e != 0)
+	if (tedlevel != 0)
 	{
 		if (g_7af2 == 6)
 			goto L6FC4;

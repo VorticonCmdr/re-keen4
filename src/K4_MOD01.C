@@ -21,10 +21,9 @@ char		*ParmStrings[] = {"JERK",""};	// DGROUP 0xAA
    the game _COMDEF_ region before _ca_levelbit@0x7B6E. thinktable[3] = 3 far
    ptrs = 12 B @0x7B62. Non-MOD01-used ones are char[size] placeholders (OMF
    EXTDEF is name-only; other modules keep their own type). */
-int		g_7b60;			/* 0x7B60 */
-int		g_7b5e;			/* 0x7B5E */
-int		g_7b5c;			/* 0x7B5C */
-int		g_7b5a;			/* 0x7B5A */
+boolean		tedlevel;		/* 0x7B5E (ID_US.H) */
+word		tedlevelnum;		/* 0x7B5C (ID_US.H) */
+boolean		NoWait;			/* 0x7B5A (ID_US.H) */
 char		g_7b0a[80];		/* 0x7B0A */
 char		g_7af6[20];		/* 0x7AF6 */
 int		g_7af4;			/* 0x7AF4 */
@@ -242,7 +241,7 @@ void Quit(char *error)
 	if (error && *error)
 	{
 		puts(error);
-		if (g_7b5e)
+		if (tedlevel)
 		{
 			getch();
 			execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);
@@ -251,7 +250,7 @@ void Quit(char *error)
 			bioskey(0);
 		exit(1);
 	}
-	if (!g_7b5a)
+	if (!NoWait)
 	{
 		movedata(screen,7,0xb800,0,0xfa0);
 		gotoxy(1,0x18);
@@ -320,11 +319,11 @@ void DemoLoop(void)
 	register int	si;
 			int	parm;
 
-	if (g_7b5e)
+	if (tedlevel)
 	{
 		mod3_0063();
 		mod13_0B0A();
-		g_7aea = g_7b5c;
+		g_7aea = tedlevelnum;
 		restartgame = 2;
 		for (si=1; si<_argc; si++)
 		{
@@ -466,7 +465,7 @@ void main(void)
 		g_7a9a = 1;
 	InitGame();
 	MemError();
-	if (g_7b5a || g_7b5e)
+	if (NoWait || tedlevel)
 		g_7a98 = 1;
 	DemoLoop();
 	Quit("Demo loop exited???");

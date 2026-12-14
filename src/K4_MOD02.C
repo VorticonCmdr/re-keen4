@@ -124,7 +124,7 @@ void CheckDemoState(void)
 		g_7af2 = 5;
 		return;
 	}
-	if (NoWait)
+	if (loadedgame)
 		g_7af2 = 6;
 }
 
@@ -1152,7 +1152,7 @@ void SetupGameLevel(void)
 			g_7af2 = 5;
 			return;
 		}
-		if (NoWait)
+		if (loadedgame)
 			g_7af2 = 6;
 	}
 }

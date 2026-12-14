@@ -414,7 +414,7 @@ void Func77C1(void)
 }
 
 // ---- @0792A DebugKeys dispatcher support --------------------------------
-extern int	g_3bd6, g_7b5e, g_7af2, g_6020, g_6022;
+extern int	g_3bd6, g_7af2, g_6020, g_6022;
 extern int	g_7aea, g_7aec, g_7ada, g_7ade;
 extern int	g_7ae2[];				// free-items count table
 extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
@@ -464,7 +464,7 @@ int Func792A(void)
 	}
 	if (Keyboard[18] && ingame)
 	{
-		if (g_7b5e)
+		if (tedlevel)
 			mod1_031D();
 		g_7af2 = 2;
 	}
@@ -705,14 +705,14 @@ void Func7E23(void)
 			mod14_08B6();
 			if (restartgame)
 				g_7af2 = 5;
-			else if (NoWait == 0)
+			else if (loadedgame == 0)
 				mod16_0D44();
 			if (abortgame)
 			{
 				abortgame = 0;
 				g_7af2 = 8;
 			}
-			if (NoWait)
+			if (loadedgame)
 				g_7af2 = 6;
 			lasttimecount = TimeCount;
 		}
@@ -1597,7 +1597,7 @@ void Func9308(void)
 					goto scratch;
 				if (screenfaded)
 					goto scratch;
-				if (NoWait == 0)
+				if (loadedgame == 0)
 					goto on;
 			scratch:
 				mod16_183E(&g_c63d->f46);
@@ -1665,8 +1665,8 @@ void Func9308(void)
 		else
 			Func8AC5(g_a858);
 		mod8_0157(g_a856);
-		if (NoWait)
-			NoWait = 0;
+		if (loadedgame)
+			loadedgame = 0;
 		mod16_1C51();
 		if (g_c653)
 		{
