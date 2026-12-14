@@ -62,7 +62,6 @@ extern void	vw_030D(int page),vw_00AA(int x),vw_00E7(int x);
 extern void	Func6390(void),Func6283(void),Func6616(void),
 		Func681F(void),Func699C(void),Func6A0D(void);
 
-extern byte	g_6025;					// [0x6025]
 extern byte	far fardata_2032[];			// far table @ 20320
 
 // --- Quit (@3F83) ---
@@ -72,10 +71,8 @@ extern int	bioskey(int cmd);
 extern void	mod13_1575(void);			// mod13:1575
 extern void	vw_02DD(int x);				// mod22:02DD
 extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
-extern long	g_memstat[];				// [0xa08d] four free-mem longs
 
 // --- DemoLoop (@411F) ---
-extern int	g_474a;
 extern void	mod3_0063(void),mod3_0D8F(void),mod13_0B0A(void);
 extern void	mod2_19B3(void),mod2_0FCC(void),mod2_18A1(void),mod2_1D35(void);
 extern void	mod2_1A1A(int x);
@@ -202,7 +199,7 @@ register unsigned	seg;
 	MM_SetLock(&grsegs[122],1);
 	MM_SetLock(&grsegs[123],1);
 
-	g_6025 = 0xf;
+	fontcolor = 0xf;
 
 	us_0C30();
 
@@ -295,7 +292,7 @@ void MemError(void)
 {
 	unsigned	screen;
 
-	if (g_memstat[0]+g_memstat[1]+g_memstat[2]+g_memstat[3] >= 0x4baf0L)
+	if (((long *)&mminfo)[0]+((long *)&mminfo)[1]+((long *)&mminfo)[2]+((long *)&mminfo)[3] >= 0x4baf0L)
 		return;
 	ca_10F9(0x1282);
 	screen = (unsigned)grsegs[4738];
@@ -329,12 +326,12 @@ void DemoLoop(void)
 		mod3_0063();
 		mod13_0B0A();
 		g_7aea = g_7b5c;
-		g_474a = 2;
+		restartgame = 2;
 		for (si=1; si<_argc; si++)
 		{
 			if ((parm = US_CheckParm(_argv[si],SkillStrings)) == 0xffff)
 				continue;
-			g_474a = parm+1;
+			restartgame = parm+1;
 			break;
 		}
 		mod3_0D8F();

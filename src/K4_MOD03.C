@@ -101,7 +101,6 @@ extern int	g_a848, g_a84a, g_a852;			// control info
 extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 /* open/write/close come from <io.h> via ID_HEADS.H (CM.LIB) */
 extern void	mod1_0223(char *s);			// mod1:0223 error print
-extern int	g_474a;					// @0x474a vbl adjust
 extern int	g_a85c;					// @0xa85c
 extern void	mod18_0AF1(void);			// mod18:0AF1
 extern void	mod4_21B8(void);			// mod4:21B8
@@ -639,8 +638,8 @@ void Func6F3F(void)	// @06F3F GameLoop
 	if (g_7af2 == 6)
 		goto L6FC4;
 restart:
-	g_7aee = g_474a;
-	g_474a = 0;
+	g_7aee = restartgame;
+	restartgame = 0;
 reload:
 	Func6743(1);
 	if (g_a871 != 0)

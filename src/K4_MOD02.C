@@ -8,7 +8,7 @@
 // so placeholder names are fine; signatures (arg counts) must be right.
 
 extern int	g_a5bd;				// [0xa5bd]
-extern int	g_7af4,g_7af2,g_474a;		// shared with module 1
+extern int	g_7af4,g_7af2;
 extern void	mod14_08B6(void);		// mod14:08B6
 extern void	mod3_0063(void);		// mod3:0063
 extern void	mod5_09A5(void);		// mod5:09A5
@@ -83,7 +83,7 @@ void CheckDemoState(void)
 	if (g_7af4)
 	{
 		g_7af2 = 5;
-		g_474a = 2;
+		restartgame = 2;
 		mod14_08B6();
 		mod3_0063();
 		return;
@@ -94,7 +94,7 @@ void CheckDemoState(void)
 		return;
 	}
 	mod20_2580();
-	if (g_474a)
+	if (restartgame)
 	{
 		g_7af2 = 5;
 		return;
@@ -1116,14 +1116,14 @@ void SetupGameLevel(void)
 			if (g_7af4)
 			{
 				g_7af2 = 5;
-				g_474a = 2;
+				restartgame = 2;
 				mod14_08B6();
 				mod3_0063();
 				return;
 			}
 		}
 		mod20_2580();
-		if (g_474a)
+		if (restartgame)
 		{
 			g_7af2 = 5;
 			return;
@@ -1517,7 +1517,6 @@ extern HiScore	g_highscores[];			/* 0x43c4 */
 /* USL_MeasureString (id_us_1 global @0x43bc) comes from ID_US.H (was a g_measure43bc stub) */
 extern char	g_str242[];
 extern unsigned	g_a5c8, g_a5bb;
-extern char	g_6025;
 extern void	mod16_131B(int a, int b);
 extern void	mod22_0AA4(unsigned a, unsigned b, int c);
 extern void	mod19_0CED(char *s);
@@ -1556,7 +1555,7 @@ void Func5F59(void)
 		PrintX = 0x128 - w;
 		mod19_0CED(buf);
 	}
-	g_6025 = 0xf;
+	fontcolor = 0xf;
 	bufferofs = saved;
 }
 

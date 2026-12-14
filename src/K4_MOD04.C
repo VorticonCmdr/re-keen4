@@ -599,7 +599,7 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4, g_474a,
+extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4,
 		g_a5bd, g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global)
 extern int	g_a5d0;					// view/scroll state
@@ -671,7 +671,7 @@ void Func7E23(void)
 				g_a856->f44 = 0xffff;
 			}
 			mod14_08B6();
-			if (g_474a)
+			if (restartgame)
 				g_7af2 = 5;
 			else if (g_a5bd == 0)
 				mod16_0D44();
