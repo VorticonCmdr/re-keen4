@@ -34,6 +34,9 @@ typedef word    soundnames;     // sound chunk index
 #include "ID_MM.H"
 #include "ID_CA.H"
 #include "ID_VW.H"
+/* game globals that land between ID_VW pans (C7DB-DD) and ID_RF origins (C7C9-D5) */
+extern int	g_c7d9;		/* @0xC7D9 */
+extern unsigned	g_c7d7;		/* @0xC7D7 sprite-table segment */
 #include "ID_RF.H"
 #include "ID_IN.H"
 #include "ID_SD.H"

@@ -101,7 +101,6 @@ typedef struct {			// sprite-table entry @ g_c7d7:0xf748, 0x12 bytes
 	int	f0, f2, f4, f6, f8, fa, fc, fe, f10;
 } sprtab;
 
-extern unsigned	g_c7d7;				// sprite-table segment @0xc7d7
 extern void	mod19_0D8E(unsigned long n);	// mod19:0D8E US_PrintUnsigned (hex)
 extern void	mod22_0DBC(int a, int b, int c, int d, int e);	// mod22:0DBC VWB_Bar
 extern void	mod22_0E4C(int a, int b, int c);			// mod22:0E4C draw sprite
@@ -637,7 +636,7 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_7af4,
+extern int	g_7af4,
 		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
