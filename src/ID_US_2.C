@@ -72,7 +72,7 @@ extern  ScanCode        firescan;
 		ScanCode        firescan;
 #endif
 extern  boolean         compatability;
-extern  word            cfg_c6c5, cfg_cc8f, g_7a96;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  word            cfg_c6c5, g_7a96;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  word            in_joybtnmap[];	/* CC87 (== in_joybtnmap) */
 extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
 
@@ -707,7 +707,7 @@ USL_SetOptionsText(void)
 		configi[2].flags |= ui_Disabled;
 
 	keybi[6].flags |= ui_Disabled;
-	if ((cfg_cc8f == 2) || (cfg_cc8f == 3))
+	if ((Controls[0] == 2) || (Controls[0] == 3))
 		keybi[6].flags &= ~ui_Disabled;
 
 	keybi[6].text = cfg_c6c5? "USE GRAVIS GAMEPAD (ON)" : "USE GRAVIS GAMEPAD (OFF)";

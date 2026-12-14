@@ -72,9 +72,8 @@ static	boolean		IN_Started;
 static	boolean		CapsLock;
 static	ScanCode	CurCode,LastCode;
 /* Keen 4 per-slot key-scan state (ISR). Stage-5 DGROUP globals; names TBD.
- * in_gate[] (word[4]) gates each slot; in_resA/in_resB[] (word[4]) are set when
+ * Controls[] (word[4]) gates each slot; in_resA/in_resB[] (word[4]) are set when
  * CurCode matches one of four config-key bytes. Addresses are masked fixups. */
-extern	word		in_gate[4];
 extern	byte		in_k0,in_k1,in_k2,in_k3;
 /* 6 own communals -- descending sole-decl block @CC71..CC8E (emits ascending) */
 word		in_joybtnmap[4];	/* CC87 gamepad button bit map */
@@ -203,14 +202,14 @@ static	boolean	special;
 			{
 				for (i = 0;i < 4;i++)
 				{
-					if (in_gate[i] == 0)
+					if (Controls[i] == 0)
 					{
 						if (CurCode == in_k0)
 							in_resA[i] = 1;
 						else if (CurCode == in_k1)
 							in_resB[i] = 1;
 					}
-					else if (in_gate[i] == 0)
+					else if (Controls[i] == 0)
 					{
 						if (CurCode == in_k2)
 							in_resA[i] = 1;
@@ -662,7 +661,7 @@ register	int		i,j;
 
 	for (i = 0;i < 4;i++)
 	{
-		j = in_gate[i];
+		j = Controls[i];
 		if ((j == 2) || (j == 3))
 		{
 			buttons = INL_GetJoyButtons(j - 2);
@@ -845,7 +844,7 @@ IN_ReadCursor(CursorInfo *info)
 			continue;
 
 		for (j = 0;j < 4;j++)			// Keen 4: only if a slot uses this joystick
-			if (in_gate[j] == i + 2)
+			if (Controls[j] == i + 2)
 				goto gotjoy;
 		continue;
 gotjoy:
