@@ -1,6 +1,6 @@
 /* K4_MOD09.C -- Keen 4 module 9. Assembled from 12 byte-exact drafts (tools/assemble_mod9.py). */
 #include "k4_m9.h"
-extern int	WindowX, WindowW, WindowY, WindowH;	/* window pos, name-only link to word WindowX/Y/W/H */
+extern word	WindowX, WindowW, WindowY, WindowH;	/* window pos, name-only link to word WindowX/Y/W/H */
 /* STAGE5: real far-string bytes TBD (placeholder initializers) */
 /* The 4 end-text far blocks live in FARSTR.OBJ as separate paragraph-aligned FAR_DATA segments
    (paragraphs 0x1fa6/1fac/1fb1/1fb3), so far-ptr refs resolve to paragraph:0 like the image; bcc
