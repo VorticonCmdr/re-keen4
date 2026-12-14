@@ -4,7 +4,7 @@
 typedef struct { word p0[10]; int _14; } other;   /* g_7af0 target */
 extern int g_13dc[], g_140c[], g_13f4[], g_13d4[], g_7ae2[];
 extern int g_98c, g_98e, g_11a2;
-int g_7b60;		/* 0x7B60 tentative def; MOD01 refs via ID_VW.H extern -> placed high in MOD01 region */
+int nopanflag;		/* 0x7B60 tentative def; MOD01 refs via ID_VW.H extern -> placed high in MOD01 region */
 
 /* cross-module callees (real prototypes; far-ptr params required) */
 extern void far M1_0223(char *s);
@@ -859,7 +859,7 @@ void F_D43D(objtype *ob)
 	g_c9a5 = o2->_12;
 	g_c9a3 = o2->_24 - ob->_28 - 0x10;
 	M6_0B49(ob);
-	if (g_7b60) {
+	if (nopanflag) {
 		ob->_0a &= 0xff80;
 		ob->_0a |= o2->_0a & 0x7f;
 	} else {

@@ -33,7 +33,5 @@ char g_cbbd[74];
 char g_lastobj[1];
 char g_objfreelist[1];
 char TEDDeath[1];
-int vblsyncflag;	/* ID_VW_A.ASM WORD; TODO proper ID_VW BSS home */
-int nopanflag;		/* ID_VW_A.ASM WORD; TODO proper ID_VW BSS home */
 
 /* ---- function stubs ---- */

@@ -62,7 +62,7 @@ extern  boolean         oldshooting;
 extern  ScanCode        firescan;
 //      Keen 4 config fields (addresses are DGROUP fixups; names are placeholders
 //      pending the Stage 5 data map - only the read sizes/order must match the image)
-extern  word            g_7a96, cfg_c6c5;
+extern  word            vblsyncflag, cfg_c6c5;
 /* cfg_e880..e886 are the two words of USL_LoadGame@E880 / USL_SaveGame@E884 (far
  * ptrs). US_Setup zeros them word-by-word; alias so there's no duplicate storage. */
 #define cfg_e880 (*((word *)&USL_LoadGame))
@@ -270,7 +270,7 @@ USL_ReadConfig(void)
 		read(file,&compatability,sizeof(compatability));
 		read(file,&oldshooting,sizeof(oldshooting));
 		read(file,&cfgfire,sizeof(cfgfire));
-		read(file,&g_7a96,sizeof(g_7a96));
+		read(file,&vblsyncflag,sizeof(vblsyncflag));
 		read(file,&oldshooting,sizeof(oldshooting));
 		read(file,&firescan,sizeof(firescan));
 		read(file,&cfg_c6c5,sizeof(cfg_c6c5));
@@ -325,7 +325,7 @@ USL_WriteConfig(void)
 		write(file,&compatability,sizeof(compatability));
 		write(file,&oldshooting,sizeof(oldshooting));
 		write(file,&AdLibPresent,sizeof(AdLibPresent));
-		write(file,&g_7a96,sizeof(g_7a96));
+		write(file,&vblsyncflag,sizeof(vblsyncflag));
 		write(file,&oldshooting,sizeof(oldshooting));
 		write(file,&firescan,sizeof(firescan));
 		write(file,&cfg_c6c5,sizeof(cfg_c6c5));

@@ -35,7 +35,7 @@
 /* 0x7B60 game flag (MOD01/MOD07); extern here (between ID_CA.H and ID_US.H in
    ID_HEADS.H) so MOD01's reference places the communal just below the cachebox
    ptrs at 0x7B62 and above the ID_US.H flags. Def lives in K4_MOD07.C. */
-extern int	g_7b60;
+extern int	nopanflag;
 
 //===========================================================================
 

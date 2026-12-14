@@ -72,7 +72,7 @@ extern  ScanCode        firescan;
 		ScanCode        firescan;
 #endif
 extern  boolean         compatability;
-extern  word            cfg_c6c5, g_7a96;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  word            cfg_c6c5, vblsyncflag;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  word            in_joybtnmap[];	/* CC87 (== in_joybtnmap) */
 extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
 
@@ -699,7 +699,7 @@ USL_SetOptionsText(void)
 {
 	optionsi[0].text = showscorebox? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
 	optionsi[1].text = oldshooting? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
-	optionsi[2].text = g_7a96? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
+	optionsi[2].text = vblsyncflag? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
 	optionsi[3].text = compatability? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 
 	configi[2].flags &= ~ui_Disabled;
@@ -734,8 +734,8 @@ USL_JerkyCustom(UserCall call,UserItem far *item)
 	if (call != uic_SetupCard)
 		return(false);
 
-	g_7a96 ^= 1;
-	USL_CtlDialog(g_7a96? "Jerky motion fix enabled" : "Jerky motion fix disabled",
+	vblsyncflag ^= 1;
+	USL_CtlDialog(vblsyncflag? "Jerky motion fix enabled" : "Jerky motion fix disabled",
 					"Press any key",nil);
 	USL_SetOptionsText();
 	return(true);

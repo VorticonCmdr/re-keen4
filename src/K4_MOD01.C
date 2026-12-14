@@ -46,7 +46,7 @@ char		g_7a9e[2];		/* 0x7A9E */
 char		g_7a9c[2];		/* 0x7A9C */
 int		g_7a9a;			/* 0x7A9A */
 int		g_7a98;			/* 0x7A98 */
-int		g_7a96;			/* 0x7A96 flag set on an unrecognised parm */
+int		vblsyncflag;			/* 0x7A96 flag set on an unrecognised parm */
 
 extern void	us_078E(void),mm_0439(void),vw_0003(void),rf_0008(void),
 		in_07A2(void),sd_081A(void),us_053B(void),us_0905(void),
@@ -162,7 +162,7 @@ register unsigned	seg;
 
 	for (i=1; i<_argc; i++)
 		if (!US_CheckParm(_argv[i],ParmStrings))
-			g_7a96 = 1;
+			vblsyncflag = 1;
 
 	us_078E();
 	mm_0439();
@@ -343,7 +343,7 @@ void DemoLoop(void)
 		switch (di++)
 		{
 		case 0:
-			if (g_7b60)
+			if (nopanflag)
 				mod2_19B3();
 			else
 				mod2_0FCC();
