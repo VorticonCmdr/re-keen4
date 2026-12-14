@@ -1464,7 +1464,6 @@ extern void	mod13_09A8(int chunk);		// mod13:09A8 CA_CacheGrChunk
 extern void	mod22_0152(void), mod22_016F(void);	// mod22:0152 / 016F
 extern void	mod14_0FA0(long a, int b);	// mod14:0FA0
 extern void	mod18_0B56(int a, int song);	// mod18:0B56 SD_StartMusic
-extern int	g_a871;			// music-on flag / reload-title flag (MusicMode->MusicMode)
 int	g_396[20] = {0,4,3,3,2,2,4,3,1,1,1,2,2,2,2,2,2,1,3,-1};	// per-level song table @0x396
 
 //===========================================================================
@@ -1491,9 +1490,9 @@ void Func9209(unsigned level)
 	mod15_0F6D(0);
 	mod13_09A8(song + 0x9c);
 	mod15_0F6D(1);
-	if (g_a871 == 0)
+	if (mmerror == 0)
 		goto startit;
-	g_a871 = 0;
+	mmerror = 0;
 	if (g_3bd6 != 0)
 		return;
 	mod19_1046(0x14, 8);

@@ -5,7 +5,25 @@
 #include "ID_HEADS.H"
 #pragma hdrstop
 
-/* MOD03 game globals 0xA838-0xA846 (after bufferofs), descending sole-decl */
+struct obj;			/* completed below; needed for the obj* globals here */
+
+/* MOD03 game globals 0xA838-0xA860 (after bufferofs), descending sole-decl.
+   A848-A856 is the shared 14-byte control block (IN_ReadControl writes it via
+   &g_a848); kept as 7 contiguous ints so no module's field codegen changes.
+   g_a84c/g_a84e are the unreferenced x/y slots. */
+int		g_a860;		/* A860 */
+int		g_a85e;		/* A85E */
+int		g_a85c;		/* A85C */
+struct obj	*g_a85a;	/* A85A */
+struct obj	*g_a858;	/* A858 */
+struct obj	*g_a856;	/* A856 */
+int		g_a854;		/* A854 (control.dir) */
+int		g_a852;		/* A852 (control.yaxis) */
+int		g_a850;		/* A850 (control.xaxis) */
+int		g_a84e;		/* A84E (control.y) */
+int		g_a84c;		/* A84C (control.x) */
+int		g_a84a;		/* A84A (control.button1) */
+int		g_a848;		/* A848 (control.button0) */
 int		g_a846;		/* A846 */
 int		g_a844;		/* A844 */
 long		g_a840;		/* A840 */
@@ -40,9 +58,7 @@ typedef struct obj {
 	struct obj	*next;		/* 0x48 */
 	int		f4a;		/* 0x4a */
 } obj;					/* size 0x4c */
-extern obj	*g_a856, *g_a858, *g_a85a;	// object list heads
 extern int	g_7af0;				// @0x7af0
-extern int	g_a871;				// out-of-memory flag @0xa871
 
 extern int	mod13_0132(int handle, void far *buf, unsigned long count);	// write
 extern int	mod13_00E6(int handle, void far *buf, unsigned long count);	// read
@@ -83,7 +99,6 @@ extern long	mod15_0EEF(void);			// mod15:0EEF free mem
 extern void	mod13_10F9(int chunk);			// mod13:10F9
 extern void	mod22_0C62(int a, int b, int c);	// mod22:0C62
 extern void	mod1_0000(char *a, unsigned *b, unsigned *c);	// mod1:0000
-extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
 extern int	g_7af2;					// @0x7af2
 extern char	g_244[];				// "DEMO?.CK4" @0x244
 extern char far	*g_6020fp;				// far ptr @0x6020
@@ -97,11 +112,9 @@ extern char far	*g_18f4[];				// level-name far-ptr table @0x18f4
 extern char	g_7ae2[];				// @0x7ae2
 extern void	mod22_0F83(int x1, int x2, int y, int c);	// VWB_Hlin
 extern void	mod22_0FCC(int y1, int y2, int x, int c);	// VWB_Vlin
-extern int	g_a848, g_a84a, g_a852;			// control info
 extern void	mod14_09CC(int a, void *b);		// mod14:09CC ReadControl
 /* open/write/close come from <io.h> via ID_HEADS.H (CM.LIB) */
 extern void	mod1_0223(char *s);			// mod1:0223 error print
-extern int	g_a85c;					// @0xa85c
 extern void	mod18_0AF1(void);			// mod18:0AF1
 extern void	mod4_21B8(void);			// mod4:21B8
 extern int	g_7b5e;					// @0x7b5e
@@ -214,9 +227,9 @@ int Func6390(int handle)
 	ca_levelbit >>= 1;
 	ca_levelnum--;
 	Func6743(0);
-	if (g_a871)
+	if (mmerror)
 	{
-		g_a871 = 0;
+		mmerror = 0;
 		mod19_1046(0x14, 8);
 		PrintY += 0x14;
 		mod19_0EB1("Not enough memory\nto load game!");
@@ -230,9 +243,9 @@ int Func6390(int handle)
 	mod15_0F6D(1);
 	MM_GetPtr(&bp_c, (unsigned long)bp_a);
 	mod15_0F6D(0);
-	if (g_a871)
+	if (mmerror)
 	{
-		g_a871 = 0;
+		mmerror = 0;
 		mod19_1046(0x14, 8);
 		PrintY += 0x14;
 		mod19_0EB1("Not enough memory\nto load game!");
@@ -414,7 +427,7 @@ load_name:
 	mod13_182D(g_7b0a);
 do_lock:
 	mod15_0F6D(1);
-	if (g_a871 == 0 && si)
+	if (mmerror == 0 && si)
 		Func66F1();
 }
 
@@ -441,7 +454,7 @@ void Func681F(char *di, int arg8)
 				mod15_0A5B(&grsegs[115 + si], 3);
 			else
 			{
-				g_a871 = 0;
+				mmerror = 0;
 				g_a838 = 5;
 				break;
 			}
@@ -642,11 +655,11 @@ restart:
 	restartgame = 0;
 reload:
 	Func6743(1);
-	if (g_a871 != 0)
+	if (mmerror != 0)
 	{
 		if (g_7aea != 0)
 		{
-			g_a871 = 0;
+			mmerror = 0;
 			mod19_1046(0x14, 8);
 			PrintY += 0x14;
 			mod19_0EB1("Insufficient memory\nto load level!");
@@ -655,7 +668,7 @@ reload:
 			g_7aea = 0;
 			Func6743(1);
 		}
-		if (g_a871 != 0)
+		if (mmerror != 0)
 			mod1_0223("GameLoop: Insufficient memory to load world map!");
 	}
 L6FC4:
