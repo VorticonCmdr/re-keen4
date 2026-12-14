@@ -77,6 +77,7 @@
 #define	readstat()	inportb(0x388)
 
 //	Global variables
+	word		sqSoftVol;			// communal @0xE77C (FX-soften gate is SoundBlasterPresent, not this)
 	boolean		SoundSourcePresent,SoundBlasterPresent,AdLibPresent,
 				NeedsDigitized,NeedsMusic;
 	SDMode		SoundMode;
@@ -116,7 +117,6 @@ static	word			alBlock;
 static	longword		alLengthLeft;
 static	longword		alTimeCount;
 static	Instrument		alZeroInst;
-word			sqSoftVol;			// communal @0xE772 (FX-soften gate is SoundBlasterPresent, not this)
 
 // This table maps channel numbers to carrier and modulator op cells
 static	byte			carriers[9] =  { 3, 4, 5,11,12,13,19,20,21},
