@@ -73,7 +73,7 @@ extern  ScanCode        firescan;
 #endif
 extern  boolean         compatability;
 extern  word            cfg_c6c5, cfg_cc8f, g_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
-extern  word            cj_buttonmap[];
+extern  word            in_joybtnmap[];	/* CC87 (== in_joybtnmap) */
 extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
 extern  word            cfg_c6cb;
 extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
@@ -1060,7 +1060,7 @@ USL_CJButtons(char *prompt,char *s2,int numbuttons)
 		USL_DrawString(":");
 		s = "?";
 		for (j = 0;j < numbuttons;j++)
-			if (cj_buttonmap[j] == i)
+			if (in_joybtnmap[j] == i)
 				s = cj_buttonlabels[j];
 		px = 0x82;
 		USL_DrawString(s);
@@ -1104,9 +1104,9 @@ USL_CJGetButton(int numbuttons,char *name)
 			continue;
 		b--;
 		for (i = 0;i < numbuttons;i++)
-			if (cj_buttonmap[i] == b)
+			if (in_joybtnmap[i] == b)
 				goto again;
-		cj_buttonmap[numbuttons] = b;
+		in_joybtnmap[numbuttons] = b;
 		return(true);
 again: ;
 	}
