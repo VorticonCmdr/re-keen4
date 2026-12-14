@@ -570,16 +570,30 @@ void F_EC84(objtype *ob)
 }
 
 /* ---- F_EDD7 ---- */
+/*
+ * Keystone (16 residual bytes @0EE07-0EE17, correct length 126B, no cascade).
+ * `register int dummy` claims SI so `ob` enregisters to DI and the frame stays
+ * sub sp,0x6a (ob=DI, i=[bp-2], ptr=[bp-6]); `volatile int i` + buf[i++] pins i
+ * to the stack and emits inc[bp-2] before ptr+=mapwidth, matching the image's
+ * statement order. The residual 16 bytes are the far-deref scratch register:
+ * the image computes &buf[i] into BX first (LHS-first), forcing the deref to
+ * `les si` (SI free); our build, with SI held by `dummy`, is forced to `les bx`
+ * (RHS-first). Reaching `les si` needs ob in DI AND SI free simultaneously --
+ * a circular bc31 register-allocation dependency (ob->DI requires an SI
+ * occupant; les si requires SI empty) with no pure-C lever. Was 26B before the
+ * buf[i++]/volatile reorder; 16B is the floor.
+ */
 void F_EDD7(objtype *ob)
 {
 	register int dummy;
-	int i;
+	volatile int i;
 	unsigned far *ptr;
 	int buf[50];
 
 	ptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->x] >> 1) << 1) + ob->y;
-	for (i = 0; i < ob->_3e + 2; i++) {
-		buf[i] = *ptr + 1;
+	i = 0;
+	while (i < ob->_3e + 2) {
+		buf[i++] = *ptr + 1;
 		ptr += mapwidth;
 	}
 	mod16_0F13(buf, 1, ob->y, ob->x, 1, ob->_3e + 2);

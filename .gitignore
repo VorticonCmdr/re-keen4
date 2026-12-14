@@ -3,3 +3,4 @@ game/
 work/
 build/
 __pycache__/
+.claude/
