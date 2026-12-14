@@ -24,8 +24,8 @@ SCREENWIDTH	=	64
 
 ; graphics-chunk start indices (feed grsegs[]; folded into DGROUP fixups).
 ; TODO(stage5): confirm against the Keen 4 GFXE_CK4 enum.
-STARTTILE16	=	0
-STARTTILE16M	=	0
+STARTTILE16	=	523
+STARTTILE16M	=	1819
 INTILE		=	044A6h
 
 MACRO	WORDOUT
