@@ -106,6 +106,48 @@ def build_pubdef(segidx, pubs):
     rec.append(chk)
     return bytes(rec)
 
+# --- Stage-6 _DATA aliases: zero-byte PUBDEFs into DGROUP (_DATA already byte-exact) ---
+# Each maps a bogus BSS stub name (deleted from K4_STUBS.C) onto the real _DATA symbol
+# already present at that module-relative _DATA offset. groupidx=DGROUP(1), segidx=_DATA(2).
+DATA_ALIASES = {
+ 'K4_MOD02': [('_g_str242', 0x54)],       # @img 0x0242
+ 'K4_MOD04': [('_firescan', 0x00)],       # @img 0x0394 (== _g_394)
+ 'ID_IN':    [('_g_3bd6', 20)],           # @img 0x3BD6 (== _DemoMode)
+ 'ID_US_1':  [('_g_highscores', 16)],     # @img 0x43C4 (== _Scores)
+ 'ID_VW_A':  [('_arr5fd2', 4102),         # @img 0x5FD2 (== _shifttabletable)
+              ('_g_6020', 4180),          # @img 0x6020 (== _px)
+              ('_g_6022', 4182)],         # @img 0x6022 (== _py)
+}
+
+def data_segidx(objfile):
+    m = list(omf.read('build/%s.OBJ'%objfile))[0]
+    for k,(sn,off,si) in m.publics.items():
+        if sn == '_DATA': return si
+    return None
+
+def build_data_pubdef(segidx, pubs, groupidx=1):
+    body = bytearray([groupidx, segidx])
+    for nm, off in pubs:
+        b = nm.encode('ascii'); body.append(len(b)); body += b
+        body += struct.pack('<H', off); body.append(0x00)
+    rec = bytearray([0x90]) + struct.pack('<H', len(body)+1) + body
+    rec.append((-sum(rec)) & 0xFF)
+    return bytes(rec)
+
+def inject_data(objfile, pubs):
+    path = 'build/%s.OBJ'%objfile
+    d = bytearray(open(path,'rb').read())
+    segidx = data_segidx(objfile)
+    assert segidx is not None, "no _DATA seg in %s"%objfile
+    pos = 0; modend = None
+    while pos < len(d):
+        typ = d[pos]; ln = struct.unpack_from('<H', d, pos+1)[0]
+        if typ in (0x8A, 0x8B): modend = pos; break
+        pos += 3 + ln
+    assert modend is not None, "no MODEND in %s"%objfile
+    d[modend:modend] = build_data_pubdef(segidx, pubs)
+    open(path,'wb').write(d)
+
 def inject(objfile, pubs):
     path = 'build/%s.OBJ'%objfile
     d = bytearray(open(path,'rb').read())
@@ -147,3 +189,18 @@ for num, pubs in sorted(bymod.items()):
 print("TOTAL injected: %d function aliases across %d modules" %
       (sum(len(set(n for n,_ in p)) for p in bymod.values()), len(bymod)))
 print("skipped (not a clean _TEXT public -- static/keystone/data): %d" % len(miss))
+
+# _DATA aliases (DGROUP PUBDEFs) -- inject only for names actually left undefined
+undef_data = set()
+for p in glob.glob('build/*.OBJ'):
+    for mm in omf.read(p):
+        for e in mm.externs:
+            if not e: continue
+            undef_data.add(e if e.startswith('_') else '_'+e)
+dcount = 0
+for obj, pubs in DATA_ALIASES.items():
+    use = [(nm, off) for nm, off in pubs if nm in undef_data]
+    if use:
+        inject_data(obj, use); dcount += len(use)
+        print("injected %d _DATA aliases into %s: %s" % (len(use), obj, [n for n,_ in use]))
+print("TOTAL _DATA aliases injected: %d" % dcount)

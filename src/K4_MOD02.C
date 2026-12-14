@@ -33,6 +33,7 @@ unsigned	g_a0b1;			/* A0B1 */
 unsigned	g_a0af;			/* A0AF */
 unsigned	g_a0ad;			/* A0AD */
 unsigned	g_a0ab;			/* A0AB */
+byte		g_a0aa;			/* A0AA (filler byte) */
 byte		g_a0a9;			/* A0A9 */
 int		g_a0a7;			/* A0A7 */
 unsigned	g_a0a5;			/* A0A5 */

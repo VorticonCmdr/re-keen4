@@ -4,7 +4,6 @@
    replaced by real per-module data (Stage 5) to reach RESULT: MATCH. */
 
 /* ---- data stubs (tentative, wrong position) ---- */
-char arr5fd2[1];
 char arrA[1];
 char arrB[1];
 char arttext[1];
@@ -22,11 +21,7 @@ char cfg_e882[2];
 char cfg_e884[2];
 char cfg_e886[2];
 char cj_buttonmap[1];
-char firescan[1];	/* ScanCode; was ID_US_2 non-KEEN local, now extern under KEEN */
-char g_3bd6[1];
-char g_6020[1];
 char g_6020fp[1];
-char g_6022[1];
 char g_7b6e[2];
 char g_a848[2];
 char g_a84a[2];
@@ -113,10 +108,8 @@ char g_cb39[2];
 char g_cb3d[2];
 char g_cb41[2];
 char g_cbbd[2];
-char g_highscores[1];
 char g_lastobj[1];
 char g_objfreelist[1];
-char g_str242[1];
 char in_gate[1];
 char in_k0[1];
 char in_k1[1];
