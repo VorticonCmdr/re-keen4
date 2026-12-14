@@ -2,7 +2,6 @@
 // Reconstructed from the image (no source sibling). Stage 4.
 #include "ID_HEADS.H"
 #pragma hdrstop
-extern unsigned	g_a5d0;
 
 /* K4_MOD02 game communals 0xA0A1..0xA5AF: SOLE declaration (all scattered
    externs removed), DESCENDING address order so bc31 -Fc emits them ascending
@@ -1033,7 +1032,7 @@ void SetupGameLevel(void)
 
 	flag = 0;
 	mod13_1575();
-	colors[0x10] = g_a5d0;
+	colors[0x10] = bordercolor;
 	asm	mov	ax,ds
 	asm	mov	es,ax
 	asm	mov	dx,offset colors
@@ -1093,9 +1092,9 @@ void SetupGameLevel(void)
 		asm	mov	ax,ss
 		asm	mov	ds,ax
 	}
-	pal_208[0x10] = g_a5d0;
-	pal_208[0x21] = g_a5d0;
-	pal_208[0x10] = g_a5d0;
+	pal_208[0x10] = bordercolor;
+	pal_208[0x21] = bordercolor;
+	pal_208[0x10] = bordercolor;
 	asm	mov	ax,ds
 	asm	mov	es,ax
 	asm	mov	dx,offset pal_208
@@ -1425,7 +1424,7 @@ void ScalerDriver(void)
 }
 
 extern char	colors[];
-extern unsigned	g_a5d0, g_a5d2;
+extern unsigned	g_a5d2;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
 extern void	mod13_1575(void);
@@ -1436,7 +1435,7 @@ extern void	mod16_0132(void);
 
 void PlayEndSequence(void)
 {
-	colors[0x10] = g_a5d0;
+	colors[0x10] = bordercolor;
 	asm	mov	ax,ds
 	asm	mov	es,ax
 	asm	mov	dx,offset colors
@@ -1455,7 +1454,7 @@ void PlayEndSequence(void)
 	bufferofs = 0x8000;
 	mod22_035C(0, 0, 0x6c);
 	mod13_1575();
-	pal_1ee[0x10] = g_a5d0;
+	pal_1ee[0x10] = bordercolor;
 	asm	mov	ax,ds
 	asm	mov	es,ax
 	asm	mov	dx,offset pal_1ee

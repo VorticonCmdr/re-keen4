@@ -149,4 +149,3 @@ char TEDDeath[1];
 char vblsyncflag[1];
 
 /* ---- function stubs ---- */
-char g_a5d0[2];

@@ -602,7 +602,6 @@ extern obj	*g_a856;				// secondary object ptr @0xa856
 extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4,
 		g_a5bd, g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global)
-extern int	g_a5d0;					// view/scroll state
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -693,7 +692,7 @@ void Func7E23(void)
 			while (LastScan != 1)
 				;
 			mod22_00AA(2);
-			mod22_00E7(g_a5d0);
+			mod22_00E7(bordercolor);
 			mod16_0D44();
 			mod14_08B6();
 			lasttimecount = TimeCount;
