@@ -32,6 +32,5 @@ char g_cb41[124];
 char g_cbbd[74];
 char g_lastobj[1];
 char g_objfreelist[1];
-char TEDDeath[1];
 
 /* ---- function stubs ---- */

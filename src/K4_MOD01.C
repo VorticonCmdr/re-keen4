@@ -265,12 +265,12 @@ void Quit(char *error)
 /*
 =====================
 =
-= RunTED  (@407D) - shut down and launch the TED5 level editor
+= TEDDeath  (@407D) - shut down and launch the TED5 level editor
 =
 =====================
 */
 
-void RunTED(void)
+void TEDDeath(void)
 {
 	ShutdownId();
 	execlp("TED5.EXE","TED5.EXE","/LAUNCH",NULL);
@@ -333,7 +333,7 @@ void DemoLoop(void)
 			break;
 		}
 		mod3_0D8F();
-		RunTED();
+		TEDDeath();
 	}
 
 	di = 0;
