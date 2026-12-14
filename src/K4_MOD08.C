@@ -573,6 +573,7 @@ void F_EC84(objtype *ob)
 /* ---- F_EDD7 ---- */
 void F_EDD7(objtype *ob)
 {
+	register int dummy;
 	int i;
 	unsigned far *ptr;
 	int buf[50];
