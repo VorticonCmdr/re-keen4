@@ -203,7 +203,7 @@ void F_BFD5(objtype *ob)
 /* ---- F_C105 (@0xC105) ---- */
 void F_C105(objtype *ob)
 {
-	if (g_a854 == 8 && !g_c64b && !g_c647 && g_c643) {
+	if (g_a854 != 8 || g_c64b || g_c647 || g_c643) {
 		ob->_3e = ob->_40 = 0;
 		ob->_1c = (statetype *)0x98c;
 		F_BFD5(ob);
@@ -231,9 +231,11 @@ void F_C105(objtype *ob)
 /* ---- F_C1CC (@0xC1CC) ---- */
 void F_C1CC(objtype *ob)
 {
-	if (g_7af4) g_7af2 = 8;
-	M14_08B6();
-	if (g_a854 == 8 && !g_c64b && g_c647) {
+	if (g_7af4) {
+		g_7af2 = 8;
+		M14_08B6();
+	}
+	if (g_a854 != 8 || g_c64b || g_c647) {
 		ob->_3e = ob->_40 = 0;
 		ob->_1c = (statetype *)0xba8;
 	}
@@ -518,7 +520,7 @@ void F_CA39(objtype *ob)
 void F_CA65(objtype *ob)
 {
 	if (g_cb3d) {
-		if (!g_c64b && g_cb3d <= 9)
+		if (g_c64b || g_cb3d <= 9)
 			M6_1394(ob);
 		else
 			M6_1296(ob);
@@ -633,9 +635,8 @@ void F_CCF9(objtype *ob)
 	}
 	switch (g_a852) {
 	case 0: ob->_1c = (statetype *)0xef0; ob->_10 = 0; break;
-	case 1: ob->_1c = (statetype *)0xf68; ob->_10 = 1; break;
+	case 1: ob->_1c = (statetype *)0xf68; ob->_10 = 1; F_CD8C(ob); break;
 	}
-	F_CD8C(ob);
 	F_CB9D(ob);
 }
 
@@ -1122,13 +1123,11 @@ void F_DCE9(objtype *ob)
 		ob->_14 = 0;
 		if ((ob->_36 & 0xfff8) == 8)
 			F_D159();
-		else if (ob->_36 == 0x19) {
-			if (!g_cb3d) {
-				ob->_18 = -0x30;
-				g_cb3d = 0x18;
-				M18_09E5(7);
-				M6_120A(ob, 0x112a);
-			}
+		else if (ob->_36 != 0x19 || !g_cb3d) {
+			ob->_18 = -0x30;
+			g_cb3d = 0x18;
+			M18_09E5(7);
+			M6_120A(ob, 0x112a);
 		}
 	}
 	M16_1629((char *)ob + 0x46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
@@ -1146,6 +1145,6 @@ void F_DDD9(objtype *ob)
 		ob->_32--;
 		ob->_06 = 1;
 		M6_120A(ob, 0xc3e);
-		M16_1629((char *)ob + 0x46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
 	}
+	M16_1629((char *)ob + 0x46, ob->_0a, ob->_0c, ob->_1e, 0, ob->_20);
 }
