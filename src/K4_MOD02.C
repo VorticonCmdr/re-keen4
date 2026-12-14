@@ -1588,7 +1588,7 @@ void InsertHighScore(long score, unsigned count)
 		 || (g_highscores[i].score == newentry.score
 		     && g_highscores[i].count < newentry.count))
 		{
-			for (j = 8; j > i; j--)
+			for (j = 8; --j > i; )
 				g_highscores[j] = g_highscores[j - 1];
 			g_highscores[i] = newentry;
 			insertpos = i;
