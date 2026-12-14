@@ -4,8 +4,8 @@
    replaced by real per-module data (Stage 5) to reach RESULT: MATCH. */
 
 /* ---- data stubs (tentative, wrong position) ---- */
-char arrA[1];
-char arrB[1];
+unsigned arrA[18];
+unsigned arrB[18];
 char arttext[1];
 char cfg_a5c7[2];
 char cfg_c6bb[2];
