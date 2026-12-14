@@ -1007,7 +1007,7 @@ void Func8833(void)
 	mod18_09E5(0x22);
 	g_a877 = 0x10;
 	g_a875 = 0;
-	mod16_0C3B(0x1519, 0x715);
+	mod16_0C3B(Func8669);
 	while (1)
 	{
 		mod16_1C51();
@@ -1024,7 +1024,7 @@ void Func8833(void)
 	mod18_09E5(0x23);
 	g_a877 -= 0x10;
 	g_a875 = 1;
-	mod16_0C3B(0x1519, 0x715);
+	mod16_0C3B(Func8669);
 	while (1)
 	{
 		mod16_1C51();

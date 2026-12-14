@@ -46,6 +46,7 @@ struct pt { int y, x; };
 extern objtype *g_a856;
 extern int g_a5b1;
 extern int g_3bd6;
+extern byte far grneeded[];
 extern byte g_7b6e;
 extern word g_c7d7;
 extern int g_c64f;

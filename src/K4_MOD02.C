@@ -1295,6 +1295,7 @@ extern unsigned	g_a5b3,g_a5b5,panadjust,g_a0fd,g_a0f7;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
+extern char far ck4_story[];
 void BuildStoryPage(void)
 {
 	char far	*src;		/* bp-4:bp-2 */
@@ -1307,7 +1308,7 @@ void BuildStoryPage(void)
 	PrintY = 1;
 	bufferofs = 0;
 	panadjust = 0;
-	src = (char far *)MK_FP(0x1f32, 0);
+	src = ck4_story;
 	g_a0fd = 0;
 	while (*src != 0)
 	{

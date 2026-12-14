@@ -25,7 +25,7 @@ void F_DE5B(void)
 		return;
 	}
 	mod6_118C(g_a856, 0x1474);
-	*(byte far *)MK_FP(0x2a88, 0x81) |= g_7b6e;
+	grneeded[0x81] |= g_7b6e;
 }
 
 /* ---- F_DED0 ---- */
