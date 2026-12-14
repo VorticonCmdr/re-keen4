@@ -11,8 +11,6 @@ struct obj;			/* completed below; needed for the obj* globals here */
    A848-A856 is the shared 14-byte control block (IN_ReadControl writes it via
    &g_a848); kept as 7 contiguous ints so no module's field codegen changes.
    g_a84c/g_a84e are the unreferenced x/y slots. */
-int		g_a860;		/* A860 */
-int		g_a85e;		/* A85E */
 int		g_a85c;		/* A85C */
 struct obj	*g_a85a;	/* A85A */
 struct obj	*g_a858;	/* A858 */
@@ -462,14 +460,14 @@ void Func681F(char *di, int arg8)
 	}
 	mod19_1046(0x1a, 8);
 	if (grsegs[115 + 0])
-		mod22_0C62(WindowX, g_a860, 0x73);
+		mod22_0C62(WindowX, WindowY, 0x73);
 	else
 		g_a838 = 5;
 	grneeded[0x73] &= ~ca_levelbit;
 	WindowW -= 0x30;
 	WindowX += 0x30;
 	mod1_0000(di, &bp_2, &bp_4);
-	PrintY += ((g_a85e - bp_4) >> 1) - 4;
+	PrintY += ((WindowH - bp_4) >> 1) - 4;
 	mod19_0EB1(di);
 	mod22_0A84();
 	g_a83c = g_a840 = (unsigned)arg8 / 6;
@@ -479,7 +477,7 @@ void Func681F(char *di, int arg8)
 		return;
 	g_a838 = 5;
 	if (grsegs[120])
-		mod22_0C62(WindowX - 0x18, g_a860 + 0x28, 0x78);
+		mod22_0C62(WindowX - 0x18, WindowY + 0x28, 0x78);
 	mod22_0A84();
 }
 
@@ -495,7 +493,7 @@ void Func699C(void)
 	g_a840 = g_a83c;
 	if (grsegs[116 + (int)g_a838])
 	{
-		mod22_0C62(WindowX - 0x18, g_a860 + 0x28, (int)g_a838 + 0x74);
+		mod22_0C62(WindowX - 0x18, WindowY + 0x28, (int)g_a838 + 0x74);
 		mod22_0A84();
 	}
 	g_a838++;

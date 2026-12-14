@@ -1,6 +1,6 @@
 /* K4_MOD09.C -- Keen 4 module 9. Assembled from 12 byte-exact drafts (tools/assemble_mod9.py). */
 #include "k4_m9.h"
-extern int	WindowX, WindowW;	/* window pos, name-only link to word WindowX/W */
+extern int	WindowX, WindowW, WindowY, WindowH;	/* window pos, name-only link to word WindowX/Y/W/H */
 /* STAGE5: real far-string bytes TBD (placeholder initializers) */
 /* The 4 end-text far blocks live in FARSTR.OBJ as separate paragraph-aligned FAR_DATA segments
    (paragraphs 0x1fa6/1fac/1fb1/1fb3), so far-ptr refs resolve to paragraph:0 like the image; bcc
@@ -258,7 +258,7 @@ void F_F497(void)
 	mod13_182D(0);
 	mod22_0982();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX, g_a860, 0x72);
+	mod22_0C62(WindowX, WindowY, 0x72);
 	PrintY += 6;
 	WindowW -= 0x30;
 	WindowX += 0x30;
@@ -273,7 +273,7 @@ void F_F497(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
 	WindowW -= 0x30;
 	PrintY += 0xc;
 	if (mapon == 7)
@@ -284,7 +284,7 @@ void F_F497(void)
 	mod23_0AD7(0x1e);
 	mod14_08B6();
 	mod14_0EED();
-	mod22_0C62(WindowX + WindowW, g_a860, 0x70);
+	mod22_0C62(WindowX + WindowW, WindowY, 0x70);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
 	mod14_08B6();
@@ -311,7 +311,7 @@ void F_F62B(void)
 	mod22_0982();
 	mod4_20B9(-1);
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX, g_a860, 0x6e);
+	mod22_0C62(WindowX, WindowY, 0x6e);
 	PrintY += 6;
 	WindowW -= 0x30;
 	WindowX += 0x30;
@@ -322,7 +322,7 @@ void F_F62B(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX, g_a860, 0x6e);
+	mod22_0C62(WindowX, WindowY, 0x6e);
 	PrintY += 6;
 	WindowW -= 0x30;
 	WindowX += 0x30;
@@ -333,7 +333,7 @@ void F_F62B(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
 	WindowW -= 0x30;
 	PrintY += 0xc;
 	_fstrcpy(buf, g_1fb1);
@@ -343,7 +343,7 @@ void F_F62B(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX, g_a860, 0x6e);
+	mod22_0C62(WindowX, WindowY, 0x6e);
 	PrintY += 6;
 	WindowW -= 0x30;
 	WindowX += 0x30;
@@ -354,8 +354,8 @@ void F_F62B(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
-	mod22_0C62(WindowX + WindowW - 0x28, g_a860 + 0x18, 0x71);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x28, WindowY + 0x18, 0x71);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
 	mod14_08B6();
@@ -372,7 +372,7 @@ void F_F8B8(void)
 	mod13_14AF();
 	mod13_10F9(0x6f);
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
 	WindowW -= 0x30;
 	PrintY += 0xc;
 	mod19_0EB1(g_1bcd);
@@ -392,7 +392,7 @@ void F_F934(void)
 	g_2a88[0x70] |= ca_levelbit;
 	mod13_182D(0);
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
 	WindowW -= 0x30;
 	PrintY += 0xc;
 	mod19_0EB1(g_1bdb);
@@ -400,7 +400,7 @@ void F_F934(void)
 	mod23_0AD7(0x1e);
 	mod14_08B6();
 	mod14_0EED();
-	mod22_0C62(WindowX + WindowW, g_a860, 0x70);
+	mod22_0C62(WindowX + WindowW, WindowY, 0x70);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
 	mod14_08B6();
@@ -420,7 +420,7 @@ void F_F9F7(void)
 	mod4_20B9(-1);
 	mod22_0982();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX, g_a860, 0x6e);
+	mod22_0C62(WindowX, WindowY, 0x6e);
 	PrintY += 6;
 	WindowW -= 0x30;
 	WindowX += 0x30;
@@ -433,7 +433,7 @@ void F_F9F7(void)
 	mod14_08B6();
 	mod14_0EED();
 	mod19_1046(0x1a, 8);
-	mod22_0C62(WindowX + WindowW - 0x30, g_a860, 0x6f);
+	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
 	WindowW -= 0x30;
 	PrintY += 0xc;
 	mod19_0EB1(g_19dc[g_7ae0]);
@@ -441,7 +441,7 @@ void F_F9F7(void)
 	mod23_0AD7(0x1e);
 	mod14_08B6();
 	mod14_0EED();
-	mod22_0C62(WindowX + WindowW, g_a860, 0x70);
+	mod22_0C62(WindowX + WindowW, WindowY, 0x70);
 	mod22_0A84();
 	mod23_0AD7(0x1e);
 	mod14_08B6();

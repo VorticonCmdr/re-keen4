@@ -1000,7 +1000,6 @@ void Func8669(void)
 }
 
 // ---- @08833 status-screen presenter support -----------------------------
-extern int	g_a860, g_a85e, g_7a98;
 extern void	mod16_1C51(void);			// mod16:1C51 RF animate tick
 extern void	mod16_06CF(void);			// mod16:06CF
 extern int	mod16_12D4(void);			// mod16:12D4 (returns scroll y)
@@ -1015,8 +1014,8 @@ void Func8833(void)
 
 	WindowX = 0;
 	WindowW = 0x140;
-	g_a860 = 0;
-	g_a85e = 0xc8;
+	WindowY = 0;
+	WindowH = 0xc8;
 	if (Keyboard[30] != 0 && Keyboard[3] != 0)
 	{
 		mod19_1046(0x14, 2);
