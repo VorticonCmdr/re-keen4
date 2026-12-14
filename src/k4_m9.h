@@ -54,7 +54,7 @@ extern word g_194a[];
 extern word g_1860[];
 extern word g_18aa[];
 extern int g_cbbd[];
-extern byte far g_2a88[];
+extern byte far grneeded[];
 extern int g_7aea;
 extern int g_7ae0;
 extern word g_a5b3;

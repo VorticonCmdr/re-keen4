@@ -10,7 +10,7 @@ extern char far g_1fac[];
 extern char far g_1fb1[];
 extern char far g_1fb3[];
 
-#define FB(o) (g_2a88[o] |= ca_levelbit)
+#define FB(o) (grneeded[o] |= ca_levelbit)
 /* ---- F_EE55 ---- */
 void F_EE55(void)
 {
@@ -252,9 +252,9 @@ void F_F497(void)
 	mod18_0AF1();
 	mod4_2084();
 	mod13_14AF();
-	g_2a88[0x72] |= ca_levelbit;
-	g_2a88[0x6f] |= ca_levelbit;
-	g_2a88[0x70] |= ca_levelbit;
+	grneeded[0x72] |= ca_levelbit;
+	grneeded[0x6f] |= ca_levelbit;
+	grneeded[0x70] |= ca_levelbit;
 	mod13_182D(0);
 	mod22_0982();
 	mod19_1046(0x1a, 8);
@@ -304,9 +304,9 @@ void F_F62B(void)
 
 	mod18_0AF1();
 	mod13_14AF();
-	g_2a88[0x6e] |= ca_levelbit;
-	g_2a88[0x6f] |= ca_levelbit;
-	g_2a88[0x71] |= ca_levelbit;
+	grneeded[0x6e] |= ca_levelbit;
+	grneeded[0x6f] |= ca_levelbit;
+	grneeded[0x71] |= ca_levelbit;
 	mod13_182D(0);
 	mod22_0982();
 	mod4_20B9(-1);
@@ -388,8 +388,8 @@ void F_F934(void)
 {
 	mod18_0AF1();
 	mod13_14AF();
-	g_2a88[0x6f] |= ca_levelbit;
-	g_2a88[0x70] |= ca_levelbit;
+	grneeded[0x6f] |= ca_levelbit;
+	grneeded[0x70] |= ca_levelbit;
 	mod13_182D(0);
 	mod19_1046(0x1a, 8);
 	mod22_0C62(WindowX + WindowW - 0x30, WindowY, 0x6f);
@@ -413,9 +413,9 @@ void F_F9F7(void)
 {
 	mod18_0AF1();
 	mod13_14AF();
-	g_2a88[0x6e] |= ca_levelbit;
-	g_2a88[0x6f] |= ca_levelbit;
-	g_2a88[0x70] |= ca_levelbit;
+	grneeded[0x6e] |= ca_levelbit;
+	grneeded[0x6f] |= ca_levelbit;
+	grneeded[0x70] |= ca_levelbit;
 	mod13_182D(0);
 	mod4_20B9(-1);
 	mod22_0982();
