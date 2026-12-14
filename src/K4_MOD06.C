@@ -988,13 +988,13 @@ void F_BC43(objtype *ob)
 	mod16_1629(&o->_46, o->y, o->x, o->_1e, 0, o->_20);
 	dy = dx = 0;
 	switch (o->_42[1]) {
-	case 18: dx = -64; break;
+	case 19: dx = -64; break;
 	case 8: dy = 0x80; dx = -128; break;
 	case 26: dy = 0x80; break;
-	case 14: dy = 0x40; dx = -128; break;
-	case 11: dy = 0x40; dx = -350; break;
-	case 17: dx = -128; break;
-	case 15: dy = -64; dx = -128; break;
+	case 15: dy = 0x40; dx = -128; break;
+	case 12: dy = 0x40; dx = -350; break;
+	case 18: dx = -128; break;
+	case 16: dy = -64; dx = -128; break;
 	case 5: dx = -128; break;
 	}
 	o->_3e = o->_3e + (*(int *)&tics);

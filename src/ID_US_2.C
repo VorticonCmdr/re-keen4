@@ -1005,8 +1005,8 @@ USL_Joy1Custom(UserCall call,UserItem far *item)
 		{
 			Controls[0] = ctrl_Joystick1;
 			USL_CtlDialog("USING JOYSTICK #1","PRESS ANY KEY",nil);
+			USL_SetOptionsText();
 		}
-		USL_SetOptionsText();
 		return(true);
 	}
 	else
@@ -1023,8 +1023,8 @@ USL_Joy2Custom(UserCall call,UserItem far *item)
 		{
 			Controls[0] = ctrl_Joystick2;
 			USL_CtlDialog("USING JOYSTICK #2","PRESS ANY KEY",nil);
+			USL_SetOptionsText();
 		}
-		USL_SetOptionsText();
 		return(true);
 	}
 	else
