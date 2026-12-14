@@ -167,9 +167,9 @@ void F_DFA7(objtype *obj)
 		ob->_42[1] = g_7aec;
 		changed = 1;
 	}
-	if (ob->y != g_c7d5 || ob->x != g_c7d3) {
-		ob->y = g_c7d5;
-		ob->x = g_c7d3;
+	if (ob->y != originxglobal || ob->x != originyglobal) {
+		ob->y = originxglobal;
+		ob->x = originyglobal;
 		changed = 1;
 	}
 	if (changed)
@@ -179,9 +179,9 @@ void F_DFA7(objtype *obj)
 /* ---- F_E310 ---- */
 void F_E310(objtype *ob)
 {
-	if (ob->y != g_c7d5 || ob->x != g_c7d3) {
-		ob->y = g_c7d5;
-		ob->x = g_c7d3;
+	if (ob->y != originxglobal || ob->x != originyglobal) {
+		ob->y = originxglobal;
+		ob->x = originyglobal;
 		mod16_1629(&ob->_46, (word)(ob->y + 0xa00) - 0x200, ob->x + 0x80, 0x81, 0, 3);
 	}
 }
@@ -516,10 +516,10 @@ void F_EBBC(objtype *ob)
 {
 	objtype *p;
 
-	if (!(ob->_30[0] < g_c7d1 || ob->_30[1] < g_c7cf || ob->_22[5] > g_c6a7 || ob->_22[6] > g_c6a5))
+	if (!(ob->_30[0] < originxtile || ob->_30[1] < originytile || ob->_22[5] > g_c6a7 || ob->_22[6] > g_c6a5))
 		return;
-	if (ob->_30[0] + 10 < g_c7d1 || ob->_22[5] - 10 > g_c6a7 ||
-	    ob->_30[1] + 6 < g_c7cf || ob->_22[6] - 6 > g_c6a5) {
+	if (ob->_30[0] + 10 < originxtile || ob->_22[5] - 10 > g_c6a7 ||
+	    ob->_30[1] + 6 < originytile || ob->_22[6] - 6 > g_c6a5) {
 		mod4_1E7D(ob);
 		return;
 	}

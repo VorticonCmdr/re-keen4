@@ -600,7 +600,7 @@ void Func7DAE(void)
 extern obj	*g_a856;				// secondary object ptr @0xa856
 extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4,
 		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
-extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global)
+extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global, not in ID_SD.H)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -905,7 +905,6 @@ void Func816F(void)
 
 // ---- @08669 scroll-refresh support --------------------------------------
 extern int	g_a877, g_a879, g_a875;	// scroll deltas / origins
-extern unsigned	g_c7db, g_c7dd;				// pixel scroll offsets
 extern void	mod22_042E(int a, int b, int c);	// mod22:042E
 
 //===========================================================================
@@ -923,7 +922,7 @@ void Func8669(void)
 		di = g_a879 + panadjust + 8;
 		tmp = bufferofs + panadjust + 8;
 		mod23_0499(di, tmp, 0x18, si);
-		mod22_042E((g_c7dd + 0x88) >> 3, -(0x10 - si) + g_c7db, 0x7b);
+		mod22_042E((pansx + 0x88) >> 3, -(0x10 - si) + pansy, 0x7b);
 		di = g_a879 + panadjust + 0x408;
 		tmp = bufferofs + panadjust + (si << 6) + 8;
 		si = 0x98;
@@ -960,7 +959,7 @@ void Func8669(void)
 		}
 	}
 	if (g_a877 >= 0x48)
-		mod22_042E((g_c7dd + 0x28) >> 3, (g_a877 - 0xa8) + g_c7db, 0x7a);
+		mod22_042E((pansx + 0x28) >> 3, (g_a877 - 0xa8) + pansy, 0x7a);
 	mod22_0A84();
 }
 
@@ -1037,7 +1036,6 @@ void Func8833(void)
 
 // ---- @089E7 scroll-bound setup support -----------------------------------
 extern int	g_c63b, g_a5b1;
-extern unsigned	g_c7d1, g_c7cf;				// unsigned: +W-1 keeps add;dec (no fold)
 extern int	g_c6a7, g_c6a5;
 extern int	g_a883, g_a881, g_a87f, g_a87d;
 extern void	mod16_131B(int a, int b);		// mod16:131B
@@ -1071,15 +1069,15 @@ void Func89E7(obj *o)
 	}
 	if (g_a5b1 == 0)
 		mod16_131B(tmp, di);
-	g_c6a7 = g_c7d1 + 0x15 - 1;
-	g_c6a5 = g_c7cf + 0xe - 1;
-	g_a883 = g_c7d1 - 4;
+	g_c6a7 = originxtile + 0x15 - 1;
+	g_c6a5 = originytile + 0xe - 1;
+	g_a883 = originxtile - 4;
 	if (g_a883 < 0)
 		g_a883 = 0;
 	g_a881 = g_c6a7 + 4;
 	if (g_a881 < 0)
 		g_a881 = 0;
-	g_a87f = g_c7cf - 4;
+	g_a87f = originytile - 4;
 	if (g_a87f < 0)
 		g_a87f = 0;
 	g_a87d = g_c6a5 + 4;
@@ -1089,7 +1087,6 @@ void Func89E7(obj *o)
 
 // ---- @08AC5 scroll-to-object support -------------------------------------
 extern int	g_a85c;
-extern unsigned	g_c7d5, g_c7d3;				// scroll pixel origins
 extern void	mod16_13C5(int a, int b);		// mod16:13C5 RF_Scroll
 
 //===========================================================================
@@ -1103,16 +1100,16 @@ void Func8AC5(obj *o)
 
 	if (g_a85c != 0)
 		return;
-	if (((unsigned *)p)[0x11] < g_c7d5 + 0x900)
-		di = ((unsigned *)p)[0x11] - (g_c7d5 + 0x900);
-	else if (((unsigned *)p)[0x13] > g_c7d5 + 0xc00)
-		di = ((unsigned *)p)[0x13] + 0x10 - (g_c7d5 + 0xc00);
+	if (((unsigned *)p)[0x11] < originxglobal + 0x900)
+		di = ((unsigned *)p)[0x11] - (originxglobal + 0x900);
+	else if (((unsigned *)p)[0x13] > originxglobal + 0xc00)
+		di = ((unsigned *)p)[0x13] + 0x10 - (originxglobal + 0xc00);
 	else
 		di = 0;
-	if (((unsigned *)p)[0x12] < g_c7d3 + 0x500)
-		tmp = ((unsigned *)p)[0x12] - (g_c7d3 + 0x500);
-	else if (((unsigned *)p)[0x14] > g_c7d3 + 0x700)
-		tmp = ((unsigned *)p)[0x14] - (g_c7d3 + 0x700);
+	if (((unsigned *)p)[0x12] < originyglobal + 0x500)
+		tmp = ((unsigned *)p)[0x12] - (originyglobal + 0x500);
+	else if (((unsigned *)p)[0x14] > originyglobal + 0x700)
+		tmp = ((unsigned *)p)[0x14] - (originyglobal + 0x700);
 	else
 		tmp = 0;
 	if (di == 0 && tmp == 0)
@@ -1126,15 +1123,15 @@ void Func8AC5(obj *o)
 	else if (tmp <= -256)
 		tmp = 0xff01;
 	mod16_13C5(di, tmp);
-	g_c6a7 = g_c7d1 + 0x15 - 1;
-	g_c6a5 = g_c7cf + 0xe - 1;
-	g_a883 = g_c7d1 - 4;
+	g_c6a7 = originxtile + 0x15 - 1;
+	g_c6a5 = originytile + 0xe - 1;
+	g_a883 = originxtile - 4;
 	if (g_a883 < 0)
 		g_a883 = 0;
 	g_a881 = g_c6a7 + 4;
 	if (g_a881 < 0)
 		g_a881 = 0;
-	g_a87f = g_c7cf - 4;
+	g_a87f = originytile - 4;
 	if (g_a87f < 0)
 		g_a87f = 0;
 	g_a87d = g_c6a5 + 4;
@@ -1144,7 +1141,6 @@ void Func8AC5(obj *o)
 
 // ---- @08C0F follow-object scroll (per-class) support ---------------------
 extern int	g_7af2, g_c6ab;
-extern unsigned	g_c7cd, g_c7cb, g_c7c9;			// map clip bounds
 extern void	mod7_13E9(void);			// mod7:13E9
 
 //===========================================================================
@@ -1161,24 +1157,24 @@ void Func8C0F(obj *o)
 
 	if (g_a85c != 0)
 		return;
-	if (((unsigned *)p)[0x11] < g_c7cd || ((unsigned *)p)[0x13] > g_c7cb + 0x1400)
+	if (((unsigned *)p)[0x11] < originxmin || ((unsigned *)p)[0x13] > originxmax + 0x1400)
 	{
 		g_7af2 = 2;
 		return;
 	}
-	if (((unsigned *)p)[0x14] > g_c7c9 + 0xd00)
+	if (((unsigned *)p)[0x14] > originymax + 0xd00)
 	{
-		((int *)p)[6] -= (int)(((unsigned *)p)[0x14] - (g_c7c9 + 0xd00));
+		((int *)p)[6] -= (int)(((unsigned *)p)[0x14] - (originymax + 0xd00));
 		mod18_09E5(0x14);
 		g_c6ab = 0;
 		mod7_13E9();
 		return;
 	}
 	h = v = 0;
-	if (((unsigned *)p)[5] < g_c7d5 + 0x900)
-		h = ((unsigned *)p)[5] - (g_c7d5 + 0x900);
-	else if (((unsigned *)p)[5] > g_c7d5 + 0xc00)
-		h = ((unsigned *)p)[5] - (g_c7d5 + 0xc00);
+	if (((unsigned *)p)[5] < originxglobal + 0x900)
+		h = ((unsigned *)p)[5] - (originxglobal + 0x900);
+	else if (((unsigned *)p)[5] > originxglobal + 0xc00)
+		h = ((unsigned *)p)[5] - (originxglobal + 0xc00);
 	if (((unsigned *)p)[0xe] == 0xc20)
 	{
 		if (g_c63b + tics > 0xa7)
@@ -1203,7 +1199,7 @@ void Func8C0F(obj *o)
 		      || ((unsigned *)p)[0xe] == 0x1364 || ((unsigned *)p)[0xe] == 0x1382))
 		{
 			v += ((int *)p)[0xa];
-			d8 = g_c7d3 + v + (g_c63b << 4);
+			d8 = originyglobal + v + (g_c63b << 4);
 			if (((unsigned *)p)[0x14] == d8)
 				goto scrolled;
 			if (((unsigned *)p)[0x14] < d8)
@@ -1232,10 +1228,10 @@ void Func8C0F(obj *o)
 		g_c63b = 0x8c;
 	}
 scrolled:
-	d4 = (((unsigned *)p)[0x14] - 0x200) - (g_c7d3 + v);
+	d4 = (((unsigned *)p)[0x14] - 0x200) - (originyglobal + v);
 	if (d4 < 0)
 		v += d4;
-	d4 = (((unsigned *)p)[0x14] + 0x200) - (g_c7d3 + v + 0xc80);
+	d4 = (((unsigned *)p)[0x14] + 0x200) - (originyglobal + v + 0xc80);
 	if (d4 > 0)
 		v += d4;
 	if (h == 0 && v == 0)
@@ -1249,15 +1245,15 @@ scrolled:
 	else if (v <= -256)
 		v = 0xff01;
 	mod16_13C5(h, v);
-	g_c6a7 = g_c7d1 + 0x15 - 1;
-	g_c6a5 = g_c7cf + 0xe - 1;
-	g_a883 = g_c7d1 - 4;
+	g_c6a7 = originxtile + 0x15 - 1;
+	g_c6a5 = originytile + 0xe - 1;
+	g_a883 = originxtile - 4;
 	if (g_a883 < 0)
 		g_a883 = 0;
 	g_a881 = g_c6a7 + 4;
 	if (g_a881 < 0)
 		g_a881 = 0;
-	g_a87f = g_c7cf - 4;
+	g_a87f = originytile - 4;
 	if (g_a87f < 0)
 		g_a87f = 0;
 	g_a87d = g_c6a5 + 4;
@@ -1270,7 +1266,7 @@ extern obj	*g_objfreelist;			// @0xa885 objfreelist
 extern obj	*g_lastobj;			// @0xa887 lastobj
 extern obj	*g_a85a;			// @0xa85a new
 obj	g_objarray[100];			// @0xa889 object pool [100]
-extern int	g_c637, g_c639;			// extra Keen-4 globals
+extern int	g_c639;			// extra Keen-4 global
 obj	g_dummyobj;			// @0xc655 dummy object
 int		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
 
@@ -1287,7 +1283,7 @@ void Func8EE0(void)
 		g_objarray[i].prev = &g_objarray[i + 1];
 		g_objarray[i].next = 0;
 	}
-	g_c637 = 0;
+	g_objarray[99].prev = 0;
 	g_objfreelist = &g_objarray[0];
 	g_lastobj = 0;
 	g_c639 = 0;
@@ -1558,10 +1554,10 @@ void Func9308(void)
 		for (g_c63d = g_a858; g_c63d; g_c63d = g_c63d->next)
 		{
 			if (g_c63d->f2 == 0
-			    && g_c63d->f30 >= g_c7d1 - 1
+			    && g_c63d->f30 >= originxtile - 1
 			    && g_c63d->f2c <= (unsigned)g_c6a7 + 1
 			    && g_c63d->f2e <= (unsigned)g_c6a5 + 1
-			    && g_c63d->f32 >= g_c7cf - 1)
+			    && g_c63d->f32 >= originytile - 1)
 			{
 				g_c63d->f4 = 1;
 				g_c63d->f2 = 1;

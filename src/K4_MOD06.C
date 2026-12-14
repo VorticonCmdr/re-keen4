@@ -684,7 +684,7 @@ void F_B53A(objtype *ob, statetype *st)
 /* ---- @B590 F_B590 ---- */
 int F_B590(objtype *ob)
 {
-	if (ob->_30[0] < g_c7d1 || ob->_30[1] < g_c7cf || ob->_22[5] > g_c6a7 || ob->_22[6] > g_c6a5)
+	if (ob->_30[0] < originxtile || ob->_30[1] < originytile || ob->_22[5] > g_c6a7 || ob->_22[6] > g_c6a5)
 		return 0;
 	return 1;
 }
