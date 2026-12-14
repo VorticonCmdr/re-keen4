@@ -268,7 +268,7 @@ USL_ReadConfig(void)
 		read(file,&(KbdDefs[0]),sizeof(KbdDefs[0]));
 		read(file,&showscorebox,sizeof(showscorebox));
 		read(file,&compatability,sizeof(compatability));
-		read(file,&oldshooting,sizeof(oldshooting));
+		read(file,&SoundBlasterPresent,sizeof(SoundBlasterPresent));
 		read(file,&cfgfire,sizeof(cfgfire));
 		read(file,&vblsyncflag,sizeof(vblsyncflag));
 		read(file,&oldshooting,sizeof(oldshooting));
@@ -323,7 +323,7 @@ USL_WriteConfig(void)
 		write(file,&(KbdDefs[0]),sizeof(KbdDefs[0]));
 		write(file,&showscorebox,sizeof(showscorebox));
 		write(file,&compatability,sizeof(compatability));
-		write(file,&oldshooting,sizeof(oldshooting));
+		write(file,&SoundBlasterPresent,sizeof(SoundBlasterPresent));
 		write(file,&AdLibPresent,sizeof(AdLibPresent));
 		write(file,&vblsyncflag,sizeof(vblsyncflag));
 		write(file,&oldshooting,sizeof(oldshooting));
