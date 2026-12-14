@@ -4,8 +4,6 @@
    replaced by real per-module data (Stage 5) to reach RESULT: MATCH. */
 
 /* ---- data stubs (tentative, wrong position) ---- */
-unsigned arrA[18];
-unsigned arrB[18];
 char cfg_a5c7[2];
 char cfg_c6bb[2];
 char cfg_c6c5[2];
@@ -23,9 +21,6 @@ char g_c63f[2];
 char g_c6c5[2];
 char g_c7d7[2];
 char g_c7d9[2];
-char g_c925[2];
-char g_c927[2];
-char g_c931[2];
 char g_c983[2];
 char g_c985[2];
 char g_c987[2];
@@ -46,7 +41,7 @@ char g_c9a3[2];
 char g_c9a5[2];
 char g_cb37[2];
 long g_cb39;
-char g_cb3d[2];
+char g_cb3d[4];	/* CB3D..CB40 = 4B (fills CB3F gap; next g_cb41@CB41) */
 char g_cb41[124];
 char g_cbbd[74];
 char g_lastobj[1];
@@ -57,13 +52,6 @@ char in_k1[1];
 char in_k2[1];
 char in_k3[1];
 char nopanflag[1];
-char numpages[1];
-char pagenum[1];
-char scan[1];
-char scv0[1];
-char scv1[1];
-char scv2[1];
-char scv3[1];
 char TEDDeath[1];
 char vblsyncflag[1];
 

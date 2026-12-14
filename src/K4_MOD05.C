@@ -5,12 +5,19 @@
 
 //===========================================================================
 
-extern char far *scan;		// [0xc933] current parse pointer
-
-extern int	scv0;			// [0xc929] parsed script values
-extern int	scv1;			// [0xc92b]
-extern int	scv2;			// [0xc92d]
-extern int	scv3;			// [0xc92f]
+/* MOD05 own globals -- descending sole-decl block @C925..C982 (emits ascending) */
+int		pagenum;	/* C981 */
+int		numpages;	/* C97F */
+unsigned	arrA[18];	/* C95B per-row x positions */
+unsigned	arrB[18];	/* C937 per-row x positions (alt side) */
+char far	*scan;		/* C933 current parse pointer (4B far ptr) */
+int		g_c931;		/* C931 current row */
+int		scv3;		/* C92F */
+int		scv2;		/* C92D */
+int		scv1;		/* C92B */
+int		scv0;		/* C929 parsed script values */
+int		g_c927;		/* C927 end-of-page flag */
+int		g_c925;		/* C925 menu selection index */
 
 
 // VW routines, called by far-masked target - real names resolve at Stage 6 link:
@@ -19,14 +26,7 @@ extern void vwa_0499(word a,word b,int w,int h);	// mod23:0499
 extern void vw_0C62(int x,int y,int chunk);	// mod22:0C62
 extern void vw_0DBC(int x,int y,int w,int h,int c);	// mod22:0DBC (bar)
 
-extern int	g_c927;			// [0xc927] end-of-page flag
-extern int	g_c931;			// [0xc931] current row
-extern word	arrA[];			// [-0x36a5] per-row x positions
-extern word	arrB[];			// [-0x36c9] per-row x positions (alt side)
-
-extern int	pagenum,numpages;	// [0xc981],[0xc97f]
 extern char	g_7b0a[],g_7af6[];		// [0x7b0a],[0x7af6] scratch buffers
-extern int	g_c925;			// [0xc925] menu selection index
 
 extern void	ca_10F9(int chunk);	// mod13:10F9 (CA_CacheGrChunk)
 extern void	vw_030D(int page);	// mod22:030D
