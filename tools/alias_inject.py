@@ -112,7 +112,9 @@ def build_pubdef(segidx, pubs):
 DATA_ALIASES = {
  'K4_MOD02': [('_g_str242', 0x54)],       # @img 0x0242
  'K4_MOD04': [('_firescan', 0x00)],       # @img 0x0394 (== _g_394)
- 'ID_IN':    [('_g_3bd6', 20)],           # @img 0x3BD6 (== _DemoMode)
+ 'ID_IN':    [('_g_3bd6', 20),            # @img 0x3BD6 (== _DemoMode)
+              ('_in_k0', 0), ('_in_k1', 1),     # @img 3BC2/3BC3 (KbdDefs[0].button0/1)
+              ('_in_k2', 10), ('_in_k3', 11)],  # @img 3BCC/3BCD (KbdDefs[1].button0/1)
  'ID_US_1':  [('_g_highscores', 16)],     # @img 0x43C4 (== _Scores)
  'ID_VW_A':  [('_arr5fd2', 4102),         # @img 0x5FD2 (== _shifttabletable)
               ('_g_6020', 4180), ('_g_6020fp', 4180),          # @img 0x6020 (== _px)
