@@ -48,7 +48,7 @@ char g_cb37[2];
 long g_cb39;
 char g_cb3d[2];
 char g_cb41[124];
-char g_cbbd[80];
+char g_cbbd[74];
 char g_lastobj[1];
 char g_objfreelist[1];
 char in_gate[1];
