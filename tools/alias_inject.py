@@ -55,7 +55,7 @@ def text_publics(objfile):
     if tname is None: return {}, None
     off2name = {off:(k[1:] if k.startswith('_') else k)
                 for k,(sn,off,si) in m.publics.items() if sn==tname}
-    idx = [i for i,s in enumerate(m.segs) if s and getattr(s,'name',None)==tname][0] + 1
+    idx = [i for i,s in enumerate(m.segs) if s and getattr(s,'name',None)==tname][0]
     return off2name, idx
 
 TP = {}  # modnum -> ({obj_offset: name}, text_segidx)
