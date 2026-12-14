@@ -60,9 +60,7 @@ byte g_232[8]={0x00,0x80,0xc0,0xe0,0xf0,0xf8,0xfc,0xfe};
 unsigned g_23a[5]={0x0201,0x0804,0x2010,0x8040,0x0000};	/* trailing 0 word: 2 bytes _DATA before mod3 (img 0x242) */
 
 // --- @44BB ---  (grsegs, MM_GetPtr, MM_FreePtr come from ID_CA.H/ID_MM.H)
-typedef struct { word w,h; } pictype;
 
-extern pictype	_seg *g_a5d4;			// [0xa5d4] pic-table (seg ptr)
 extern void	mod13_10F9(int chunk);		// CA_CacheGrChunk
 
 // --- @0458A (EGA HUD/sprite blitter) ---
@@ -155,8 +153,8 @@ void ExpandSprite(int index)
 	chunk = chunkTable[index];
 	mod13_10F9(chunk);
 	idx2 = chunk - 6;
-	widths[index] = width = g_a5d4[idx2].w;
-	heights[index] = height = g_a5d4[idx2].h;
+	widths[index] = width = pictable[idx2].width;
+	heights[index] = height = pictable[idx2].height;
 	count = width*height*2;
 	MM_GetPtr(&dstsegs[index],count*2);
 	src = (byte far *)grsegs[chunk];
