@@ -33,9 +33,11 @@ extern byte     _seg *tinf;			/* collision tables (id: tinf) */
 extern unsigned mapbwidthtable[];				/* row byte-offset table @0xc9a7 */
 extern unsigned mapwidth, mapheight;			/* map width/height */
 extern unsigned _seg *mapsegs[3];
-extern long lasttimecount, g_cb39;			/* TimeCount, time threshold */
+extern long lasttimecount;			/* TimeCount @A5CA (placed by MOD02) */
 extern int  tics;				/* tics */
-extern int  g_cb3d, g_cb37;			/* motion/edge state */
+extern int  g_cb3d;				/* CB3D (highest of the 3) */
+extern long g_cb39;				/* CB39 time threshold (4B long) */
+extern int  g_cb37;				/* CB37 (lowest of the 3) */
 extern int  g_c9a3, g_c9a5;			/* signed y/x move accumulators */
 extern int  g_a850, g_a852, g_a854, g_a85c;	/* facing/level flags */
 extern objtype *g_a858, *g_a85a;		/* player / active object pointers */
