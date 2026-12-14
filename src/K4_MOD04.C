@@ -600,7 +600,7 @@ void Func7DAE(void)
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
 extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4,
-		g_a5bd, g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
+		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
@@ -672,14 +672,14 @@ void Func7E23(void)
 			mod14_08B6();
 			if (restartgame)
 				g_7af2 = 5;
-			else if (g_a5bd == 0)
+			else if (NoWait == 0)
 				mod16_0D44();
 			if (g_c6b1)
 			{
 				g_c6b1 = 0;
 				g_7af2 = 8;
 			}
-			if (g_a5bd)
+			if (NoWait)
 				g_7af2 = 6;
 			lasttimecount = TimeCount;
 		}
@@ -1586,7 +1586,7 @@ void Func9308(void)
 					goto scratch;
 				if (g_c7d9)
 					goto scratch;
-				if (g_a5bd == 0)
+				if (NoWait == 0)
 					goto on;
 			scratch:
 				mod16_183E(&g_c63d->f46);
@@ -1654,8 +1654,8 @@ void Func9308(void)
 		else
 			Func8AC5(g_a858);
 		mod8_0157(g_a856);
-		if (g_a5bd)
-			g_a5bd = 0;
+		if (NoWait)
+			NoWait = 0;
 		mod16_1C51();
 		if (g_c653)
 		{

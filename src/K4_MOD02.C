@@ -7,6 +7,7 @@
    externs removed), DESCENDING address order so bc31 -Fc emits them ascending
    -> 0xA0A1.. right after _mminfo (20B). heights@A0B9[5]/widths@A0C3[5] word,
    dstsegs@A0CD[5] memptr. leftedge int[200], scaler long[200], yscale uns[8]. */
+unsigned	g_a5b1;			/* A5B1 (MOD02 own flag) */
 unsigned	g_a5af;			/* A5AF */
 long		scaler_a28f[200];	/* A28F */
 int		leftedge_a0ff[200];	/* A0FF */
@@ -43,7 +44,6 @@ unsigned	g_a0a1;			/* A0A1 */
 // Cross-module far-call targets and near-data offsets are relocation-masked,
 // so placeholder names are fine; signatures (arg counts) must be right.
 
-extern int	g_a5bd;				// [0xa5bd]
 extern int	g_7af4,g_7af2;
 extern void	mod14_08B6(void);		// mod14:08B6
 extern void	mod3_0063(void);		// mod3:0063
@@ -123,7 +123,7 @@ void CheckDemoState(void)
 		g_7af2 = 5;
 		return;
 	}
-	if (g_a5bd)
+	if (NoWait)
 		g_7af2 = 6;
 }
 
@@ -1151,7 +1151,7 @@ void SetupGameLevel(void)
 			g_7af2 = 5;
 			return;
 		}
-		if (g_a5bd)
+		if (NoWait)
 			g_7af2 = 6;
 	}
 }
@@ -1490,7 +1490,7 @@ void Func5E13(void)
 	CheckDemoState();
 }
 
-extern unsigned	g_7aea, g_a5b1;
+extern unsigned	g_7aea;
 extern void	mod15_0ADE(unsigned *p, int a);
 extern void	mod14_0D8F(unsigned a, unsigned b);
 extern void	mod14_0DAF(void);
