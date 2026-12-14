@@ -492,8 +492,8 @@ void Func699C(void)
 	if (grsegs[116 + (int)g_a838])
 	{
 		mod22_0C62(WindowX - 0x18, WindowY + 0x28, (int)g_a838 + 0x74);
-		mod22_0A84();
 	}
+	mod22_0A84();
 	g_a838++;
 }
 
@@ -557,8 +557,8 @@ void Func6AA6(void)
 			mod13_0132(handle, MK_FP((unsigned)DemoBuffer, 0), (unsigned long)DemoOffset);
 			close(handle);
 		}
-		mod14_0DCD();
 	}
+	mod14_0DCD();
 }
 
 //=============================================================================
