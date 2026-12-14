@@ -45,8 +45,6 @@ typedef struct obj {
    ascending under -Fc). g_objarray[100] is A889-C639; g_dummyobj is C655-C6A1.
    g_c6a1(4B), g_c6a9, g_c64d are unreferenced fillers. showscorebox/oldshooting
    are the C64F/C651 config flags (unified from cfg_ and g_c64f). */
-int		g_c6b3;		/* C6B3 */
-int		g_c6b1;		/* C6B1 */
 int		g_c6af;		/* C6AF */
 int		g_c6ad;		/* C6AD */
 int		g_c6ab;		/* C6AB */
@@ -432,7 +430,7 @@ int Func792A(void)
 	int	si;
 	int	di;
 
-	if (Keyboard[48] && g_c6b3)			/* border color */
+	if (Keyboard[48] && ingame)			/* border color */
 	{
 		mod22_0982();
 		mod19_1046(0x18, 3);
@@ -448,12 +446,12 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (Keyboard[46] && g_c6b3)			/* object list */
+	if (Keyboard[46] && ingame)			/* object list */
 	{
 		Func7159();
 		return 1;
 	}
-	if (Keyboard[32] && g_c6b3)
+	if (Keyboard[32] && ingame)
 	{
 		if (g_3bd6 == 0)
 			mod3_0862();
@@ -464,13 +462,13 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (Keyboard[18] && g_c6b3)
+	if (Keyboard[18] && ingame)
 	{
 		if (g_7b5e)
 			mod1_031D();
 		g_7af2 = 2;
 	}
-	if (Keyboard[34] && g_c6b3)			/* god mode */
+	if (Keyboard[34] && ingame)			/* god mode */
 	{
 		mod22_0982();
 		mod19_1046(0xc, 2);
@@ -539,7 +537,7 @@ int Func792A(void)
 		Func763C();
 		return 1;
 	}
-	if (Keyboard[31] && g_c6b3)			/* slow motion */
+	if (Keyboard[31] && ingame)			/* slow motion */
 	{
 		g_c6af ^= 1;
 		mod22_0982();
@@ -573,7 +571,7 @@ int Func792A(void)
 		}
 		return 1;
 	}
-	if (Keyboard[17] && g_c6b3)			/* warp to level */
+	if (Keyboard[17] && ingame)			/* warp to level */
 	{
 		mod22_0982();
 		mod19_1046(0x1a, 3);
@@ -636,8 +634,7 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_7af4,
-		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
+extern int	g_7af4, g_7a98;			// flags (abortgame/ingame now from ID_US.H boolean)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -710,9 +707,9 @@ void Func7E23(void)
 				g_7af2 = 5;
 			else if (NoWait == 0)
 				mod16_0D44();
-			if (g_c6b1)
+			if (abortgame)
 			{
-				g_c6b1 = 0;
+				abortgame = 0;
 				g_7af2 = 8;
 			}
 			if (NoWait)
@@ -1556,7 +1553,7 @@ void Func9308(void)
 
 	Func9209(g_7aea);
 	g_c641 = g_c645 = g_c63f = g_c649 = 0;
-	g_c6b3 = 1;
+	ingame = 1;
 	g_7af2 = 0;
 	g_c653 = g_a85c = g_a873 = 0;
 	Func89E7(g_a858);
@@ -1707,6 +1704,6 @@ void Func9308(void)
 	}
 	while (g_7af2 == 0);
 
-	g_c6b3 = 0;
+	ingame = 0;
 	Func91D4();
 }
