@@ -48,7 +48,7 @@ void ClipToWalls(objtype *ob)
 	unsigned floortile;
 	int slope, index, move;
 
-	mapptr = (unsigned far *)g_a86b + (g_rowoff[ob->_30[1] - 1] >> 1);
+	mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[ob->_30[1] - 1] >> 1);
 	if (ob->_0e == 1)
 	{
 		index = 0;
@@ -86,7 +86,7 @@ void F_A4CF(objtype *ob)
 	unsigned tileval;
 	int slope;
 
-	mapptr = (unsigned far *)g_a86b + (g_rowoff[ob->_22[6] + 1] >> 1);
+	mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[ob->_22[6] + 1] >> 1);
 	if (ob->_0e == 1)
 	{
 		index = 0;
@@ -121,7 +121,7 @@ void F_A60A(objtype *ob)
 
 	index = (ob->_22[4] & 0xf0) >> 4;
 	limit = -abs(g_c983) - g_c985 - 0x10;
-	mapptr = (unsigned far *)g_a86b + (g_rowoff[(*(int *)&g_c999) - 1] >> 1) + ob->_30[2];
+	mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[(*(int *)&g_c999) - 1] >> 1) + ob->_30[2];
 	for (counter = (*(int *)&g_c999) - 1; ob->_30[1] >= counter; counter++, mapptr += g_a866)
 	{
 		if ((tileval = g_c923[*mapptr + 0xbb2]) == 0) continue;
@@ -134,7 +134,7 @@ void F_A60A(objtype *ob)
 		return;
 	}
 	limit = abs(g_c983) - g_c989 + 0x10;
-	mapptr = (unsigned far *)g_a86b + (g_rowoff[(*(int *)&g_c99d) + 1] >> 1) + ob->_30[2];
+	mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[(*(int *)&g_c99d) + 1] >> 1) + ob->_30[2];
 	for (counter = (*(int *)&g_c99d) + 1; ob->_22[6] <= counter; counter--, mapptr -= g_a866)
 	{
 		if ((tileval = g_c923[*mapptr + 0x227a]) == 0) continue;
@@ -162,7 +162,7 @@ void F_A799(objtype *ob)
 	if (ob->_36 > 1) bottom--;
 	for (y = top; y <= bottom; y++)
 	{
-		mapptr = (unsigned far *)g_a86b + (g_rowoff[y] >> 1) + ob->_22[5];
+		mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[y] >> 1) + ob->_22[5];
 		if (ob->_38 = g_c923[*mapptr + 0x1716])
 		{
 			move = ((ob->_22[5] + 1) << 8) - ob->_22[0];
@@ -172,7 +172,7 @@ void F_A799(objtype *ob)
 	}
 	for (y = top; y <= bottom; y++)
 	{
-		mapptr = (unsigned far *)g_a86b + (g_rowoff[y] >> 1) + ob->_30[0];
+		mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[y] >> 1) + ob->_30[0];
 		if (ob->_3c = g_c923[*mapptr + 0x2dde])
 		{
 			move = (ob->_30[0] << 8) - 1 - ob->_22[2];
@@ -190,7 +190,7 @@ int F_A888(objtype *ob)
 	int width, y;
 	unsigned tile;
 
-	mapptr = (unsigned far *)g_a86b + (g_rowoff[ob->_22[6]] >> 1) + ob->_22[5];
+	mapptr = (unsigned far *)mapsegs[1] + (g_rowoff[ob->_22[6]] >> 1) + ob->_22[5];
 	width = g_a866 - (ob->_30[0] - ob->_22[5] + 1);
 	for (x = ob->_22[6]; ob->_30[1] >= x; x++, mapptr += width)
 		for (y = ob->_22[5]; ob->_30[0] >= y; y++)

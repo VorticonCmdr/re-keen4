@@ -35,7 +35,6 @@ typedef struct obj {
 } obj;					/* size 0x4c */
 extern obj	*g_a856, *g_a858, *g_a85a;	// object list heads
 extern int	g_a864, g_a866;			// map dims
-extern unsigned	g_a869[];			// 3 plane sizes @0xa869
 extern int	g_7af0;				// @0x7af0
 extern unsigned char g_7b6e;			// display scale @0x7b6e
 extern char	g_a868;				// @0xa868
@@ -59,7 +58,6 @@ extern void	mod13_14FC(void);					// mod13:14FC
 extern void	mod8_0A63(int x, int y);				// mod8:0A63
 extern void	mod8_0A05(int x, int y);				// mod8:0A05
 extern unsigned	g_7aa0[];			// type dispatch table @0x7aa0
-extern unsigned	g_a86b, g_a86d;			// plane segments
 extern int	g_a844;				// @0xa844
 extern int	g_a846;				// @0xa846
 extern void	mod22_016F(void);			// mod22:016F
@@ -178,7 +176,7 @@ int Func6283(int handle)
 	MM_GetPtr(&bp_6, (unsigned long)bp_4);
 	for (di = 0; di < 3; di++)
 	{
-		bp_2 = mod13_051E(0, g_a869[di], bp_4, 0,
+		bp_2 = mod13_051E(0, (unsigned)mapsegs[di], bp_4, 0,
 			(byte huge *)MK_FP((unsigned)bp_6, 0) + 2, 0xabcd);
 		*(int far *)MK_FP((unsigned)bp_6, 0) = bp_2;
 		if (mod13_0132(handle, (void far *)MK_FP((unsigned)bp_6, 0),
@@ -257,7 +255,7 @@ int Func6390(int handle)
 			mod15_0990(&bp_c);
 			return 0;
 		}
-		mod13_066B((void far *)MK_FP((unsigned)bp_c, 0), 0, g_a869[si],
+		mod13_066B((void far *)MK_FP((unsigned)bp_c, 0), 0, (unsigned)mapsegs[si],
 			bp_a, 0, 0xabcd);
 	}
 	mod15_0990(&bp_c);
@@ -330,7 +328,7 @@ void Func6634(void)
 	unsigned	type;
 
 	idx = 0;
-	info = (word far *)MK_FP(g_a86d, 0);
+	info = (word far *)MK_FP(mapsegs[2], 0);
 	for (y = 0; y < g_a864; y++)
 	{
 		for (x = 0; x < g_a866; x++, info++, idx++)
@@ -342,7 +340,7 @@ void Func6634(void)
 				hi = val >> 8;
 				*info = 0;
 				if (hi == 0xd0)
-					*(word far *)MK_FP(g_a86b, idx * 2) = 0;
+					*(word far *)MK_FP(mapsegs[1], idx * 2) = 0;
 				else if (hi == 0xf0)
 				{
 					if (g_a844 == type)

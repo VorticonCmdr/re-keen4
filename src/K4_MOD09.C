@@ -23,7 +23,7 @@ void F_EE55(void)
 
 	mod4_1D90();
 	memset(g_cbbd, 0, 0x4a);
-	ptr = (unsigned far *)MK_FP(g_a86d, 0);
+	ptr = (unsigned far *)MK_FP(mapsegs[2], 0);
 	for (y = 0; y < g_a864; y++) {
 		for (x = 0; x < g_a866; x++) {
 			tile = *ptr;

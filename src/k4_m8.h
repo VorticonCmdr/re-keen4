@@ -58,7 +58,6 @@ extern int g_7af2;
 extern unsigned g_7a9e;
 extern word g_7a9c;
 extern objtype *g_a858;
-extern word g_a86d;
 extern word g_c9a7[];
 extern int g_7aea;
 extern int g_a854;
@@ -73,7 +72,6 @@ extern int tics;
 extern int g_c9a5;
 extern int g_c9a3;
 extern int g_15d6[];
-extern unsigned g_a86b;
 extern byte _seg *g_c923;
 extern word g_rowoff[];
 extern int g_7ade;
@@ -87,6 +85,7 @@ extern word g_c7cf;
 extern word g_c6a7;
 extern word g_c6a5;
 extern word g_a866;
+extern unsigned _seg *mapsegs[3];
 
 /* cross-module far prototypes */
 extern void far mod6_118C(objtype *, int);

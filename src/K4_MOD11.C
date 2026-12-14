@@ -65,8 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_a86b;				// [0xa86b] map tile-ptr segment
-extern unsigned	g_a86d;				// [0xa86d] map tile-ptr segment (plane 2)
 extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
@@ -798,7 +796,7 @@ void Func11A96(obj *o)
 		tile = t >> 8;
 		if (o->f30 != tile)
 		{
-			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
+			if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
 			{
 				o->fe = 0xffff;
 				g_c9a5 -= t & 0xff;
@@ -811,7 +809,7 @@ void Func11A96(obj *o)
 		tile = t >> 8;
 		if (o->f2c != tile)
 		{
-			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
+			if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[o->f2e] >> 1) << 1) + tile) == 0x1f)
 			{
 				o->fe = 1;
 				g_c9a5 += 0x100 - (t & 0xff);
@@ -824,9 +822,9 @@ void Func11A96(obj *o)
 		tile = t >> 8;
 		if (o->f32 != tile)
 		{
-			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+			if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
 			{
-				if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile - 2] >> 1) << 1) + o->f2c) == 0x1f)
+				if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[tile - 2] >> 1) << 1) + o->f2c) == 0x1f)
 				{
 					g_c9a3 = 0;
 					o->f4 = 1;
@@ -845,9 +843,9 @@ void Func11A96(obj *o)
 		tile = t >> 8;
 		if (o->f2e != tile)
 		{
-			if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+			if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
 			{
-				if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile + 2] >> 1) << 1) + o->f2c) == 0x1f)
+				if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[tile + 2] >> 1) << 1) + o->f2c) == 0x1f)
 				{
 					g_c9a3 = 0;
 					o->f4 = 1;
@@ -952,7 +950,7 @@ void Func11ED4(obj *o)
 	tile = t >> 8;
 	if (o->f32 != tile)
 	{
-		if (*((unsigned far *)MK_FP(g_a86d, (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
+		if (*((unsigned far *)MK_FP(mapsegs[2], (g_c9a7[tile] >> 1) << 1) + o->f2c) == 0x1f)
 		{
 			g_c9a3 = 0xff - (o->f28 & 0xff);
 			if (g_7af0 != o)

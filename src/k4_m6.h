@@ -59,7 +59,7 @@ extern long lasttimecount;
 extern word tics;
 extern objtype * g_a858;
 extern word g_a866;
-extern unsigned _seg * g_a86b;
+extern unsigned _seg *mapsegs[3];
 extern word g_c6a5;
 extern word g_c6a7;
 extern word g_c7cf;

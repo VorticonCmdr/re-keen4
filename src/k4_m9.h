@@ -46,7 +46,7 @@ typedef struct { char b[0x4c]; } big;
 /* globals */
 extern word g_a864;
 extern word g_a866;
-extern word g_a86d;
+extern unsigned _seg *mapsegs[3];
 extern objtype *g_a858;
 extern int g_7aee;
 extern int g_7ada;
