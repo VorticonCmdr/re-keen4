@@ -32,12 +32,7 @@ char g_a095[4];
 char g_a099[4];
 char g_a09d[4];
 char g_a5b1[2];
-char g_a5b3[2];
-char g_a5b5[2];
-char g_a5bb[2];
 char g_a5bd[2];
-char g_a5c8[2];
-char g_a5d0[2];
 char g_a5d2[2];
 char g_a5d4[2];
 char g_a838[2];
@@ -154,3 +149,4 @@ char TEDDeath[1];
 char vblsyncflag[1];
 
 /* ---- function stubs ---- */
+char g_a5d0[2];

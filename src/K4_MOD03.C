@@ -82,8 +82,6 @@ extern void	mod22_0C62(int a, int b, int c);	// mod22:0C62
 extern void	mod1_0000(char *a, unsigned *b, unsigned *c);	// mod1:0000
 extern long	g_a838, g_a83c, g_a840;			// long counters
 extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
-extern int	g_a5b3;					// window var
-extern unsigned	g_a5b5;					// window var
 extern int	g_7af2;					// @0x7af2
 extern char	g_244[];				// "DEMO?.CK4" @0x244
 extern char far	*g_6020fp;				// far ptr @0x6020
@@ -449,12 +447,12 @@ void Func681F(char *di, int arg8)
 	}
 	mod19_1046(0x1a, 8);
 	if (grsegs[115 + 0])
-		mod22_0C62(g_a5b5, g_a860, 0x73);
+		mod22_0C62(WindowX, g_a860, 0x73);
 	else
 		g_a838 = 5;
 	grneeded[0x73] &= ~g_7b6e;
-	g_a5b3 -= 0x30;
-	g_a5b5 += 0x30;
+	WindowW -= 0x30;
+	WindowX += 0x30;
 	mod1_0000(di, &bp_2, &bp_4);
 	PrintY += ((g_a85e - bp_4) >> 1) - 4;
 	mod19_0EB1(di);
@@ -466,7 +464,7 @@ void Func681F(char *di, int arg8)
 		return;
 	g_a838 = 5;
 	if (grsegs[120])
-		mod22_0C62(g_a5b5 - 0x18, g_a860 + 0x28, 0x78);
+		mod22_0C62(WindowX - 0x18, g_a860 + 0x28, 0x78);
 	mod22_0A84();
 }
 
@@ -482,7 +480,7 @@ void Func699C(void)
 	g_a840 = g_a83c;
 	if (grsegs[116 + (int)g_a838])
 	{
-		mod22_0C62(g_a5b5 - 0x18, g_a860 + 0x28, (int)g_a838 + 0x74);
+		mod22_0C62(WindowX - 0x18, g_a860 + 0x28, (int)g_a838 + 0x74);
 		mod22_0A84();
 	}
 	g_a838++;
@@ -592,23 +590,23 @@ void Func6BAE(void)
 			di = 0xc;
 		else
 			di = 1;
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si, di);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 1, di);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xc, di);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xd, di);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 4, di);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 5, di);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 4, di);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 5, di);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si, di);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 1, di);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 0xc, di);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 0xd, di);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + 4, di);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + 5, di);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + WindowW - 4, di);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + WindowW - 5, di);
 		mod22_0A84();
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si, 0xf);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 1, 0xf);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xc, 0xf);
-		mod22_0F83(g_a5b5 + 4, g_a5b5 + g_a5b3 - 4, si + 0xd, 0xf);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 4, 0xf);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + 5, 0xf);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 4, 0xf);
-		mod22_0FCC(si + 1, si + 0xb, g_a5b5 + g_a5b3 - 5, 0xf);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si, 0xf);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 1, 0xf);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 0xc, 0xf);
+		mod22_0F83(WindowX + 4, WindowX + WindowW - 4, si + 0xd, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + 4, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + 5, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + WindowW - 4, 0xf);
+		mod22_0FCC(si + 1, si + 0xb, WindowX + WindowW - 5, 0xf);
 		if (LastScan == 1)
 		{
 			g_7aea = 0;

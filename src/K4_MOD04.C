@@ -767,7 +767,6 @@ void Func80F0(int p1, int p2, int p3, int p4, long val)
 }
 
 // ---- @0816F score/status screen support ---------------------------------
-extern int	g_a5b5, g_a5b3;				// print window width / color
 extern int	g_7ae0, g_7aee, g_7adc;			// counts / state
 extern long	g_7ad2, g_7ad6;				// score longs
 extern char far	*g_18f4[];				// level-name far-ptr table
@@ -811,8 +810,8 @@ void Func816F(void)
 	}
 	mod22_0DBC(0x48, 0x18, 0xb0, 0x88, 7);
 	PrintY = 0x1c;
-	g_a5b5 = 0x50;
-	g_a5b3 = 0xa0;
+	WindowX = 0x50;
+	WindowW = 0xa0;
 	mod19_0EB1("LOCATION");
 	mod22_0DBC(0x4f, 0x26, 0xa2, 0x14, 0xf);
 	_fstrcpy(g_7b0a, g_18f4[g_7aea]);
@@ -820,20 +819,20 @@ void Func816F(void)
 	PrintY = ((0x14 - mh) >> 1) + 0x28 - 2;
 	mod19_0EB1(g_7b0a);
 	PrintY = 0x3d;
-	g_a5b5 = 0x50;
-	g_a5b3 = 0x40;
+	WindowX = 0x50;
+	WindowW = 0x40;
 	mod19_0EB1("SCORE");
 	mod22_0DBC(0x4f, 0x47, 0x42, 0xa, 0);
 	Func80F0(0x50, 0x48, 8, 0x29, g_7ad2);
 	PrintY = 0x3d;
-	g_a5b5 = 0xb0;
-	g_a5b3 = 0x40;
+	WindowX = 0xb0;
+	WindowW = 0x40;
 	mod19_0EB1("EXTRA");
 	mod22_0DBC(0xaf, 0x47, 0x42, 0xa, 0);
 	Func80F0(0xb0, 0x48, 8, 0x29, g_7ad6);
 	PrintY = 0x55;
-	g_a5b5 = 0x50;
-	g_a5b3 = 0x40;
+	WindowX = 0x50;
+	WindowW = 0x40;
 	mod19_0EB1("RESCUED");
 	mod22_0DBC(0x4f, 0x5f, 0x42, 0xa, 0);
 	si = 0;
@@ -844,13 +843,13 @@ void Func816F(void)
 		acc += 8;
 	}
 	PrintY = 0x55;
-	g_a5b5 = 0xb0;
-	g_a5b3 = 0x40;
+	WindowX = 0xb0;
+	WindowW = 0x40;
 	mod19_0EB1("LEVEL");
 	mod22_0DBC(0xaf, 0x5f, 0x42, 0xa, 0xf);
 	PrintY = 0x60;
-	g_a5b5 = 0xb0;
-	g_a5b3 = 0x40;
+	WindowX = 0xb0;
+	WindowW = 0x40;
 	switch (g_7aee)
 	{
 	case 1:
@@ -891,8 +890,8 @@ void Func816F(void)
 	Func80F0(0xe0, 0x80, 2, 0x29, (long)g_7adc);
 	mod22_0DBC(0x4f, 0x8f, 0x42, 0xa, 0xf);
 	PrintY = 0x90;
-	g_a5b5 = 0x50;
-	g_a5b3 = 0x40;
+	WindowX = 0x50;
+	WindowW = 0x40;
 	if (g_7ade)
 		mod19_0EB1("Wetsuit");
 	else
@@ -907,7 +906,7 @@ void Func816F(void)
 }
 
 // ---- @08669 scroll-refresh support --------------------------------------
-extern int	g_a877, g_a879, g_a875, g_a5c8;	// scroll deltas / origins
+extern int	g_a877, g_a879, g_a875;	// scroll deltas / origins
 extern unsigned	g_c7db, g_c7dd;				// pixel scroll offsets
 extern void	mod22_042E(int a, int b, int c);	// mod22:042E
 
@@ -942,7 +941,7 @@ void Func8669(void)
 	if (g_a875 != 0)
 	{
 		si = 0xa8 - g_a877;
-		di = g_a5c8 + panadjust + (g_a877 << 6) + 8;
+		di = masterofs + panadjust + (g_a877 << 6) + 8;
 		tmp = bufferofs + panadjust + (g_a877 << 6) + 8;
 		mod23_0499(di, tmp, 0x18, si);
 		si = g_a877;
@@ -981,8 +980,8 @@ void Func8833(void)
 {
 	int	save836;	/* [bp-2] */
 
-	g_a5b5 = 0;
-	g_a5b3 = 0x140;
+	WindowX = 0;
+	WindowW = 0x140;
 	g_a860 = 0;
 	g_a85e = 0xc8;
 	if (Keyboard[30] != 0 && Keyboard[3] != 0)
@@ -999,7 +998,7 @@ void Func8833(void)
 	save836 = bufferofs;
 	bufferofs = g_a879 = mod16_12D4();
 	mod23_0499(displayofs, displayofs, 0x2c, 0xe0);
-	mod23_0499(displayofs, g_a5c8, 0x2c, 0xe0);
+	mod23_0499(displayofs, masterofs, 0x2c, 0xe0);
 	mod23_0499(displayofs, bufferofs, 0x2c, 0xa8);
 	Func816F();
 	bufferofs = save836;

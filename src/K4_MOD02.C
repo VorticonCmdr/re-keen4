@@ -2,6 +2,7 @@
 // Reconstructed from the image (no source sibling). Stage 4.
 #include "ID_HEADS.H"
 #pragma hdrstop
+extern unsigned	g_a5d0;
 
 /* K4_MOD02 game communals 0xA0A1..0xA5AF: SOLE declaration (all scattered
    externs removed), DESCENDING address order so bc31 -Fc emits them ascending
@@ -1006,7 +1007,6 @@ void DissolveScreen(void)
 
 /* @0x542C SetupGameLevel */
 extern char	colors[];
-extern unsigned	g_a5d0;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
 extern void	mod13_1575(void);
@@ -1319,7 +1319,7 @@ void RemapStringToTiles(char *s)
 	}
 }
 
-extern unsigned	g_a5b3, g_a5b5, panadjust;
+extern unsigned	panadjust;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
@@ -1331,8 +1331,8 @@ void BuildStoryPage(void)
 	char		buf[0x50];	/* bp-0x56 */
 	register char	*si;
 
-	g_a5b5 = 0;
-	g_a5b3 = 0x150;
+	WindowX = 0;
+	WindowW = 0x150;
 	PrintY = 1;
 	bufferofs = 0;
 	panadjust = 0;
@@ -1364,7 +1364,6 @@ void BuildStoryPage(void)
 	mod22_0641(0, 0, 0x140, 0xc8, 0);
 }
 
-extern unsigned	g_a5c8;
 void ScalerDriver(void)
 {
 	register int	si;
@@ -1390,15 +1389,15 @@ void ScalerDriver(void)
 		{
 			col = acc - leftedge_a0ff[si];
 			if (col < 0 || col >= g_a0fd)
-				g_a5c8 = 0;
+				masterofs = 0;
 			else
-				g_a5c8 = col * 0x2a;
+				masterofs = col * 0x2a;
 			g_a0f9 = scaler_a28f[si];
 			asm	mov	es,[screenseg]
 			asm	mov	di,[g_a0a3]
 			asm	mov	ds,[g_a0f5]
 			asm	push	bp
-			asm	mov	bp,ss:[g_a5c8]
+			asm	mov	bp,ss:[masterofs]
 			asm	mov	ax,ss:[g_a0f7]
 			asm	xor	bh,bh
 			asm	cli
@@ -1535,7 +1534,6 @@ typedef struct { char name[0x3a]; long score; unsigned count; } HiScore;
 extern HiScore	g_highscores[];			/* 0x43c4 */
 /* USL_MeasureString (id_us_1 global @0x43bc) comes from ID_US.H (was a g_measure43bc stub) */
 extern char	g_str242[];
-extern unsigned	g_a5c8, g_a5bb;
 extern void	mod16_131B(int a, int b);
 extern void	mod22_0AA4(unsigned a, unsigned b, int c);
 extern void	mod19_0CED(char *s);
@@ -1555,7 +1553,7 @@ void Func5F59(void)
 
 	mod16_131B(0, 0);
 	saved = bufferofs;
-	bufferofs = g_a5c8;
+	bufferofs = masterofs;
 	for (i = 0, di = g_highscores; i < 8; i++, di++)
 	{
 		PrintY = (i << 4) + 0x33;
@@ -1597,7 +1595,7 @@ void InsertHighScore(long score, unsigned count)
 				g_highscores[j] = g_highscores[j - 1];
 			g_highscores[i] = newentry;
 			insertpos = i;
-			g_a5bb = 1;
+			HighScoresDirty = 1;
 			break;
 		}
 	}
