@@ -10,6 +10,7 @@ import {
   Monitor,
   Music,
   Paintbrush,
+  Play,
   Search,
   Tv,
   Type,
@@ -239,6 +240,15 @@ export function App() {
             <FolderOpen className="w-3.5 h-3.5 text-[#55FFFF]" />
             <span className="hidden sm:inline">Load Files</span>
           </button>
+
+          <a
+            href="/game.html"
+            className="px-2.5 py-1 rounded bg-[#55FFFF]/15 border border-[#55FFFF]/45 text-xs font-semibold text-[#55FFFF] hover:bg-[#55FFFF]/25 flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(85,255,255,0.2)]"
+            title="Launch ORACLE PLAY // CK4 (Rust + Bevy WASM)"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span className="hidden sm:inline">Play Keen 4</span>
+          </a>
         </div>
       </header>
 

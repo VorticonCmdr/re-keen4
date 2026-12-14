@@ -1,0 +1,9 @@
+[package]
+name = "ck4-sim"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ck4-formats = { path = "../ck4-formats" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

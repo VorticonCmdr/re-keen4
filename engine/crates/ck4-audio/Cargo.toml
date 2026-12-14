@@ -1,0 +1,12 @@
+[package]
+name = "ck4-audio"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ck4-formats = { path = "../ck4-formats" }
+nuked-opl3 = "0.1.0"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

@@ -1,0 +1,50 @@
+[package]
+name = "ck4-bevy"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "ck4-desktop"
+path = "src/bin/ck4_desktop.rs"
+
+[dependencies]
+ck4-formats = { path = "../ck4-formats" }
+ck4-audio = { path = "../ck4-audio" }
+ck4-sim = { path = "../ck4-sim" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bevy = { version = "0.16.1", default-features = false, features = [
+    "std",
+    "async_executor",
+    "bevy_asset",
+    "bevy_color",
+    "bevy_core_pipeline",
+    "bevy_gilrs",
+    "bevy_image",
+    "bevy_log",
+    "bevy_render",
+    "bevy_sprite",
+    "bevy_state",
+    "bevy_window",
+    "bevy_winit",
+    "webgl2",
+] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "HtmlCanvasElement",
+    "console",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = "0.15.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+bevy = { version = "0.16.1", default-features = false, features = ["x11"] }
