@@ -9,9 +9,6 @@ char cfg_c6cb[2];
 char cfg_cc8f[2];
 char g_c63d[2];
 char g_c63f[2];
-char g_c6c5[2];
-char g_c7d7[2];
-char g_c7d9[2];
 char g_c983[2];
 char g_c985[2];
 char g_c987[2];
@@ -38,8 +35,8 @@ char g_cbbd[74];
 char g_lastobj[1];
 char g_objfreelist[1];
 char in_gate[1];
-char nopanflag[1];
 char TEDDeath[1];
-char vblsyncflag[1];
+int vblsyncflag;	/* ID_VW_A.ASM WORD; TODO proper ID_VW BSS home */
+int nopanflag;		/* ID_VW_A.ASM WORD; TODO proper ID_VW BSS home */
 
 /* ---- function stubs ---- */
