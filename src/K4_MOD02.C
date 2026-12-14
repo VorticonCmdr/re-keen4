@@ -3,6 +3,42 @@
 #include "ID_HEADS.H"
 #pragma hdrstop
 
+/* K4_MOD02 game communals 0xA0A1..0xA5AF: SOLE declaration (all scattered
+   externs removed), DESCENDING address order so bc31 -Fc emits them ascending
+   -> 0xA0A1.. right after _mminfo (20B). heights@A0B9[5]/widths@A0C3[5] word,
+   dstsegs@A0CD[5] memptr. leftedge int[200], scaler long[200], yscale uns[8]. */
+unsigned	g_a5af;			/* A5AF */
+long		scaler_a28f[200];	/* A28F */
+int		leftedge_a0ff[200];	/* A0FF */
+unsigned	g_a0fd;			/* A0FD */
+long		g_a0f9;			/* A0F9 */
+unsigned	g_a0f7;			/* A0F7 */
+unsigned	g_a0f5;			/* A0F5 */
+unsigned	g_a0f3;			/* A0F3 */
+unsigned	g_a0f1;			/* A0F1 */
+unsigned	g_a0ef;			/* A0EF */
+unsigned	g_a0ed;			/* A0ED */
+unsigned	yscale_a0dd[8];		/* A0DD */
+int		g_a0db;			/* A0DB */
+unsigned	g_a0d9;			/* A0D9 */
+unsigned	g_a0d7;			/* A0D7 */
+memptr		dstsegs[5];		/* A0CD */
+word		widths[5];		/* A0C3 */
+word		heights[5];		/* A0B9 */
+unsigned	g_a0b7;			/* A0B7 */
+int		g_a0b5;			/* A0B5 */
+unsigned	g_a0b3;			/* A0B3 */
+unsigned	g_a0b1;			/* A0B1 */
+unsigned	g_a0af;			/* A0AF */
+unsigned	g_a0ad;			/* A0AD */
+unsigned	g_a0ab;			/* A0AB */
+byte		g_a0a9;			/* A0A9 */
+int		g_a0a7;			/* A0A7 */
+unsigned	g_a0a5;			/* A0A5 */
+unsigned	g_a0a3;			/* A0A3 */
+unsigned	g_a0a1;			/* A0A1 */
+
+
 //===========================================================================
 // Cross-module far-call targets and near-data offsets are relocation-masked,
 // so placeholder names are fine; signatures (arg counts) must be right.
@@ -26,16 +62,10 @@ unsigned g_23a[5]={0x0201,0x0804,0x2010,0x8040,0x0000};	/* trailing 0 word: 2 by
 // --- @44BB ---  (grsegs, MM_GetPtr, MM_FreePtr come from ID_CA.H/ID_MM.H)
 typedef struct { word w,h; } pictype;
 
-extern word	widths[],heights[];		// 0xa0c3, 0xa0b9
-extern memptr	dstsegs[];			// 0xa0cd
 extern pictype	_seg *g_a5d4;			// [0xa5d4] pic-table (seg ptr)
 extern void	mod13_10F9(int chunk);		// CA_CacheGrChunk
 
 // --- @0458A (EGA HUD/sprite blitter) ---
-extern unsigned	g_a0a3,g_a0a5,g_a0af,g_a0b3,g_a0ad,g_a0b7,g_a0ab;
-extern unsigned	g_a0b1;
-extern int	g_a0a7,g_a0b5;
-extern byte	g_a0a9;
 extern unsigned	linewidth,g_a830;
 extern unsigned	arr5fd2[];			// 0x5fd2
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
@@ -52,15 +82,11 @@ static unsigned	g_74ee;				// 0x74ee
 // --- @0472A (ScaleSprite) ---
 
 // --- @04BCD (scaled-offset-table precompiler) ---
-extern unsigned	g_a0ef;				// [0xa0ef] output buffer segment
 extern void	mod15_071B(unsigned *p, unsigned long size);	// MM_GetPtr
 
 // --- @04AF1 (mask-stream builder) ---
 
 // --- @0483E (view-render loop) ---
-extern unsigned	g_a0d7,g_a0d9,g_a0a1,g_a0f1,g_a0f3;
-extern int	g_a0db;
-extern unsigned	yscale_a0dd[];			// 0xa0dd ([bx-0x5f23])
 extern void	mod23_07DE(int a,int b);	// mod23:07DE
 extern int	mod14_0F51(void);		// mod14:0F51
 void		BlitHudSprite(int arg6,unsigned x);	// same-module (fwd)
@@ -688,7 +714,7 @@ term:
 	return;
 }
 
-extern unsigned	g_a0ed, bufferofs;
+extern unsigned	bufferofs;
 extern void	mod22_0641(unsigned a,int b,int c,int d,int e);
 extern void	mod15_0990(unsigned *p);
 
@@ -1133,7 +1159,6 @@ void SetupGameLevel(void)
 	}
 }
 
-extern unsigned	g_a0f5;
 extern void	mod15_071B(unsigned *p, unsigned long size);
 
 void MakeAndMaskTable(void)
@@ -1155,9 +1180,6 @@ void MakeAndMaskTable(void)
 
 extern void	mod22_0576(int a,int b,int c,int d);
 extern void	mod23_0499(unsigned a, unsigned b, int c, int d);
-extern unsigned	g_a5af;
-extern long	scaler_a28f[];			// 0xa28f far-ptr table (fwd)
-extern int	leftedge_a0ff[];		// 0xa0ff (fwd)
 
 void BuildCompScalers(void)
 {
@@ -1297,7 +1319,7 @@ void RemapStringToTiles(char *s)
 	}
 }
 
-extern unsigned	g_a5b3,g_a5b5,panadjust,g_a0fd,g_a0f7;
+extern unsigned	g_a5b3, g_a5b5, panadjust;
 extern void	mod19_0EB1(char *s);
 #include <mem.h>
 
@@ -1342,10 +1364,7 @@ void BuildStoryPage(void)
 	mod22_0641(0, 0, 0x140, 0xc8, 0);
 }
 
-extern unsigned	g_a5c8,g_a0f5;
-extern long	g_a0f9;			// a0f9 lo, a0fb hi
-extern int	leftedge_a0ff[];		// 0xa0ff
-extern long	scaler_a28f[];			// 0xa28f far-ptr table
+extern unsigned	g_a5c8;
 void ScalerDriver(void)
 {
 	register int	si;
@@ -1407,7 +1426,7 @@ void ScalerDriver(void)
 }
 
 extern char	colors[];
-extern unsigned	g_a5d0, g_a5d2, g_a5af;
+extern unsigned	g_a5d0, g_a5d2;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
 extern void	mod13_1575(void);
