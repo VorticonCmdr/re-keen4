@@ -5,7 +5,6 @@
 
 /* ---- data stubs (tentative, wrong position) ---- */
 char arr5fd2[1];
-char arr74e0[1];
 char arrA[1];
 char arrB[1];
 char arttext[1];
@@ -32,12 +31,6 @@ char g_6020[1];
 char g_6020fp[1];
 char g_6022[1];
 char g_6025[1];
-char g_74e4[1];
-char g_74e6[1];
-char g_74e8[1];
-char g_74ea[1];
-char g_74ec[1];
-char g_74ee[1];
 char g_7a96[1];
 char g_7a98[1];
 char g_7a9a[1];

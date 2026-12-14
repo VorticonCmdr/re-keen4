@@ -36,14 +36,20 @@ extern unsigned	g_a0a3,g_a0a5,g_a0af,g_a0b3,g_a0ad,g_a0b7,g_a0ab;
 extern unsigned	g_a0b1;
 extern int	g_a0a7,g_a0b5;
 extern byte	g_a0a9;
-extern unsigned	linewidth,g_a830,g_74ee;
-extern int	g_74e4;
-extern int	arr74e0[];			// 0x74e0
+extern unsigned	linewidth,g_a830;
 extern unsigned	arr5fd2[];			// 0x5fd2
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
 
+/* K4_MOD02 file-static _BSS @0x74E0 (declaration order = offset order) */
+static int	arr74e0[2];			// 0x74e0
+static int	g_74e4;				// 0x74e4
+static int	g_74e6;				// 0x74e6
+static int	g_74e8;				// 0x74e8
+static int	g_74ea;				// 0x74ea
+static int	g_74ec;				// 0x74ec
+static unsigned	g_74ee;				// 0x74ee
+
 // --- @0472A (ScaleSprite) ---
-extern int	g_74ea,g_74ec,g_74e6,g_74e8;
 
 // --- @04BCD (scaled-offset-table precompiler) ---
 extern unsigned	g_a0ef;				// [0xa0ef] output buffer segment
