@@ -1272,9 +1272,9 @@ scrolled:
 extern obj	*g_objfreelist;			// @0xa885 objfreelist
 extern obj	*g_lastobj;			// @0xa887 lastobj
 extern obj	*g_a85a;			// @0xa85a new
-extern obj	g_objarray[];			// @0xa889 object pool [100]
+obj	g_objarray[100];			// @0xa889 object pool [100]
 extern int	g_c637, g_c639;			// extra Keen-4 globals
-extern obj	g_dummyobj;			// @0xc655 dummy object
+obj	g_dummyobj;			// @0xc655 dummy object
 int		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
 
 //===========================================================================
