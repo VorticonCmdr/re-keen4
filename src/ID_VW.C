@@ -122,7 +122,7 @@ void	VW_Startup (void)
 		if (n == 0)
 			videocard = EGAcard;
 		else if (n == 1)
-			compatability = true;
+			nopanflag = 1;
 	}
 
 	if (!videocard)
