@@ -62,7 +62,13 @@ extern  boolean         oldshooting;
 extern  ScanCode        firescan;
 //      Keen 4 config fields (addresses are DGROUP fixups; names are placeholders
 //      pending the Stage 5 data map - only the read sizes/order must match the image)
-extern  word            g_7a96, cfg_c6c5, cfg_c6bb, cfg_e886, cfg_e884, cfg_e882, cfg_e880;
+extern  word            g_7a96, cfg_c6c5;
+/* cfg_e880..e886 are the two words of USL_LoadGame@E880 / USL_SaveGame@E884 (far
+ * ptrs). US_Setup zeros them word-by-word; alias so there's no duplicate storage. */
+#define cfg_e880 (*((word *)&USL_LoadGame))
+#define cfg_e882 (*((word *)&USL_LoadGame + 1))
+#define cfg_e884 (*((word *)&USL_SaveGame))
+#define cfg_e886 (*((word *)&USL_SaveGame + 1))
 extern  word            in_joybtnmap[4];	/* CC87 (== in_joybtnmap/cj_buttonmap) */
 
 //      Global variables
@@ -287,7 +293,7 @@ rcfailed:
 		HighScoresDirty = true;
 	}
 
-	SD_Default(gotit ? (cfgfire == cfg_c6bb) : 0,sd,sm);
+	SD_Default(gotit ? (cfgfire == AdLibPresent) : 0,sd,sm);
 	IN_Default(gotit,ctl);
 }
 
@@ -318,7 +324,7 @@ USL_WriteConfig(void)
 		write(file,&showscorebox,sizeof(showscorebox));
 		write(file,&compatability,sizeof(compatability));
 		write(file,&oldshooting,sizeof(oldshooting));
-		write(file,&cfg_c6bb,sizeof(cfg_c6bb));
+		write(file,&AdLibPresent,sizeof(AdLibPresent));
 		write(file,&g_7a96,sizeof(g_7a96));
 		write(file,&oldshooting,sizeof(oldshooting));
 		write(file,&firescan,sizeof(firescan));
