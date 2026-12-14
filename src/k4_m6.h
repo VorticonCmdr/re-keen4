@@ -64,7 +64,7 @@ extern word g_c6a7;
 extern word g_c7cf;
 extern word g_c7d1;
 extern word g_c7d7;
-extern byte _seg * g_c923;
+extern byte _seg * tinf;
 extern int g_c983;
 extern int g_c985;
 extern int g_c987;
@@ -83,7 +83,7 @@ extern word g_c99f;
 extern word g_c9a1;
 extern int g_c9a3;
 extern int g_c9a5;
-extern word g_rowoff[];
+extern unsigned mapbwidthtable[];
 extern int g_slope[][16];
 
 /* cross-module far prototypes */

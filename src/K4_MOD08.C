@@ -237,7 +237,7 @@ void F_E486(objtype *ob)
 	word x;
 	for (y = ob->_22[6]; ob->_30[1] >= y; y++) {
 		for (x = ob->_22[5]; ob->_30[0] >= x; x++) {
-			t = ((word far *)MK_FP(mapsegs[2], (g_c9a7[y] >> 1) << 1))[x];
+			t = ((word far *)MK_FP(mapsegs[2], (mapbwidthtable[y] >> 1) << 1))[x];
 			if (t > 0xc000 && t <= 0xc012) {
 				g_7a9c = ob->y;
 				g_7a9e = ob->x;
@@ -345,7 +345,7 @@ void F_E701(objtype *ob)
 	if (ob->_42[0] == 0) {
 		tx = ob->_30[2];
 		ty = (ob->_22[1] + ((ob->_22[3] - ob->_22[1]) >> 1)) >> 8;
-		tile = g_c923[*((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ty] >> 1) << 1) + tx) + 0x44a6];
+		tile = tinf[*((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ty] >> 1) << 1) + tx) + 0x44a6];
 		if (tile == 0xb || tile == 0xd || tile == 0xe || tile == 0xc) {
 			if (g_7ade == 0) {
 				mod18_09E5(0xe);
@@ -543,16 +543,16 @@ void F_EC84(objtype *ob)
 	word tile;
 
 	if (ob->_36 == 1 && ob->_22[5] != ob->_30[0]) {
-		tile = *((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_22[6] - 1] >> 1) << 1) + ob->_30[0]);
-		if (g_c923[tile + 0xbb2] == 0x11) {
+		tile = *((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->_22[6] - 1] >> 1) << 1) + ob->_30[0]);
+		if (tinf[tile + 0xbb2] == 0x11) {
 			ob->_36 = 0x11;
 			ob->y += 0x100 - (ob->y & 0xff);
 		}
 	} else if (ob->_36 == 0x11 && ob->_22[5] != ob->_30[0])
 		ob->y &= 0xff00;
 	if (ob->_3a == 1 && ob->_22[5] != ob->_30[0]) {
-		tile = *((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_30[1] + 1] >> 1) << 1) + ob->_30[0]);
-		if (g_c923[tile + 0x227a] == 0x11) {
+		tile = *((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->_30[1] + 1] >> 1) << 1) + ob->_30[0]);
+		if (tinf[tile + 0x227a] == 0x11) {
 			ob->_3a = 0x11;
 			ob->y += 0x100 - (ob->y & 0xff);
 		}
@@ -577,7 +577,7 @@ void F_EDD7(objtype *ob)
 	unsigned far *ptr;
 	int buf[50];
 
-	ptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->x] >> 1) << 1) + ob->y;
+	ptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->x] >> 1) << 1) + ob->y;
 	for (i = 0; i < ob->_3e + 2; i++) {
 		buf[i] = *ptr + 1;
 		ptr += mapwidth;

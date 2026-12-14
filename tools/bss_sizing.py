@@ -28,7 +28,8 @@ ENGINE_OFFSETS = {
     0xA866: 'mapwidth', 0xA869: 'mapsegs', 0xA86F: 'mapon',
     0xC64F: 'showscorebox', 0xC651: 'oldshooting', 0xC6B5: 'MusicMode',
     0xC6B7: 'SoundMode', 0xC6B9: 'SoundBlasterPresent', 0xC6BB: 'AdLibPresent',
-    0xC6C7: 'Paused', 0xC6C9: 'Keyboard', 0xCC33: 'mapheaderseg',
+    0xC6C7: 'Paused', 0xC6C9: 'Keyboard', 0xC923: 'tinf',
+    0xC9A7: 'mapbwidthtable', 0xCC33: 'mapheaderseg',
 }
 
 BSS_END = 0xE8C8   # _COMDEF_ end (DGROUP top)

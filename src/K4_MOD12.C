@@ -65,8 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_c923;				// [0xc923] map plane segment
-extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
 extern void	mod8_0D45(obj *ob);		// mod8:0D45
 extern void	mod16_0F13(void far *p,int a,int b,int c,int d,int e);	// mod16:0F13
@@ -129,14 +127,14 @@ void Func11FEB(obj *o)
 			return;
 		}
 	}
-	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f2e - 3] >> 1) << 1) + o->f2c;
+	fp = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[o->f2e - 3] >> 1) << 1) + o->f2c;
 	width = o->f30 - o->f2c + 1;
 	stride = mapwidth - width;
 	for (j = 0; j < 3; j++, fp += stride)
 	{
 		for (k = 0; k < width; k++, fp++)
 		{
-			prop = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp];
+			prop = ((unsigned char far *)MK_FP(tinf, 0))[0x44a6 + *fp];
 			if (prop == 4 || (prop >= 0x15 && prop <= 0x1c))
 			{
 				o->f16 = 0;
@@ -150,11 +148,11 @@ void Func11FEB(obj *o)
 		o->f1c = (objtype *)0x321e;
 		return;
 	}
-	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f32 - 2] >> 1) << 1) + o->f34;
+	fp = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[o->f32 - 2] >> 1) << 1) + o->f34;
 	fp += o->fe * 4;
 	for (j = 0; j < 4; j++, fp += mapwidth)
 	{
-		if (((unsigned char far *)MK_FP(g_c923, 0))[0xbb2 + *fp] != 0)
+		if (((unsigned char far *)MK_FP(tinf, 0))[0xbb2 + *fp] != 0)
 		{
 			o->f16 = o->fe * 0x14;
 			o->f18 = 0xffe8;
@@ -231,13 +229,13 @@ void Func1225C(obj *o)
 	unsigned	prop;
 	unsigned	x;
 
-	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f2e] >> 1) << 1) + o->f2c;
+	fp = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[o->f2e] >> 1) << 1) + o->f2c;
 	stride = mapwidth - (o->f30 - o->f2c + 1);
 	for (y = o->f2e; y <= o->f32; y++, fp += stride)
 	{
 		for (x = o->f2c; x <= o->f30; x++, fp++)
 		{
-			prop = ((unsigned char far *)MK_FP(g_c923, 0))[0x44a6 + *fp] & 0x7f;
+			prop = ((unsigned char far *)MK_FP(tinf, 0))[0x44a6 + *fp] & 0x7f;
 			if (prop == 4 || (prop >= 0x15 && prop <= 0x1c))
 			{
 				mod16_0F13((void far *)g_1424, 1, x, y, 1, 1);

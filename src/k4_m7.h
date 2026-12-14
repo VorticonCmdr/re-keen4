@@ -29,8 +29,8 @@ typedef struct {
 
 /* --- globals (image address = name) --- */
 extern int           mapon;			/* @0xa86f (ID_CA global) */
-extern byte     _seg *g_c923;			/* collision tables (id: tinf) */
-extern word g_rowoff[];				/* row byte-offset table @0xc9a7 */
+extern byte     _seg *tinf;			/* collision tables (id: tinf) */
+extern unsigned mapbwidthtable[];				/* row byte-offset table @0xc9a7 */
 extern unsigned mapwidth, mapheight;			/* map width/height */
 extern unsigned _seg *mapsegs[3];
 extern long lasttimecount, g_cb39;			/* TimeCount, time threshold */

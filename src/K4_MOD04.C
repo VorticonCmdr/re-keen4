@@ -321,7 +321,6 @@ void Func775F(int p6, int p8)
  * `mov es,cx` first.  Deferred. */
 
 // ---- @077C1 WallDebug tile-property scan support ------------------------
-extern unsigned	g_c923;				// map plane segment @0xc923
 extern char	g_7af6[], g_7b0a[];		// scratch number + message buffers
 extern void	mod19_0E13(char *s);		// mod19:0E13 US_CPrint-ish
 extern void	mod13_10F9(int chunk);		// mod13:10F9
@@ -331,7 +330,7 @@ extern char	*itoa(int v, char *b, int r);	// CM.LIB itoa/ltoa
 //===========================================================================
 // @077C1 WallDebug - scan every tile, report & merge its wall-property planes.
 // Four planes at far offsets 0xbb2/0x227a/0x1716/0x2dde in the map segment
-// (g_c923); planes 3 & 4 also log a message line for values > 1.
+// (tinf); planes 3 & 4 also log a message line for values > 1.
 //===========================================================================
 void Func77C1(void)
 {
@@ -348,13 +347,13 @@ void Func77C1(void)
 	{
 		if (grsegs[1819 + si] == 0)
 			continue;
-		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0xbb2] & 7;
+		di = ((unsigned char far *)MK_FP(tinf, 0))[si + 0xbb2] & 7;
 		if (di != 0)
 			Func775F(si, di + 0x6b);
-		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x227a] & 7;
+		di = ((unsigned char far *)MK_FP(tinf, 0))[si + 0x227a] & 7;
 		if (di != 0)
 			Func775F(si, di + 0x73);
-		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x1716] & 7;
+		di = ((unsigned char far *)MK_FP(tinf, 0))[si + 0x1716] & 7;
 		if (di > 1)
 		{
 			strcpy(g_7b0a, "WallDebug: East wall other than 1:");
@@ -364,7 +363,7 @@ void Func77C1(void)
 		}
 		if (di != 0)
 			Func775F(si, di + 0x72);
-		di = ((unsigned char far *)MK_FP(g_c923, 0))[si + 0x2dde] & 7;
+		di = ((unsigned char far *)MK_FP(tinf, 0))[si + 0x2dde] & 7;
 		if (di > 1)
 		{
 			strcpy(g_7b0a, "WallDebug: West wall other than 1:");

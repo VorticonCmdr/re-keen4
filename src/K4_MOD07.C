@@ -103,12 +103,12 @@ int F_BDC2(objtype *ob)
 		return 0;
 
 	if (g_a852 == -1)
-		mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[(ob->_24 + 0x60) >> 8] >> 1) << 1);
+		mapptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[(ob->_24 + 0x60) >> 8] >> 1) << 1);
 	else
-		mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[(unsigned)ob->_32 + 1] >> 1) << 1);
+		mapptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[(unsigned)ob->_32 + 1] >> 1) << 1);
 	mapptr += ob->_34;
 
-	if ((g_c923[*mapptr + 0x44a6] & 0x7f) == 1) {
+	if ((tinf[*mapptr + 0x44a6] & 0x7f) == 1) {
 		ob->_0a = ((ob->_34 - 1) << 8) + 0x80;
 		g_c9a5 = 0;
 		g_c9a3 = g_a852 << 5;
@@ -124,7 +124,7 @@ int F_BEA7(objtype *ob)
 {
 	int tile, tile2, target;
 
-	tile = g_c923[*((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_2e] >> 1) << 1) + ob->_34) + 0x44a6];
+	tile = tinf[*((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->_2e] >> 1) << 1) + ob->_34) + 0x44a6];
 	if (tile == 5 || tile == 6 || tile == 0xf) {
 		target = ((unsigned)ob->_34 << 8) - 0x40;
 		if (ob->_0a != target) {
@@ -137,7 +137,7 @@ int F_BEA7(objtype *ob)
 	}
 	if (tile == 2 || tile == 0x20) {
 		target = (ob->_34 << 8) + 0x60;
-		tile2 = g_c923[*((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_2e] >> 1) << 1) + ob->_34 - 1) + 0x44a6];
+		tile2 = tinf[*((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->_2e] >> 1) << 1) + ob->_34 - 1) + 0x44a6];
 		if (tile2 == 2 || tile2 == 0x20)
 			target -= 0x100;
 		if (ob->_0a != target) {
@@ -257,13 +257,13 @@ void F_C252(objtype *ob)
 	if (g_c64b != 0 && g_c649 == 0 && (ob->_36 & 7) == 1) {
 		g_c649 = 1;
 		row = ob->_32;
-		mp = (unsigned far *)(unsigned _seg *)mapsegs[1] + (g_rowoff[row] >> 1) + ob->_34;
+		mp = (unsigned far *)(unsigned _seg *)mapsegs[1] + (mapbwidthtable[row] >> 1) + ob->_34;
 		tile = *mp;
-		if (g_c923[tile + 0x2dde] != 0 || g_c923[tile + 0x1716] != 0 || g_c923[tile + 0x227a] != 0)
+		if (tinf[tile + 0x2dde] != 0 || tinf[tile + 0x1716] != 0 || tinf[tile + 0x227a] != 0)
 			return;
 		mp += mapwidth;
 		tile = *mp;
-		if (g_c923[tile + 0x2dde] != 0 || g_c923[tile + 0x1716] != 0 || g_c923[tile + 0x227a] != 0)
+		if (tinf[tile + 0x2dde] != 0 || tinf[tile + 0x1716] != 0 || tinf[tile + 0x227a] != 0)
 			return;
 		v = ((unsigned)tics < 4 ? 4 : (unsigned)tics) << 4;
 		if (g_7af0 != 0)
@@ -359,7 +359,7 @@ void F_C5B2(objtype *ob)
 {
 	unsigned far *mapptr;
 	word tile;
-	mapptr = (unsigned far *)MK_FP(mapsegs[2], (g_rowoff[ob->_32] >> 1) << 1) + ob->_2c;
+	mapptr = (unsigned far *)MK_FP(mapsegs[2], (mapbwidthtable[ob->_32] >> 1) << 1) + ob->_2c;
 	tile = *mapptr;
 	ob->_0c = ((tile & 0xff) << 8) - 0x100 + 0xf;
 	ob->_0a = (tile >> 8) << 8;
@@ -385,28 +385,28 @@ void F_C629(objtype *ob)
 	char c;
 	unsigned di;
 	unsigned si;
-	idx = (g_rowoff[ob->_2e] >> 1) + ob->_34;
+	idx = (mapbwidthtable[ob->_2e] >> 1) + ob->_34;
 	tile = *(unsigned far *)MK_FP(mapsegs[1], idx << 1);
-	v = tile + (char)g_c923[tile + 0x3942];
+	v = tile + (char)tinf[tile + 0x3942];
 	info = *(unsigned far *)MK_FP(mapsegs[2], idx << 1);
 	hi = info >> 8;
 	lo = info & 0xff;
-	x = g_c923[tile + 0x44a6];
+	x = tinf[tile + 0x44a6];
 	M16_0F13(&v, 1, ob->_34, ob->_2e, 1, 1);
 	M18_09E5(0x15);
 	if (x == 0xf) {
 		for (di = lo; di < lo + 2; di++) {
-			mp = (unsigned far *)MK_FP(mapsegs[1], g_rowoff[di] >> 1 << 1) + hi - (di != lo);
+			mp = (unsigned far *)MK_FP(mapsegs[1], mapbwidthtable[di] >> 1 << 1) + hi - (di != lo);
 			for (si = hi - (di != lo); si < mapwidth; si++) {
 				tile2 = *mp++;
-				c = g_c923[tile2 + 0x3942];
+				c = tinf[tile2 + 0x3942];
 				if (!c) break;
 				tile2 += c;
 				M16_0F13(&tile2, 1, si, di, 1, 1);
 			}
 		}
 	} else {
-		mp = (unsigned far *)MK_FP(mapsegs[2], g_rowoff[lo] >> 1 << 1) + hi;
+		mp = (unsigned far *)MK_FP(mapsegs[2], mapbwidthtable[lo] >> 1 << 1) + hi;
 		tile2 = *mp;
 		*mp = tile2 ^ 0x1f;
 	}
@@ -423,7 +423,7 @@ void F_C7A4(objtype *ob)
 	word far *ptr;
 	word val;
 	int i;
-	idx = (g_rowoff[ob->_32] >> 1) + ob->_34;
+	idx = (mapbwidthtable[ob->_32] >> 1) + ob->_34;
 	a = ((unsigned _seg *)mapsegs[1])[idx] + 0x12;
 	b = ((unsigned _seg *)mapsegs[2])[idx];
 	c = b >> 8;
@@ -435,7 +435,7 @@ void F_C7A4(objtype *ob)
 	g_a85a->_0c = d;
 	if (c > mapwidth || c < 2 || d > mapheight || d < 2)
 		M1_0223((char *)0x1426);
-	ptr = (word far *)MK_FP(mapsegs[1], ((g_rowoff[d] >> 1) << 1)) + c;
+	ptr = (word far *)MK_FP(mapsegs[1], ((mapbwidthtable[d] >> 1) << 1)) + c;
 	val = *ptr;
 	i = 1;
 	ptr += mapwidth;
@@ -603,9 +603,9 @@ void F_CC43(objtype *ob)
 		return;
 	}
 	if (g_a850) {
-		mp = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[(word)ob->_32 + 1] >> 1) + (word)ob->_34 << 1);
+		mp = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[(word)ob->_32 + 1] >> 1) + (word)ob->_34 << 1);
 		tile = *mp;
-		if (g_c923[tile + 0xbb2]) {
+		if (tinf[tile + 0xbb2]) {
 			ob->_16 = 0;
 			ob->_18 = 0;
 			ob->_06 = 1;
@@ -623,8 +623,8 @@ void F_CC43(objtype *ob)
 void F_CCF9(objtype *ob)
 {
 	unsigned far *mp;
-	mp = (unsigned far *)MK_FP(mapsegs[1], ((g_rowoff[ob->_2e] >> 1) << 1)) + ob->_34;
-	if ((g_c923[*mp + 0x44a6] & 0x7f) != 1) {
+	mp = (unsigned far *)MK_FP(mapsegs[1], ((mapbwidthtable[ob->_2e] >> 1) << 1)) + ob->_34;
+	if ((tinf[*mp + 0x44a6] & 0x7f) != 1) {
 		g_c9a3 = 0;
 		ob->_1c = (statetype *)0xef0;
 		F_CB9D(ob);
@@ -644,8 +644,8 @@ void F_CD8C(objtype *ob)
 	unsigned far *mp;
 	unsigned row;
 	row = (ob->_28 - 0x40) >> 8;
-	mp = (unsigned far *)MK_FP(mapsegs[1], ((g_rowoff[row] >> 1) << 1)) + ob->_34;
-	if ((g_c923[*mp + 0x44a6] & 0x7f) != 1) {
+	mp = (unsigned far *)MK_FP(mapsegs[1], ((mapbwidthtable[row] >> 1) << 1)) + ob->_34;
+	if ((tinf[*mp + 0x44a6] & 0x7f) != 1) {
 		M18_09E5(0x14);
 		ob->_1c = (statetype *)0x11a2;
 		g_cb3d = 0;
@@ -672,11 +672,11 @@ void F_CE50(objtype *ob)
 	if (g_a852 == -1 || ob->_0e == g_a850) {
 		ob->_1c = (statetype *)0x1328;
 		if (ob->_0e == 1)
-			tile = *((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[(word)ob->_2e - 1] >> 1) << 1) + (word)ob->_30);
+			tile = *((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[(word)ob->_2e - 1] >> 1) << 1) + (word)ob->_30);
 		else
-			tile = *((unsigned far *)MK_FP(mapsegs[1], (g_rowoff[(word)ob->_2e - 1] >> 1) << 1) + (word)ob->_2c);
+			tile = *((unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[(word)ob->_2e - 1] >> 1) << 1) + (word)ob->_2c);
 		if (ob->_0e == 1) g_c9a3 = 0xff00; else g_c9a3 = 0xff80;
-		if (!(g_c923[tile + 0x44a6] & 0x80)) {
+		if (!(tinf[tile + 0x44a6] & 0x80)) {
 			ob->_20 = 3;
 			return;
 		}
@@ -922,11 +922,11 @@ void F_D659(objtype *ob)
 	if (g_cb37 == 1)
 		g_cb37 = 0;
 	{
-		mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_2e] >> 1) << 1) + ob->_2c;
+		mapptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[ob->_2e] >> 1) << 1) + ob->_2c;
 		stride = mapwidth - (ob->_30 - ob->_2c + 1);
 		for (y = ob->_2e; (unsigned)ob->_32 >= y; y++, mapptr += stride) {
 			for (di = ob->_2c; (unsigned)ob->_30 >= di; di++, mapptr++) {
-				if (info = g_c923[*mapptr + 0x44a6] & 0x7f) {
+				if (info = tinf[*mapptr + 0x44a6] & 0x7f) {
 					switch (info) {
 					case 3: F_D159(); break;
 					case 4: F_D5AF(di, y); break;
@@ -1064,11 +1064,11 @@ void F_D9B0(objtype *ob)
 		c = (b >> 8) - 1;
 		if (a < b && ob->_24 >= b) {
 			if (g_a850 == -1) {
-				mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[c] >> 1) << 1) + ob->_2c;
+				mapptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[c] >> 1) << 1) + ob->_2c;
 				if (ob->_38) mapptr--;
 				tile = *mapptr;
-				if (!g_c923[tile + 0x1716] && !g_c923[tile + 0x2dde] && !g_c923[tile + 0xbb2] && !g_c923[tile + 0x227a]
-					&& g_c923[mapptr[mapwidth] + 0x1716] && g_c923[mapptr[mapwidth] + 0xbb2]) {
+				if (!tinf[tile + 0x1716] && !tinf[tile + 0x2dde] && !tinf[tile + 0xbb2] && !tinf[tile + 0x227a]
+					&& tinf[mapptr[mapwidth] + 0x1716] && tinf[mapptr[mapwidth] + 0xbb2]) {
 					ob->_0e = -1;
 					ob->_06 = 0;
 					ob->_0a = (ob->_0a & 0xff00) + 0x80;
@@ -1077,11 +1077,11 @@ void F_D9B0(objtype *ob)
 					M6_120A(ob, 0x12ec);
 				}
 			} else if (g_a850 == 1) {
-				mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[c] >> 1) << 1) + ob->_30;
+				mapptr = (unsigned far *)MK_FP(mapsegs[1], (mapbwidthtable[c] >> 1) << 1) + ob->_30;
 				if (ob->_3c) mapptr++;
 				tile = *mapptr;
-				if (!g_c923[tile + 0x1716] && !g_c923[tile + 0x2dde] && !g_c923[tile + 0xbb2] && !g_c923[tile + 0x227a]
-					&& g_c923[mapptr[mapwidth] + 0x2dde] && g_c923[mapptr[mapwidth] + 0xbb2]) {
+				if (!tinf[tile + 0x1716] && !tinf[tile + 0x2dde] && !tinf[tile + 0xbb2] && !tinf[tile + 0x227a]
+					&& tinf[mapptr[mapwidth] + 0x2dde] && tinf[mapptr[mapwidth] + 0xbb2]) {
 					ob->_0e = 1;
 					ob->_06 = 0;
 					ob->_0a = (ob->_0a & 0xff00) + 0x100;
@@ -1136,9 +1136,9 @@ void F_DCE9(objtype *ob)
 /* ---- F_DDD9 (@0xDDD9) ---- */
 void F_DDD9(objtype *ob)
 {
-	unsigned far *mapptr = (unsigned far *)MK_FP(mapsegs[1],(g_rowoff[ob->_32]>>1)<<1) + ob->_34;
+	unsigned far *mapptr = (unsigned far *)MK_FP(mapsegs[1],(mapbwidthtable[ob->_32]>>1)<<1) + ob->_34;
 	int d;
-	if (g_c923[*mapptr + 0xbb2] == 1) {
+	if (tinf[*mapptr + 0xbb2] == 1) {
 		d = (ob->_28 & 0xff) + 1;
 		ob->_0c -= d;
 		ob->_28 -= d;
