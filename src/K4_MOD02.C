@@ -1424,7 +1424,6 @@ void ScalerDriver(void)
 }
 
 extern char	colors[];
-extern unsigned	g_a5d2;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
 extern void	mod13_1575(void);
@@ -1447,9 +1446,9 @@ void PlayEndSequence(void)
 	g_a0a3 = g_74e4 = 0;
 	mod13_1575();
 	mod13_10F9(5);
-	g_a5d2 = 2;
+	fontnumber = 2;
 	BuildStoryPage();
-	g_a5d2 = 0;
+	fontnumber = 0;
 	mod13_10F9(0x6c);
 	bufferofs = 0x8000;
 	mod22_035C(0, 0, 0x6c);

@@ -201,6 +201,7 @@ extern	unsigned	ylookup[VIRTUALHEIGHT];
 extern	boolean		screenfaded;
 
 extern	pictabletype	_seg *pictable;
+extern	unsigned	fontnumber;		/* 0-based font number @0xA5D2 */
 extern	int		bordercolor;		/* EGA border color @0xA5D0, read by ID_MM */
 extern	pictabletype	_seg *picmtable;
 extern	spritetabletype _seg *spritetable;

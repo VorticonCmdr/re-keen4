@@ -32,7 +32,6 @@ extern void	ca_10F9(int chunk);	// mod13:10F9 (CA_CacheGrChunk)
 extern void	vw_030D(int page);	// mod22:030D
 extern void	vw_0A84(void);		// mod22:0A84 (VW_UpdateScreen)
 
-extern word	g_a5d2;			// [0xa5d2]
 int	artchunks[5] = {0x1283,0x1285,0x1284,0x1286,0};	// [0x716] selection -> chunk number
 extern unsigned	arttext[];		// [0x7b6f] chunk -> text-file segment
 extern void	ca_14AF(void);		// mod13:14AF
@@ -589,10 +588,10 @@ void HelpScreens(void)
 			int		save_a834,save_a836,save_a5d2,temp;
 register	int		si,di;
 
-	save_a5d2 = g_a5d2;
+	save_a5d2 = fontnumber;
 	save_a834 = displayofs;
 	save_a836 = bufferofs;
-	g_a5d2 = 0;
+	fontnumber = 0;
 	asm	cli
 	asm	mov	dx,0x3c4
 	asm	mov	ax,0xf02
@@ -616,7 +615,7 @@ register	int		si,di;
 			IN_ClearKeysDown();
 			bufferofs = save_a836;
 			displayofs = save_a834;
-			g_a5d2 = save_a5d2;
+			fontnumber = save_a5d2;
 			vw_030D(4);
 			rf_0132();
 			return;

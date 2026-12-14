@@ -33,7 +33,6 @@ char g_a099[4];
 char g_a09d[4];
 char g_a5b1[2];
 char g_a5bd[2];
-char g_a5d2[2];
 char g_a5d4[2];
 char g_a838[2];
 char g_a83c[2];

@@ -59,7 +59,6 @@ enum {
 	COMPSCOREDSND, KEENSCOREDSND
 };
 #define NOWAYSND 14	/* image: SD_PlaySound(0xe) in USL_DoItem */
-extern	int		fontnumber;		/* current VWB font index (Stage 5 global) */
 #pragma hdrstop
 
 #pragma warn    -pia
