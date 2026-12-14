@@ -400,9 +400,8 @@ int Func6743(int si)
 	mod16_01BB();
 	mod13_14FC();
 	mod9_0005();
-	if (mapon != 0)
-		goto load_name;
-	Func6634();
+	if (mapon == 0)
+		Func6634();
 	mod16_0311();
 	mod15_0F6D(0);
 	mod13_0B0A();
