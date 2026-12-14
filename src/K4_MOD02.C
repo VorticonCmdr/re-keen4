@@ -69,13 +69,13 @@ extern unsigned	arr5fd2[];			// 0x5fd2
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
 
 /* K4_MOD02 file-static _BSS @0x74E0 (declaration order = offset order) */
-static int	arr74e0[2];			// 0x74e0
-static int	g_74e4;				// 0x74e4
-static int	g_74e6;				// 0x74e6
-static int	g_74e8;				// 0x74e8
-static int	g_74ea;				// 0x74ea
-static int	g_74ec;				// 0x74ec
 static unsigned	g_74ee;				// 0x74ee
+static int	g_74ec;				// 0x74ec
+static int	g_74ea;				// 0x74ea
+static int	g_74e8;				// 0x74e8
+static int	g_74e6;				// 0x74e6
+static int	g_74e4;				// 0x74e4
+static int	arr74e0[2];			// 0x74e0
 
 // --- @0472A (ScaleSprite) ---
 

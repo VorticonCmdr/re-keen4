@@ -80,7 +80,7 @@ extern  byte            cfg_cc87[8];
 
 static  char            *ParmStrings[] = {"TEDLEVEL","NOWAIT"},
 					*ParmStrings2[] = {"COMP","NOCOMP"};
-static  boolean         US_Started;
+		boolean		US_Started;
 
 		boolean         Button0,Button1,
 					CursorBad;
