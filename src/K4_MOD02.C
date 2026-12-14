@@ -1101,7 +1101,7 @@ void SetupGameLevel(void)
 	asm	int	0x10
 	for (i = 0; i < 4; i++)
 		ExpandSprite(i);
-	g_74e6 = g_74ec = 0;
+	g_74ec = g_74e6 = 0;
 	g_74ea = -1;
 	DrawView();
 	for (i = 0; i < 4; i++)
@@ -1442,7 +1442,7 @@ void PlayEndSequence(void)
 	mod22_030D(0);
 	mod22_02DD(0x2a);
 	mod23_07DE(0, 0);
-	g_a0a3 = g_74e4 = 0;
+	g_74e4 = g_a0a3 = 0;
 	mod13_1575();
 	mod13_10F9(5);
 	fontnumber = 2;
@@ -1536,7 +1536,7 @@ extern void	mod22_0AA4(unsigned a, unsigned b, int c);
 extern void	mod19_0CED(char *s);
 extern void	mod16_1C51(void);
 extern void	mod19_11DB(unsigned a, unsigned b, HiScore *p, int c, int d, int e, int f);
-extern char	*ltoa(long v, char *s, int radix);
+extern char	*ultoa(unsigned long v, char *s, int radix);
 #include <string.h>
 
 void Func5F59(void)
@@ -1562,7 +1562,7 @@ void Func5F59(void)
 			mod22_0AA4(PrintX, PrintY + 1, 0x47);
 			PrintX += 8;
 		}
-		ltoa(di->score, buf, 10);
+		ultoa(di->score, buf, 10);
 		for (si = buf; *si != 0; si++)
 			*si += 0x51;
 		(*USL_MeasureString)((char far *)buf, &w, &h);
