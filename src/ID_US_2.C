@@ -702,15 +702,15 @@ USL_SetOptionsText(void)
 	optionsi[2].text = vblsyncflag? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
 	optionsi[3].text = compatability? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 
-	configi[2].flags &= ~ui_Disabled;
+	keybi[2].flags &= ~ui_Disabled;
 	if (oldshooting)
-		configi[2].flags |= ui_Disabled;
+		keybi[2].flags |= ui_Disabled;
 
-	keybi[6].flags |= ui_Disabled;
+	configi[6].flags |= ui_Disabled;
 	if ((Controls[0] == 2) || (Controls[0] == 3))
-		keybi[6].flags &= ~ui_Disabled;
+		configi[6].flags &= ~ui_Disabled;
 
-	keybi[6].text = cfg_c6c5? "USE GRAVIS GAMEPAD (ON)" : "USE GRAVIS GAMEPAD (OFF)";
+	configi[6].text = cfg_c6c5? "USE GRAVIS GAMEPAD (ON)" : "USE GRAVIS GAMEPAD (OFF)";
 }
 
 #pragma argsused
