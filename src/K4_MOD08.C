@@ -41,9 +41,9 @@ void F_DED0(word tile, word dest, word destseg, word width, word adv)
 	asm	mov	ds,srcseg
 	asm	mov	es,destseg
 	asm	mov	cx,4
-rowloop:
 	asm	mov	bx,width
 	asm	dec	bx
+rowloop:
 	asm	mov	di,dest
 	asm	movsb
 	asm	add	di,bx
@@ -322,13 +322,12 @@ void F_E67E(objtype *ob)
 	} else {
 		ob->_0e = g_a850;
 		ob->_10 = g_a852;
-		if (g_a850 != 0 || g_a852 != 0) {
+		if (g_a850 != 0 || g_a852 != 0)
 			ob->_3e = g_a854;
-			ob->_1e = g_15d6[ob->_3e] + ob->_40;
-			if (++ob->_40 == 2)
-				ob->_40 = 0;
-		}
 	}
+	ob->_1e = g_15d6[ob->_3e] + ob->_40;
+	if (++ob->_40 == 2)
+		ob->_40 = 0;
 	if (ob->_40 == 0) {
 		mod18_09E5(0x1a);
 		return;
