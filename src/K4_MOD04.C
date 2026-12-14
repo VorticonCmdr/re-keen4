@@ -51,7 +51,6 @@ extern void	mod19_0EB1(char *s);		// mod19:0EB1 US_Print
 extern void	mod19_0D66(unsigned long n);	// mod19:0D66 US_PrintUnsigned
 extern void	mod14_0EED(void);		// mod14:0EED IN_Ack
 
-extern long	g_a095, g_a099, g_a09d;		// MM near-heap segment sizes
 extern long	mod15_0E88(void);		// mod15:0E88 MM_UsedMemory
 extern long	mod15_0EEF(void);		// mod15:0EEF MM_FreeMemory
 extern void	mod15_0D46(void);		// mod15:0D46
@@ -107,7 +106,7 @@ void Func71DD(void)
 	mod19_0EB1("Memory Usage");
 	mod19_0EB1("------------");
 	mod19_0CED("Total     :");
-	mod19_0D66((g_a09d + g_a095 + g_a099) / 0x400);
+	mod19_0D66((mminfo.mainmem + mminfo.EMSmem + mminfo.XMSmem) / 0x400);
 	mod19_0CED("k\nFree      :");
 	mod19_0D66(mod15_0E88() / 0x400);
 	mod19_0CED("k\nWith purge:");
