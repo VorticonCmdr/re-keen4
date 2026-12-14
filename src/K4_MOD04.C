@@ -1529,7 +1529,6 @@ startit:
 extern obj	*g_c63d;			// current-object cursor @0xc63d
 extern int	g_c653;				// countdown, clamped >=0 @0xc653
 extern int	g_7af0;				// @0x7af0
-extern unsigned	g_a864;				// bottom scroll bound @0xa864
 extern void	mod21_0010(int a);		// mod21:0010
 extern unsigned	mod21_0038(void);		// mod21:0038
 extern void	mod6_1097(obj *o);		// mod6:1097
@@ -1637,7 +1636,7 @@ void Func9308(void)
 		{
 			if (g_c63d->f2 == 0)
 				continue;
-			if (g_c63d->f32 >= g_a864 - 1)
+			if (g_c63d->f32 >= mapheight - 1)
 			{
 				if (g_c63d->f0 == 2)
 					g_7af2 = 1;

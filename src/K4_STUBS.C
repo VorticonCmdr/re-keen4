@@ -119,8 +119,6 @@ char g_a85a[1];
 char g_a85c[1];
 char g_a85e[1];
 char g_a860[1];
-char g_a864[1];
-char g_a866[1];
 char g_a868[1];
 char g_a871[1];
 char g_a873[1];

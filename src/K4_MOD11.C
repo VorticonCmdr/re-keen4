@@ -65,7 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D

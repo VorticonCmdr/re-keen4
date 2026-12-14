@@ -44,8 +44,6 @@ typedef struct {
 typedef struct { char b[0x4c]; } big;
 
 /* globals */
-extern word g_a864;
-extern word g_a866;
 extern unsigned _seg *mapsegs[3];
 extern objtype *g_a858;
 extern int g_7aee;
@@ -159,3 +157,5 @@ void F_FC69(objtype *ob);
 void F_FDF5(objtype *ob);
 void F_FEA8(big *p, objtype *hit);
 void F_FF75(objtype *ob);
+
+extern unsigned mapwidth, mapheight;

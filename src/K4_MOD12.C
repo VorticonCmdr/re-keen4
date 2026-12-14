@@ -65,7 +65,6 @@ extern int	mod21_0038(void);		// mod21:0038 (random/timer)
 extern void	mod16_1629(int *p,unsigned x,unsigned y,int a,int b,int c);	// mod16:1629
 extern void	mod6_120A(obj *ob,int a);	// mod6:120A
 extern void	mod18_09E5(int sound);		// mod18:09E5 (SD_PlaySound)
-extern unsigned	g_a866;				// [0xa866] map width (tiles)
 extern unsigned	g_c923;				// [0xc923] map plane segment
 extern unsigned	g_c9a7[];			// [0xc9a7] row-offset table
 extern void	mod4_1E7D(obj *ob);		// mod4:1E7D
@@ -132,7 +131,7 @@ void Func11FEB(obj *o)
 	}
 	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f2e - 3] >> 1) << 1) + o->f2c;
 	width = o->f30 - o->f2c + 1;
-	stride = g_a866 - width;
+	stride = mapwidth - width;
 	for (j = 0; j < 3; j++, fp += stride)
 	{
 		for (k = 0; k < width; k++, fp++)
@@ -153,7 +152,7 @@ void Func11FEB(obj *o)
 	}
 	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f32 - 2] >> 1) << 1) + o->f34;
 	fp += o->fe * 4;
-	for (j = 0; j < 4; j++, fp += g_a866)
+	for (j = 0; j < 4; j++, fp += mapwidth)
 	{
 		if (((unsigned char far *)MK_FP(g_c923, 0))[0xbb2 + *fp] != 0)
 		{
@@ -233,7 +232,7 @@ void Func1225C(obj *o)
 	unsigned	x;
 
 	fp = (unsigned far *)MK_FP(mapsegs[1], (g_c9a7[o->f2e] >> 1) << 1) + o->f2c;
-	stride = g_a866 - (o->f30 - o->f2c + 1);
+	stride = mapwidth - (o->f30 - o->f2c + 1);
 	for (y = o->f2e; y <= o->f32; y++, fp += stride)
 	{
 		for (x = o->f2c; x <= o->f30; x++, fp++)

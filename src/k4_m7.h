@@ -31,7 +31,7 @@ typedef struct {
 extern int           mapon;			/* @0xa86f (ID_CA global) */
 extern byte     _seg *g_c923;			/* collision tables (id: tinf) */
 extern word g_rowoff[];				/* row byte-offset table @0xc9a7 */
-extern word g_a864, g_a866;			/* map width/height */
+extern unsigned mapwidth, mapheight;			/* map width/height */
 extern unsigned _seg *mapsegs[3];
 extern long lasttimecount, g_cb39;			/* TimeCount, time threshold */
 extern int  tics;				/* tics */

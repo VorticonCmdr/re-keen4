@@ -34,7 +34,6 @@ typedef struct obj {
 	int		f4a;		/* 0x4a */
 } obj;					/* size 0x4c */
 extern obj	*g_a856, *g_a858, *g_a85a;	// object list heads
-extern int	g_a864, g_a866;			// map dims
 extern int	g_7af0;				// @0x7af0
 extern unsigned char g_7b6e;			// display scale @0x7b6e
 extern char	g_a868;				// @0xa868
@@ -172,7 +171,7 @@ int Func6283(int handle)
 	g_7af0 = 0;
 	if (mod13_0132(handle, (void far *)g_7a9c, 0x56L) == 0)
 		return 0;
-	bp_4 = g_a866 * g_a864 * 2;
+	bp_4 = mapwidth * mapheight * 2;
 	MM_GetPtr(&bp_6, (unsigned long)bp_4);
 	for (di = 0; di < 3; di++)
 	{
@@ -228,7 +227,7 @@ int Func6390(int handle)
 	}
 	g_7b6e <<= 1;
 	g_a868++;
-	bp_a = g_a866 * g_a864 * 2;
+	bp_a = mapwidth * mapheight * 2;
 	mod15_0F6D(1);
 	MM_GetPtr(&bp_c, (unsigned long)bp_a);
 	mod15_0F6D(0);
@@ -329,9 +328,9 @@ void Func6634(void)
 
 	idx = 0;
 	info = (word far *)MK_FP(mapsegs[2], 0);
-	for (y = 0; y < g_a864; y++)
+	for (y = 0; y < mapheight; y++)
 	{
-		for (x = 0; x < g_a866; x++, info++, idx++)
+		for (x = 0; x < mapwidth; x++, info++, idx++)
 		{
 			val = *info;
 			type = val & 0xff;

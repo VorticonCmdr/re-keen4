@@ -580,7 +580,7 @@ void F_EDD7(objtype *ob)
 	ptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->x] >> 1) << 1) + ob->y;
 	for (i = 0; i < ob->_3e + 2; i++) {
 		buf[i] = *ptr + 1;
-		ptr += g_a866;
+		ptr += mapwidth;
 	}
 	mod16_0F13(buf, 1, ob->y, ob->x, 1, ob->_3e + 2);
 }

@@ -84,7 +84,6 @@ extern word g_c7d1;
 extern word g_c7cf;
 extern word g_c6a7;
 extern word g_c6a5;
-extern word g_a866;
 extern unsigned _seg *mapsegs[3];
 
 /* cross-module far prototypes */
@@ -129,3 +128,5 @@ void F_EB95(objtype *ob);
 void F_EBBC(objtype *ob);
 void F_EC84(objtype *ob);
 void F_EDD7(objtype *ob);
+
+extern unsigned mapwidth, mapheight;

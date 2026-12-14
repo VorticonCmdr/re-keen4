@@ -58,7 +58,6 @@ extern objtype * g_7af0;
 extern long lasttimecount;
 extern word tics;
 extern objtype * g_a858;
-extern word g_a866;
 extern unsigned _seg *mapsegs[3];
 extern word g_c6a5;
 extern word g_c6a7;
@@ -136,3 +135,5 @@ void F_BAC5(objtype *ob);
 void F_BB77(objtype *ob);
 void F_BC32(void);
 void F_BC43(objtype *ob);
+
+extern unsigned mapwidth, mapheight;

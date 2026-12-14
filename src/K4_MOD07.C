@@ -261,7 +261,7 @@ void F_C252(objtype *ob)
 		tile = *mp;
 		if (g_c923[tile + 0x2dde] != 0 || g_c923[tile + 0x1716] != 0 || g_c923[tile + 0x227a] != 0)
 			return;
-		mp += g_a866;
+		mp += mapwidth;
 		tile = *mp;
 		if (g_c923[tile + 0x2dde] != 0 || g_c923[tile + 0x1716] != 0 || g_c923[tile + 0x227a] != 0)
 			return;
@@ -397,7 +397,7 @@ void F_C629(objtype *ob)
 	if (x == 0xf) {
 		for (di = lo; di < lo + 2; di++) {
 			mp = (unsigned far *)MK_FP(mapsegs[1], g_rowoff[di] >> 1 << 1) + hi - (di != lo);
-			for (si = hi - (di != lo); si < g_a866; si++) {
+			for (si = hi - (di != lo); si < mapwidth; si++) {
 				tile2 = *mp++;
 				c = g_c923[tile2 + 0x3942];
 				if (!c) break;
@@ -433,15 +433,15 @@ void F_C7A4(objtype *ob)
 	M4_1E03(0);
 	g_a85a->_0a = c;
 	g_a85a->_0c = d;
-	if (c > g_a866 || c < 2 || d > g_a864 || d < 2)
+	if (c > mapwidth || c < 2 || d > mapheight || d < 2)
 		M1_0223((char *)0x1426);
 	ptr = (word far *)MK_FP(mapsegs[1], ((g_rowoff[d] >> 1) << 1)) + c;
 	val = *ptr;
 	i = 1;
-	ptr += g_a866;
+	ptr += mapwidth;
 	while (*ptr == val) {
 		i++;
-		ptr += g_a866;
+		ptr += mapwidth;
 	}
 	g_a85a->_3e = i;
 	g_a85a->_02 = 2;
@@ -923,7 +923,7 @@ void F_D659(objtype *ob)
 		g_cb37 = 0;
 	{
 		mapptr = (unsigned far *)MK_FP(mapsegs[1], (g_rowoff[ob->_2e] >> 1) << 1) + ob->_2c;
-		stride = g_a866 - (ob->_30 - ob->_2c + 1);
+		stride = mapwidth - (ob->_30 - ob->_2c + 1);
 		for (y = ob->_2e; (unsigned)ob->_32 >= y; y++, mapptr += stride) {
 			for (di = ob->_2c; (unsigned)ob->_30 >= di; di++, mapptr++) {
 				if (info = g_c923[*mapptr + 0x44a6] & 0x7f) {
@@ -1068,7 +1068,7 @@ void F_D9B0(objtype *ob)
 				if (ob->_38) mapptr--;
 				tile = *mapptr;
 				if (!g_c923[tile + 0x1716] && !g_c923[tile + 0x2dde] && !g_c923[tile + 0xbb2] && !g_c923[tile + 0x227a]
-					&& g_c923[mapptr[g_a866] + 0x1716] && g_c923[mapptr[g_a866] + 0xbb2]) {
+					&& g_c923[mapptr[mapwidth] + 0x1716] && g_c923[mapptr[mapwidth] + 0xbb2]) {
 					ob->_0e = -1;
 					ob->_06 = 0;
 					ob->_0a = (ob->_0a & 0xff00) + 0x80;
@@ -1081,7 +1081,7 @@ void F_D9B0(objtype *ob)
 				if (ob->_3c) mapptr++;
 				tile = *mapptr;
 				if (!g_c923[tile + 0x1716] && !g_c923[tile + 0x2dde] && !g_c923[tile + 0xbb2] && !g_c923[tile + 0x227a]
-					&& g_c923[mapptr[g_a866] + 0x2dde] && g_c923[mapptr[g_a866] + 0xbb2]) {
+					&& g_c923[mapptr[mapwidth] + 0x2dde] && g_c923[mapptr[mapwidth] + 0xbb2]) {
 					ob->_0e = 1;
 					ob->_06 = 0;
 					ob->_0a = (ob->_0a & 0xff00) + 0x100;
