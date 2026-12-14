@@ -443,7 +443,7 @@ void CombineEGA(void)
 	farfree(buf);
 	close(dst);
 	close(src);
-	remove("EGA2.CK4");
+	unlink("EGA2.CK4");
 }
 
 //===========================================================================
