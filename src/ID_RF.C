@@ -1832,7 +1832,7 @@ linknewspot:
 	globalx+=spr->orgx;
 
 	pixx = globalx >> G_SY_SHIFT;
-	if (compatability)
+	if (nopanflag)
 		shift = 0;
 	else
 		shift = (pixx&7)/2;

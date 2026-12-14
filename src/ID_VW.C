@@ -462,7 +462,7 @@ void	VW_ClearVideo (int color)
 	VW_WaitVBL (1);
 
 asm	mov	es,[screenseg]
-asm	mov	di,[bufferofs]
+asm	mov	di,[displayofs]
 asm	and	di,0xfffe
 asm	mov	cx,0x8000
 asm	mov	ax,[color]
