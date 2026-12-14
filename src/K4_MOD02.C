@@ -590,23 +590,13 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 	int		n;		/* [bp-0x10]*/
 	register int	si;		/* list element -> SI */
 	register int	dx;		/* offt value; DI asm-reserved -> DX scratch.
-	   STATUS vs image 0x4CCF: 0 real codegen diffs (body byte-exact), but 441 B vs
-	   447 B -- 6 bytes short. The image keeps a SECOND function epilogue (0x1b9,
-	   after the term-block epilogue at 0x1b3): the two `if(dx>rbound)return;` guards
-	   and the term-block `if(bitacc>7)` skip-branch all target 0x1b9, while the
-	   term-body fall-through flows to 0x1b3. bc31 here merges all exits into the one
-	   epilogue 0x1b3. MINIMAL REPRO (scratchpad fa..fj): the goto-loop + two guard
-	   returns + trailing if naturally yields TWO epilogues under -O; adding an
-	   `if(..){..}` block immediately BEFORE a guard `return` (as here: the
-	   `if(bitacc>7){asm}` flush) flips bc31 to MERGE them into one. The image has the
-	   identical flush-if-then-return shape yet keeps TWO -- so this is bc31's -O
-	   tail-merge (cross-jump) heuristic, which I have not been able to steer from
-	   source after ~10 experiments; -O is mandatory (without it both this fn and
-	   ScaleViewUp break, 300+/70+ diffs), so it cannot simply be disabled. This 6 B
-	   is the ONLY thing between the enabled set and ~100%: ScaleViewUp @0x4E8E is
-	   byte-exact but shows non-matching in-order solely because this fn is 6 B short.
-	   See docs/matching-progress.md correction note. NEXT: bisect the tail-merge
-	   heuristic (epilogue distance / jump count) or try per-TU optimization pragmas. */
+	   BYTE-EXACT vs image 0x4CCF (447 B). The clip loop is a plain `while(1)` whose
+	   two reads each guard with `if(dx>prev) goto and_phase/or_phase;`. The crux: the
+	   SECOND guard exits to or_phase, so the loop's natural fall-through is the
+	   back-edge to the loop top -- bc31 emits that as the unreachable `jmp 0x4D18`
+	   (eb c3) the image keeps. The earlier do-while+break form instead threaded the
+	   dead jump forward to or_phase (eb 37), the lone 1-byte residual. -O is
+	   mandatory (without it this fn and ScaleViewUp break, 300+/70+ diffs). */
 
 	mask = bitacc = 0;
 	rbound = 0x140 - xc;
@@ -618,18 +608,15 @@ void RenderMaskedRow(word far *list, unsigned row, int xc, word far *offt)
 		bitacc = 0;
 		while (1)
 		{
-			do
-			{
-				si = *list++;
-				dx = offt[si];
-				if (dx > prev)
-					goto and_phase;
-				si = *list++;
-				dx = offt[si];
-			} while (dx <= prev);
-			break;
+			si = *list++;
+			dx = offt[si];
+			if (dx > prev)
+				goto and_phase;
+			si = *list++;
+			dx = offt[si];
+			if (dx > prev)
+				goto or_phase;
 		}
-		goto or_phase;
 	}
 	else
 	{
