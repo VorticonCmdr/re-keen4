@@ -511,9 +511,9 @@ void F_FC69(objtype *ob)
 		if (g_a852)
 			ob->ymove = g_a852 * 18;
 		ob->_1c = ((objtype *)ob->_1c)->_1c;
-		if (g_a850)
-			ob->_0e = g_a850;
 	}
+	if (g_a850)
+		ob->_0e = g_a850;
 	for (i = lasttimecount - tics; i < lasttimecount; i++) {
 		if (!(i & 7)) {
 			if (ob->xmove > 12) dx = -3;
