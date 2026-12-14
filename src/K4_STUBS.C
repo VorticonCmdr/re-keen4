@@ -7,24 +7,6 @@
 char cfg_c6c5[2];
 char g_c63d[2];
 char g_c63f[2];
-char g_c983[2];
-char g_c985[2];
-char g_c987[2];
-char g_c989[2];
-char g_c98b[2];
-char g_c98d[2];
-char g_c98f[2];
-char g_c991[2];
-char g_c993[2];
-char g_c995[2];
-char g_c997[2];
-char g_c999[2];
-char g_c99b[2];
-char g_c99d[2];
-char g_c99f[2];
-char g_c9a1[2];
-char g_c9a3[2];
-char g_c9a5[2];
 char g_cb37[2];
 long g_cb39;
 char g_cb3d[4];	/* CB3D..CB40 = 4B (fills CB3F gap; next g_cb41@CB41) */

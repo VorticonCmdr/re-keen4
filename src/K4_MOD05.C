@@ -3,6 +3,15 @@
 #include "ID_HEADS.H"
 #pragma hdrstop
 
+/* Current-clipping-actor temporaries @0xC983..0xC9A5 (18 words, just below ID_RF's
+ * mapbwidthtable@0xC9A7). Defined here -- MOD05 links before MOD06 -- so their COMDEF
+ * first-occurs before MOD06's mapbwidthtable EXTDEF, placing them below it. Referenced in
+ * K4_MOD06..12 (externed k4_m6/7/9.h). Descending so g_c983 lands lowest. */
+int  g_c9a5; int g_c9a3;
+word g_c9a1; word g_c99f; word g_c99d; word g_c99b; word g_c999; word g_c997;
+word g_c995; word g_c993; word g_c991; word g_c98f; word g_c98d;
+int  g_c98b; int g_c989; int g_c987; int g_c985; int g_c983;
+
 //===========================================================================
 
 /* MOD05 own globals -- descending sole-decl block @C925..C982 (emits ascending) */
