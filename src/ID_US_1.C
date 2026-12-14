@@ -62,7 +62,7 @@ extern  boolean         oldshooting;
 extern  ScanCode        firescan;
 //      Keen 4 config fields (addresses are DGROUP fixups; names are placeholders
 //      pending the Stage 5 data map - only the read sizes/order must match the image)
-extern  word            cfg_7a96, cfg_c651, cfg_c6c5, cfg_c6bb, cfg_e886, cfg_e884, cfg_e882, cfg_e880;
+extern  word            g_7a96, cfg_c651, cfg_c6c5, cfg_c6bb, cfg_e886, cfg_e884, cfg_e882, cfg_e880;
 extern  byte            cfg_cc87[8];
 
 //      Global variables
@@ -264,7 +264,7 @@ USL_ReadConfig(void)
 		read(file,&compatability,sizeof(compatability));
 		read(file,&oldshooting,sizeof(oldshooting));
 		read(file,&cfgfire,sizeof(cfgfire));
-		read(file,&cfg_7a96,sizeof(cfg_7a96));
+		read(file,&g_7a96,sizeof(g_7a96));
 		read(file,&cfg_c651,sizeof(cfg_c651));
 		read(file,&firescan,sizeof(firescan));
 		read(file,&cfg_c6c5,sizeof(cfg_c6c5));
@@ -319,7 +319,7 @@ USL_WriteConfig(void)
 		write(file,&compatability,sizeof(compatability));
 		write(file,&oldshooting,sizeof(oldshooting));
 		write(file,&cfg_c6bb,sizeof(cfg_c6bb));
-		write(file,&cfg_7a96,sizeof(cfg_7a96));
+		write(file,&g_7a96,sizeof(g_7a96));
 		write(file,&cfg_c651,sizeof(cfg_c651));
 		write(file,&firescan,sizeof(firescan));
 		write(file,&cfg_c6c5,sizeof(cfg_c6c5));

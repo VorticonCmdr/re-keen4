@@ -8,7 +8,6 @@ char arr5fd2[1];
 char arrA[1];
 char arrB[1];
 char arttext[1];
-char cfg_7a96[2];
 char cfg_a5c7[2];
 char cfg_c64f[2];
 char cfg_c651[2];
