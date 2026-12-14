@@ -116,7 +116,7 @@ static	word			alBlock;
 static	longword		alLengthLeft;
 static	longword		alTimeCount;
 static	Instrument		alZeroInst;
-word			sqSoftVol;			// TODO(name): DGROUP 0xc6b9 - softens FX carrier level
+word			sqSoftVol;			// communal @0xE772 (FX-soften gate is SoundBlasterPresent, not this)
 
 // This table maps channel numbers to carrier and modulator op cells
 static	byte			carriers[9] =  { 3, 4, 5,11,12,13,19,20,21},
@@ -467,7 +467,7 @@ SDL_AlSetFXInst(Instrument far *inst)
 	alOut(c + alChar,inst->cChar);
 	// Keen 4 softens the carrier output level when sqSoftVol is set
 	t = inst->cScale;
-	if (sqSoftVol)
+	if (SoundBlasterPresent)
 	{
 		t = 0x3f - t;
 		t = (t >> 1) + (t >> 2);
