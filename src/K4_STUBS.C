@@ -5,7 +5,6 @@
 
 /* ---- data stubs (tentative, wrong position) ---- */
 char cfg_c6c5[2];
-char cfg_c6cb[2];
 char cfg_cc8f[2];
 char g_c63d[2];
 char g_c63f[2];

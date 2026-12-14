@@ -74,7 +74,6 @@ extern  ScanCode        firescan;
 extern  boolean         compatability;
 extern  word            cfg_c6c5, cfg_cc8f, g_7a96;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  word            in_joybtnmap[];	/* CC87 (== in_joybtnmap) */
-extern  word            cfg_c6cb;
 extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
 
 //      Global variables
@@ -1085,7 +1084,7 @@ USL_CJGetButton(int numbuttons,char *name)
 	{
 		if (LastScan == 1)
 		{
-			cfg_c6cb = 0;
+			Keyboard[sc_Escape] = 0;
 			if (LastScan == 1)
 				LastScan = 0;
 			return(false);
