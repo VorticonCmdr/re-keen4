@@ -530,9 +530,9 @@ register	unsigned	di;
 	vw_0C62(8,0xc0,0x54);
 	vw_0C62(0x60,8,6);
 	si = 0;
+	IN_ClearKeysDown();
 	for (;;)
 	{
-		IN_ClearKeysDown();
 		if (g_c925 < 0)
 			g_c925 = 0;
 		else if (g_c925 > 3)
