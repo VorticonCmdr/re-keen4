@@ -21,7 +21,6 @@ char		*ParmStrings[] = {"JERK",""};	// DGROUP 0xAA
    the game _COMDEF_ region before _ca_levelbit@0x7B6E. thinktable[3] = 3 far
    ptrs = 12 B @0x7B62. Non-MOD01-used ones are char[size] placeholders (OMF
    EXTDEF is name-only; other modules keep their own type). */
-void		(*thinktable[3])(void);	/* 0x7B62 */
 int		g_7b60;			/* 0x7B60 */
 int		g_7b5e;			/* 0x7B5E */
 int		g_7b5c;			/* 0x7B5C */
@@ -179,9 +178,9 @@ register unsigned	seg;
 
 	us_0148(Func6390,Func6283,Func6616);
 
-	thinktable[2] = Func681F;
-	thinktable[1] = Func699C;
-	thinktable[0] = Func6A0D;
+	drawcachebox = (void (*)(char *, unsigned))Func681F;
+	updatecachebox = Func699C;
+	finishcachebox = Func6A0D;
 
 	ca_14FC();
 
