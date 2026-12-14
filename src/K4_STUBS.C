@@ -210,7 +210,6 @@ char leftedge_a0ff[1];
 char nopanflag[1];
 char numpages[1];
 char pagenum[1];
-char pal_4eb4[1];
 char scaler_a28f[1];
 char scan[1];
 char scv0[1];

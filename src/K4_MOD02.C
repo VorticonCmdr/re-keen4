@@ -973,7 +973,7 @@ void DissolveScreen(void)
 // --- appended functions 0x542C..0x61B6 ---
 
 /* @0x542C SetupGameLevel */
-extern char	pal_4eb4[];
+extern char	colors[];
 extern unsigned	g_a5d0;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
@@ -1001,10 +1001,10 @@ void SetupGameLevel(void)
 
 	flag = 0;
 	mod13_1575();
-	pal_4eb4[0x10] = g_a5d0;
+	colors[0x10] = g_a5d0;
 	asm	mov	ax,ds
 	asm	mov	es,ax
-	asm	mov	dx,offset pal_4eb4
+	asm	mov	dx,offset colors
 	asm	mov	ax,0x1002
 	asm	int	0x10
 	mod22_030D(0);
@@ -1399,7 +1399,7 @@ void ScalerDriver(void)
 	}
 }
 
-extern char	pal_4eb4[];
+extern char	colors[];
 extern unsigned	g_a5d0, g_a5d2, g_a5af;
 extern void	mod22_030D(int a);
 extern void	mod22_02DD(int a);
@@ -1411,10 +1411,10 @@ extern void	mod16_0132(void);
 
 void PlayEndSequence(void)
 {
-	pal_4eb4[0x10] = g_a5d0;
+	colors[0x10] = g_a5d0;
 	asm	mov	ax,ds
 	asm	mov	es,ax
-	asm	mov	dx,offset pal_4eb4
+	asm	mov	dx,offset colors
 	asm	mov	ax,0x1002
 	asm	int	0x10
 	mod22_030D(0);
