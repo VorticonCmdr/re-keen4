@@ -98,3 +98,27 @@ tr -d '\r' < build/LINK.LOG | grep -v '^Turbo Link' | grep -v '^$' || true
 [ -f build/KEEN4.EXE ] || { echo "link failed, see build/LINK.LOG" >&2; exit 1; }
 [ "$NOVERIFY" = 1 ] && exit 0
 python3 -I tools/verify.py build/KEEN4.EXE
+
+# Pack the verified EXE the way the shipped game was packed (LZEXE 0.91) and compare
+# the result with game/KEEN4.EXE. Uses the original packer when it is present at
+# work/lzexe/LZEXE.EXE (from https://bellard.org/lzexe/lzexe91.zip; work/ is not in
+# git), otherwise the tools/lzexe91.py reimplementation. Output: build/PACK/KEEN4.EXE.
+# (PACK=0 to skip.)
+if [ "${PACK:-1}" = 1 ]; then
+    rm -rf build/PACK; mkdir -p build/PACK
+    if [ -f work/lzexe/LZEXE.EXE ]; then
+        cp build/KEEN4.EXE build/PACK/KEEN4.EXE
+        tools/dos.sh -d build/PACK "C:\\WORK\\LZEXE\\LZEXE.EXE KEEN4.EXE > LZEXE.LOG"
+        [ -f build/PACK/KEEN4.OLD ] || { echo "PACK: LZEXE did not run" >&2; exit 1; }
+        packer="LZEXE 0.91"
+    else
+        python3 -I tools/lzexe91.py build/KEEN4.EXE build/PACK/KEEN4.EXE
+        packer="tools/lzexe91.py"
+    fi
+    if cmp -s build/PACK/KEEN4.EXE game/KEEN4.EXE; then
+        echo "PACKED:   identical to game/KEEN4.EXE ($packer)"
+    else
+        echo "PACKED:   DIFFERENT from game/KEEN4.EXE ($packer)" >&2
+        exit 1
+    fi
+fi
