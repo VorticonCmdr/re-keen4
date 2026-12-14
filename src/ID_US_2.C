@@ -72,7 +72,7 @@ extern  ScanCode        firescan;
 		ScanCode        firescan;
 #endif
 extern  boolean         compatability;
-extern  word            cfg_c64f, cfg_c651, cfg_c6c5, cfg_cc8f, g_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  word            cfg_c6c5, cfg_cc8f, g_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  word            cj_buttonmap[];
 extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
 extern  word            cfg_c6cb;
@@ -699,13 +699,13 @@ USL_GenericCustom(UserCall call,UserItem far *item)
 static void
 USL_SetOptionsText(void)
 {
-	optionsi[0].text = cfg_c64f? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
-	optionsi[1].text = cfg_c651? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
+	optionsi[0].text = showscorebox? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
+	optionsi[1].text = oldshooting? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
 	optionsi[2].text = g_7a96? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
 	optionsi[3].text = cfg_e76a? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 
 	configi[2].flags &= ~ui_Disabled;
-	if (cfg_c651)
+	if (oldshooting)
 		configi[2].flags |= ui_Disabled;
 
 	keybi[6].flags |= ui_Disabled;
@@ -764,8 +764,8 @@ USL_TwoCustom(UserCall call,UserItem far *item)
 	if (call != uic_SetupCard)
 		return(false);
 
-	cfg_c651 ^= 1;
-	USL_CtlDialog(cfg_c651? "Two-button firing now on" : "Two-button firing now off",
+	oldshooting ^= 1;
+	USL_CtlDialog(oldshooting? "Two-button firing now on" : "Two-button firing now off",
 					"Press any key",nil);
 	USL_SetOptionsText();
 	return(true);

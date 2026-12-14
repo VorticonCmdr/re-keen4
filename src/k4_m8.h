@@ -49,7 +49,7 @@ extern int g_3bd6;
 extern byte far grneeded[];
 extern byte ca_levelbit;
 extern word g_c7d7;
-extern int g_c64f;
+extern int showscorebox;
 extern long g_7ad2;
 extern int g_7ada;
 extern int g_7aec;

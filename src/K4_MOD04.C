@@ -41,6 +41,47 @@ typedef struct obj {
 	struct obj	*prev;		/* 0x4a */
 } obj;					/* size 0x4c */
 
+/* MOD04 own globals 0xA873..0xC6B4, one descending sole-decl block (emits
+   ascending under -Fc). g_objarray[100] is A889-C639; g_dummyobj is C655-C6A1.
+   g_c6a1(4B), g_c6a9, g_c64d are unreferenced fillers. showscorebox/oldshooting
+   are the C64F/C651 config flags (unified from cfg_ and g_c64f). */
+int		g_c6b3;		/* C6B3 */
+int		g_c6b1;		/* C6B1 */
+int		g_c6af;		/* C6AF */
+int		g_c6ad;		/* C6AD */
+int		g_c6ab;		/* C6AB */
+int		g_c6a9;		/* C6A9 (filler) */
+int		g_c6a7;		/* C6A7 */
+int		g_c6a5;		/* C6A5 */
+long		g_c6a1;		/* C6A1 (4B -> C6A1-C6A5) */
+obj		g_dummyobj;	/* C655 (76B -> C655-C6A1) */
+int		g_c653;		/* C653 */
+boolean		oldshooting;	/* C651 (two-button firing cfg) */
+boolean		showscorebox;	/* C64F */
+int		g_c64d;		/* C64D (filler) */
+int		g_c64b;		/* C64B */
+int		g_c649;		/* C649 */
+int		g_c647;		/* C647 */
+int		g_c645;		/* C645 */
+int		g_c643;		/* C643 */
+int		g_c641;		/* C641 */
+int		g_c63f;		/* C63F */
+obj		*g_c63d;	/* C63D (cursor) */
+int		g_c63b;		/* C63B */
+int		g_c639;		/* C639 */
+obj		g_objarray[100];	/* A889 (0x1DB0 -> A889-C639) */
+obj		*g_lastobj;	/* A887 */
+obj		*g_objfreelist;	/* A885 */
+int		g_a883;		/* A883 */
+int		g_a881;		/* A881 */
+int		g_a87f;		/* A87F */
+int		g_a87d;		/* A87D */
+int		g_a87b;		/* A87B */
+int		g_a879;		/* A879 */
+int		g_a877;		/* A877 */
+int		g_a875;		/* A875 */
+int		g_a873;		/* A873 */
+
 extern obj	*g_a858;			// object list head @0xa858
 
 extern void	mod22_0982(void);		// mod22:0982
@@ -376,10 +417,8 @@ void Func77C1(void)
 }
 
 // ---- @0792A DebugKeys dispatcher support --------------------------------
-extern int	g_c6b3;			// debug-gate flag (non-Keyboard; others folded to Keyboard[])
-extern int	g_c6ab, g_c6ad, g_c6af;			// god / jump / slow toggles
 extern int	g_3bd6, g_7b5e, g_7af2, g_6020, g_6022;
-extern int	g_a87b, g_7aea, g_7aec, g_7ada, g_7ade;
+extern int	g_7aea, g_7aec, g_7ada, g_7ade;
 extern int	g_7ae2[];				// free-items count table
 extern int	mod19_11DB(int x, int y, char *s, char *d, int e, int m, int w);
 extern void	mod3_0862(void), mod3_08F6(void), mod1_031D(void), mod7_13E9(void);
@@ -598,7 +637,7 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_c6c5, g_c6c3, g_c64f, g_7af4,
+extern int	g_c7d9, g_c6c5, g_c6c3, g_7af4,
 		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
 extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global, not in ID_SD.H)
 extern void	mod18_0B09(void), mod18_0AFE(void);
@@ -641,7 +680,7 @@ void Func7E23(void)
 		Func91D4();
 		mod5_09A5();
 		Func9209(g_7aea);
-		if (g_c64f)
+		if (showscorebox)
 		{
 			g_a856->f40 = 0xffff;
 			g_a856->f3e = 0xffff;
@@ -659,9 +698,9 @@ void Func7E23(void)
 			mod20_2580();
 			mod16_0132();
 			Func9209(g_7aea);
-			if (g_c64f == 0 && g_a856->f46 != 0)
+			if (showscorebox == 0 && g_a856->f46 != 0)
 				mod16_183E(&g_a856->f46);
-			if (g_c64f)
+			if (showscorebox)
 			{
 				g_a856->f40 = 0xffff;
 				g_a856->f3e = 0xffff;
@@ -904,7 +943,6 @@ void Func816F(void)
 }
 
 // ---- @08669 scroll-refresh support --------------------------------------
-extern int	g_a877, g_a879, g_a875;	// scroll deltas / origins
 extern void	mod22_042E(int a, int b, int c);	// mod22:042E
 
 //===========================================================================
@@ -1035,9 +1073,7 @@ void Func8833(void)
 }
 
 // ---- @089E7 scroll-bound setup support -----------------------------------
-extern int	g_c63b, g_a5b1;
-extern int	g_c6a7, g_c6a5;
-extern int	g_a883, g_a881, g_a87f, g_a87d;
+extern int	g_a5b1;
 extern void	mod16_131B(int a, int b);		// mod16:131B
 
 //===========================================================================
@@ -1140,7 +1176,7 @@ void Func8AC5(obj *o)
 }
 
 // ---- @08C0F follow-object scroll (per-class) support ---------------------
-extern int	g_7af2, g_c6ab;
+extern int	g_7af2;
 extern void	mod7_13E9(void);			// mod7:13E9
 
 //===========================================================================
@@ -1262,12 +1298,7 @@ scrolled:
 }
 
 // ---- @08EE0 InitObjArray support ----------------------------------------
-extern obj	*g_objfreelist;			// @0xa885 objfreelist
-extern obj	*g_lastobj;			// @0xa887 lastobj
 extern obj	*g_a85a;			// @0xa85a new
-obj	g_objarray[100];			// @0xa889 object pool [100]
-extern int	g_c639;			// extra Keen-4 global
-obj	g_dummyobj;			// @0xc655 dummy object
 int		Func8F53(int usedummy);		// fwd (GetNewObj, same seg)
 
 //===========================================================================
@@ -1363,10 +1394,6 @@ void Func9034(unsigned points)
 // ---- @09089 PollKeyboardButtons support ----------------------------------
 extern void	mod14_09CC(int player, void *info);	// mod14:09CC IN_ReadControl
 extern int	g_a848, g_a84a, g_a852;		// ControlInfo @0xa848 (x,y,button0)
-extern int	g_a873;				// jump/charge timer @0xa873
-extern int	g_c63f, g_c641, g_c643, g_c645;	// command-edge state
-extern int	g_c647, g_c649, g_c64b;
-extern boolean	oldshooting;			// @0xC651 (ID_US global)
 extern int	g_c6bd, g_c6bf, g_c6c1;		// demo-playback recorded controls
 unsigned char g_394 = 0x39, g_395 = 0;	// scancode index @0x394 + adjacent byte @0x395 (unreferenced here)
 
@@ -1517,8 +1544,6 @@ startit:
 // and draws the frame plus the score box, and services debug/quit keys, until
 // a transition flag (g_7af2) is raised.  Then it stops the music and returns.
 //===========================================================================
-extern obj	*g_c63d;			// current-object cursor @0xc63d
-extern int	g_c653;				// countdown, clamped >=0 @0xc653
 extern int	g_7af0;				// @0x7af0
 extern void	mod21_0010(int a);		// mod21:0010
 extern unsigned	mod21_0038(void);		// mod21:0038

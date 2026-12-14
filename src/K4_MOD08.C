@@ -102,7 +102,7 @@ void F_DFA7(objtype *obj)
 		F_E310(ob);
 		return;
 	}
-	if (!g_c64f)
+	if (!showscorebox)
 		return;
 	changed = 0;
 	if ((g_7ad2 >> 16) != ob->_3e || ob->_40 != (int)g_7ad2) {
