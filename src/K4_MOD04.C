@@ -746,18 +746,21 @@ void Func7E23(void)
 			mod18_073F(0);
 			mod18_07C4(0);
 		}
-		else if (AdLibPresent)
-		{
-			mod18_073F(2);
-			SoundBlasterPresent = 0;
-			mod18_07C4(1);
-		}
 		else
 		{
-			mod18_073F(1);
-			mod18_07C4(0);
+			if (AdLibPresent)
+			{
+				mod18_073F(2);
+				SoundBlasterPresent = 0;
+				mod18_07C4(1);
+			}
+			else
+			{
+				mod18_073F(1);
+				mod18_07C4(0);
+			}
+			mod13_0B0A();
 		}
-		mod13_0B0A();
 	}
 	if (Keyboard[29] && LastScan == 0x10)
 	{
@@ -1360,10 +1363,8 @@ void Func8FCD(register obj *gone)
 	if (gone == g_lastobj)
 		g_lastobj = gone->prev;
 	else
-	{
 		gone->next->prev = gone->prev;
-		gone->prev->next = gone->next;
-	}
+	gone->prev->next = gone->next;
 	gone->prev = g_objfreelist;
 	g_objfreelist = gone;
 }
