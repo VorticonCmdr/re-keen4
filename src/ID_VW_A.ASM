@@ -43,11 +43,11 @@ NUMFONTM	=	0
 ; graphics-chunk start indices (feed grsegs[]; folded into DGROUP fixups).
 ; TODO(stage5): confirm against the Keen 4 GFXE_CK4 enum.
 STARTFONT	=	3
-STARTFONTM	=	4
-STARTTILE8	=	368
-STARTTILE8M	=	369
-STARTTILE16	=	370
-STARTTILE16M	=	1810
+STARTFONTM	=	6
+STARTTILE8	=	521
+STARTTILE8M	=	522
+STARTTILE16	=	523
+STARTTILE16M	=	1819
 
 WAITFORVBL	=	1
 
