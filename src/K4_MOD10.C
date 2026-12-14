@@ -483,12 +483,12 @@ void Func107A9(obj *o)
 			o->fe = 1;
 		else
 			o->fe = 0xffff;
-		mod6_149F(o, o->fe, 0x10);
-		if (o->fc < g_a858->fc)
-		{
-			mod6_1517(o, 1, 0x10);
-			return;
-		}
+	}
+	mod6_149F(o, o->fe, 0x10);
+	if (o->fc < g_a858->fc)
+	{
+		mod6_1517(o, 1, 0x10);
+		return;
 	}
 	mod6_1517(o, 0xffff, 0x10);
 }
