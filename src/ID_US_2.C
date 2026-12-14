@@ -1120,8 +1120,8 @@ USL_CJGamepad(UserCall call,UserItem far *item)
 			cfg_c6c5 = 0;
 		else
 		{
-			BottomS3 = BottomS2 = "";
-			BottomS1 = "ESC to back out";
+			BottomS1 = BottomS2 = "";
+			BottomS3 = "ESC to back out";
 			USL_DrawCtlPanel();
 			fontcolor = HiliteColor;
 			px = 0x52;
