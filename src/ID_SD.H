@@ -175,6 +175,7 @@ typedef	struct
 // Global variables
 extern	boolean		AdLibPresent,
 					NeedsMusic;	// For Caching Mgr
+extern	boolean		SoundBlasterPresent;	// @0xC6B9
 extern	SDMode		SoundMode;
 extern	SMMode		MusicMode;
 extern	longword	TimeCount;					// Global time in ticks

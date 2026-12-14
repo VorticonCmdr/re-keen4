@@ -637,9 +637,8 @@ void Func7DAE(void)
 
 // ---- @07E23 ServiceDebugKeys support ------------------------------------
 extern obj	*g_a856;				// secondary object ptr @0xa856
-extern int	g_c7d9, g_c6c5, g_c6c3, g_7af4,
+extern int	g_c7d9, g_7af4,
 		g_c6b1, g_7a98;			// flags (Keyboard + SoundMode/AdLibPresent/Paused folded out)
-extern boolean	SoundBlasterPresent;			// @0xC6B9 (ID_SD global, not in ID_SD.H)
 extern void	mod18_0B09(void), mod18_0AFE(void);
 extern void	mod18_073F(int a), mod18_07C4(int a);
 extern void	mod5_09A5(void), mod20_2580(void), mod16_0132(void);
@@ -656,7 +655,7 @@ void Func7E23(void)
 {
 	if (g_c7d9)
 		return;
-	if (Keyboard[28] || (g_c6c5 && g_c6c3))
+	if (Keyboard[28] || (cfg_c6c5 && in_joybtnstate[3]))
 	{
 		Func8833();
 		mod14_08B6();
@@ -1394,7 +1393,6 @@ void Func9034(unsigned points)
 // ---- @09089 PollKeyboardButtons support ----------------------------------
 extern void	mod14_09CC(int player, void *info);	// mod14:09CC IN_ReadControl
 extern int	g_a848, g_a84a, g_a852;		// ControlInfo @0xa848 (x,y,button0)
-extern int	g_c6bd, g_c6bf, g_c6c1;		// demo-playback recorded controls
 unsigned char g_394 = 0x39, g_395 = 0;	// scancode index @0x394 + adjacent byte @0x395 (unreferenced here)
 
 //===========================================================================
@@ -1406,11 +1404,11 @@ void Func9089(void)
 	mod14_09CC(0, &g_a848);
 	if (g_a852 != -1)
 		g_c63f = 0;
-	if (g_c6c5 != 0 && g_3bd6 == 0)
+	if (cfg_c6c5 != 0 && g_3bd6 == 0)
 	{
-		g_c64b = g_c6bd;
-		g_c647 = g_c6bf;
-		g_c643 = g_c6c1;
+		g_c64b = in_joybtnstate[0];
+		g_c647 = in_joybtnstate[1];
+		g_c643 = in_joybtnstate[2];
 		if (g_c64b == 0)
 			g_c649 = 0;
 		if (g_c647 == 0)

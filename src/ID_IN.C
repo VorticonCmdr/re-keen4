@@ -79,7 +79,6 @@ word		in_resA[4],in_resB[4];		/* ID_IN own communals (0xCC71/0xCC79) */
 extern	byte		in_k0,in_k1,in_k2,in_k3;
 word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
 word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (0xCC81/0xCC83) */
-extern	word		cfg_c6c5;			/* [0xc6c5]: Gravis gamepad enabled */
 word		in_joybtnmap[4];	/* gamepad button bit map */
 word		in_joybtnstate[4];	/* gamepad button states */
 static	byte        far ASCIINames[] =		// Unshifted ASCII for scan codes

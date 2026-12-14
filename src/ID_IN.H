@@ -168,6 +168,8 @@ extern	boolean		Keyboard[],
 					MousePresent,
 					JoysPresent[];
 extern	boolean		Paused;
+extern	word		cfg_c6c5;		// @0xC6C5 Gravis gamepad enabled
+extern	word		in_joybtnstate[];	// @0xC6BD gamepad button states [4]
 extern	char		LastASCII;
 extern	ScanCode	LastScan;
 extern	KeyboardDef	KbdDefs[];
