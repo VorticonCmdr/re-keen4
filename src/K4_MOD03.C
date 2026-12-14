@@ -5,6 +5,13 @@
 #include "ID_HEADS.H"
 #pragma hdrstop
 
+/* MOD03 game globals 0xA838-0xA846 (after bufferofs), descending sole-decl */
+int		g_a846;		/* A846 */
+int		g_a844;		/* A844 */
+long		g_a840;		/* A840 */
+long		g_a83c;		/* A83C */
+long		g_a838;		/* A838 */
+
 extern memptr	grsegs[];			// grseg table @DGROUP 0x7b6f
 extern void	mod15_0A5B(memptr *p, int flag);	// mod15:0A5B
 
@@ -57,8 +64,6 @@ extern void	mod13_14FC(void);					// mod13:14FC
 extern void	mod8_0A63(int x, int y);				// mod8:0A63
 extern void	mod8_0A05(int x, int y);				// mod8:0A05
 extern unsigned	g_7aa0[];			// type dispatch table @0x7aa0
-extern int	g_a844;				// @0xa844
-extern int	g_a846;				// @0xa846
 extern void	mod22_016F(void);			// mod22:016F
 extern void	mod22_01C2(void);			// mod22:01C2
 extern void	mod16_0C3B(void (*cb)());		// mod16:0C3B (far fn ptr)
@@ -80,7 +85,6 @@ extern long	mod15_0EEF(void);			// mod15:0EEF free mem
 extern void	mod13_10F9(int chunk);			// mod13:10F9
 extern void	mod22_0C62(int a, int b, int c);	// mod22:0C62
 extern void	mod1_0000(char *a, unsigned *b, unsigned *c);	// mod1:0000
-extern long	g_a838, g_a83c, g_a840;			// long counters
 extern int	g_a85e, g_a860;				// @0xa85e, @0xa860
 extern int	g_7af2;					// @0x7af2
 extern char	g_244[];				// "DEMO?.CK4" @0x244
