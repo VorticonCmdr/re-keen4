@@ -66,7 +66,7 @@ extern pictype	_seg *g_a5d4;			// [0xa5d4] pic-table (seg ptr)
 extern void	mod13_10F9(int chunk);		// CA_CacheGrChunk
 
 // --- @0458A (EGA HUD/sprite blitter) ---
-extern unsigned	linewidth,g_a830;
+extern unsigned	linewidth;
 extern unsigned	arr5fd2[];			// 0x5fd2
 extern int	ScaleSprite(int arg);		// @0472A (fwd)
 
@@ -204,7 +204,7 @@ void BlitHudSprite(int arg6,unsigned x)
 	{
 		count = ht - top;
 		dest = base + ylookup[top];
-		asm	mov	es,[g_a830]
+		asm	mov	es,[screenseg]
 		asm	mov	bx,[linewidth]
 		asm	sub	bx,[g_a0b3]
 		asm	sub	bx,[g_a0b3]
@@ -245,7 +245,7 @@ L1:
 	asm	mov	bx,[srcskip]
 	asm	push	bp
 	asm	mov	bp,[g_a0ab]
-	asm	mov	es,[g_a830]
+	asm	mov	es,[screenseg]
 	asm	mov	ds,[g_a0b7]
 	asm	mov	ah,4
 	asm	mov	ss:[g_a0a9],ah
@@ -426,7 +426,7 @@ void DrawView(void)
 		asm	out	dx,ax
 		asm	sti
 		asm	mov	di,[dstoff]
-		asm	mov	es,[g_a830]
+		asm	mov	es,[screenseg]
 		asm	mov	si,[srcoff]
 		asm	mov	[g_a0d9],si
 		asm	mov	ds,[yseg]
@@ -896,7 +896,7 @@ void DissolveScreen(void)
 	mod23_07DE(displayofs, 0);
 	mod22_035C(0, 0, 0x6d);
 	planew = displayofs - bufferofs;
-	asm	mov	es,[g_a830]
+	asm	mov	es,[screenseg]
 	for (i = 0; i < 0x168; i++)
 	{
 		rowstart = i - 0xa0;
@@ -1359,7 +1359,7 @@ void BuildStoryPage(void)
 	asm	mov	ax,0x104
 	asm	out	dx,ax
 	asm	sti
-	movedata(g_a830, 0, g_a0f7, 0, bufferofs);
+	movedata(screenseg, 0, g_a0f7, 0, bufferofs);
 	bufferofs = 0;
 	mod22_0641(0, 0, 0x140, 0xc8, 0);
 }
@@ -1394,7 +1394,7 @@ void ScalerDriver(void)
 			else
 				g_a5c8 = col * 0x2a;
 			g_a0f9 = scaler_a28f[si];
-			asm	mov	es,[g_a830]
+			asm	mov	es,[screenseg]
 			asm	mov	di,[g_a0a3]
 			asm	mov	ds,[g_a0f5]
 			asm	push	bp
