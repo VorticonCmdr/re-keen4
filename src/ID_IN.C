@@ -75,11 +75,14 @@ static	ScanCode	CurCode,LastCode;
  * in_gate[] (word[4]) gates each slot; in_resA/in_resB[] (word[4]) are set when
  * CurCode matches one of four config-key bytes. Addresses are masked fixups. */
 extern	word		in_gate[4];
-word		in_resA[4],in_resB[4];		/* ID_IN own communals (0xCC71/0xCC79) */
 extern	byte		in_k0,in_k1,in_k2,in_k3;
-word		in_scanflag;	/* [0xcc85]: gates the per-slot key scan */
-word		in_cc81,in_cc83;	/* cleared by INL_ClearJoyKeys (0xCC81/0xCC83) */
-word		in_joybtnmap[4];	/* gamepad button bit map */
+/* 6 own communals -- descending sole-decl block @CC71..CC8E (emits ascending) */
+word		in_joybtnmap[4];	/* CC87 gamepad button bit map */
+word		in_scanflag;		/* CC85: gates the per-slot key scan */
+word		in_cc83;		/* CC83 cleared by INL_ClearJoyKeys */
+word		in_cc81;		/* CC81 cleared by INL_ClearJoyKeys */
+word		in_resA[4];		/* CC79 set when CurCode matches config key */
+word		in_resB[4];		/* CC71 */
 word		in_joybtnstate[4];	/* gamepad button states */
 static	byte        far ASCIINames[] =		// Unshifted ASCII for scan codes
 					{
