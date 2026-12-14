@@ -72,9 +72,8 @@ extern  ScanCode        firescan;
 		ScanCode        firescan;
 #endif
 extern  boolean         compatability;
-extern  word            cfg_c6c5, cfg_cc8f, g_7a96, cfg_e76a;	/* Keen 4 config flags (Stage 5 names TBD) */
+extern  word            cfg_c6c5, cfg_cc8f, g_7a96;	/* Keen 4 config flags (Stage 5 names TBD) */
 extern  word            in_joybtnmap[];	/* CC87 (== in_joybtnmap) */
-extern  byte            cfg_a5c7;	/* joystick back-out flag (Stage 5) */
 extern  word            cfg_c6cb;
 extern  void            USL_CheckSavedGames(void);	/* ID_US_1.C (un-static'd for cross-module call) */
 
@@ -702,7 +701,7 @@ USL_SetOptionsText(void)
 	optionsi[0].text = showscorebox? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
 	optionsi[1].text = oldshooting? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
 	optionsi[2].text = g_7a96? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
-	optionsi[3].text = cfg_e76a? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
+	optionsi[3].text = compatability? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 
 	configi[2].flags &= ~ui_Disabled;
 	if (oldshooting)
@@ -750,8 +749,8 @@ USL_CompCustom(UserCall call,UserItem far *item)
 	if (call != uic_SetupCard)
 		return(false);
 
-	cfg_e76a ^= 1;
-	USL_CtlDialog(cfg_e76a? "SVGA compatibility now on" : "SVGA compatibility now off",
+	compatability ^= 1;
+	USL_CtlDialog(compatability? "SVGA compatibility now on" : "SVGA compatibility now off",
 					"Press any key",nil);
 	USL_SetOptionsText();
 	return(true);
@@ -1084,11 +1083,11 @@ USL_CJGetButton(int numbuttons,char *name)
 	USL_CJButtons("PRESS BUTTON FOR ",name,numbuttons);
 	while (1)
 	{
-		if (cfg_a5c7 == 1)
+		if (LastScan == 1)
 		{
 			cfg_c6cb = 0;
-			if (cfg_a5c7 == 1)
-				cfg_a5c7 = 0;
+			if (LastScan == 1)
+				LastScan = 0;
 			return(false);
 		}
 		buttons = IN_GetJoyButtonsDB(2);
