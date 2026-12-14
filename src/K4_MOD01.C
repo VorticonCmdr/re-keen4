@@ -15,7 +15,40 @@ extern void (*USL_MeasureString)(char far *string,word *width,word *height);	/* 
 // signatures (arg counts) must be right.
 
 char		*ParmStrings[] = {"JERK",""};	// DGROUP 0xAA
-extern int	g_7a96;			// [0x7a96] flag set on an unrecognised parm
+
+/* K4_MOD01 game communals 0x7A96..0x7B6D: declared DESCENDING so bc31 -Fc
+   emits them ASCENDING (reverse source-decl order) -> they take the start of
+   the game _COMDEF_ region before _ca_levelbit@0x7B6E. thinktable[3] = 3 far
+   ptrs = 12 B @0x7B62. Non-MOD01-used ones are char[size] placeholders (OMF
+   EXTDEF is name-only; other modules keep their own type). */
+void		(*thinktable[3])(void);	/* 0x7B62 */
+int		g_7b60;			/* 0x7B60 */
+int		g_7b5e;			/* 0x7B5E */
+int		g_7b5c;			/* 0x7B5C */
+int		g_7b5a;			/* 0x7B5A */
+char		g_7b0a[80];		/* 0x7B0A */
+char		g_7af6[20];		/* 0x7AF6 */
+int		g_7af4;			/* 0x7AF4 */
+int		g_7af2;			/* 0x7AF2 */
+char		g_7af0[2];		/* 0x7AF0 */
+char		g_7aee[2];		/* 0x7AEE */
+char		g_7aec[2];		/* 0x7AEC */
+int		g_7aea;			/* 0x7AEA */
+char		g_7ae2[8];		/* 0x7AE2 */
+char		g_7ae0[2];		/* 0x7AE0 */
+char		g_7ade[2];		/* 0x7ADE */
+char		g_7adc[2];		/* 0x7ADC */
+char		g_7ada[2];		/* 0x7ADA */
+char		g_7ad8[2];		/* 0x7AD8 */
+char		g_7ad6[2];		/* 0x7AD6 */
+char		g_7ad4[2];		/* 0x7AD4 */
+char		g_7ad2[2];		/* 0x7AD2 */
+char		g_7aa0[50];		/* 0x7AA0 */
+char		g_7a9e[2];		/* 0x7A9E */
+char		g_7a9c[2];		/* 0x7A9C */
+int		g_7a9a;			/* 0x7A9A */
+int		g_7a98;			/* 0x7A98 */
+int		g_7a96;			/* 0x7A96 flag set on an unrecognised parm */
 
 extern void	us_078E(void),mm_0439(void),vw_0003(void),rf_0008(void),
 		in_07A2(void),sd_081A(void),us_053B(void),us_0905(void),
@@ -28,7 +61,6 @@ extern void	vw_030D(int page),vw_00AA(int x),vw_00E7(int x);
 // module-3 think/control routines referenced as near pointers
 extern void	Func6390(void),Func6283(void),Func6616(void),
 		Func681F(void),Func699C(void),Func6A0D(void);
-extern void	(*thinktable[3])(void);			// [0x7b62]
 
 extern byte	g_6025;					// [0x6025]
 extern byte	far fardata_2032[];			// far table @ 20320
@@ -40,11 +72,10 @@ extern int	bioskey(int cmd);
 extern void	mod13_1575(void);			// mod13:1575
 extern void	vw_02DD(int x);				// mod22:02DD
 extern int	USL_CheckParmInArgv(char *parm);			// mod19:06A9 (parm check)
-extern int	g_7b5e,g_7b5a;				// [0x7b5e],[0x7b5a] flags
 extern long	g_memstat[];				// [0xa08d] four free-mem longs
 
 // --- DemoLoop (@411F) ---
-extern int	g_7b5c,g_7aea,g_474a,g_7af2,g_7b60;
+extern int	g_474a;
 extern void	mod3_0063(void),mod3_0D8F(void),mod13_0B0A(void);
 extern void	mod2_19B3(void),mod2_0FCC(void),mod2_18A1(void),mod2_1D35(void);
 extern void	mod2_1A1A(int x);
@@ -59,7 +90,6 @@ extern void	mod13_00E6(int handle,void far *buf,long len);	// CA far read
 extern void	mod13_0132(int handle,void far *buf,long len);	// CA far write
 
 // --- main (@04401) ---
-extern int	g_7af4,g_7a9a,g_7a98;
 
 //===========================================================================
 
