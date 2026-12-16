@@ -25,6 +25,40 @@ fn next_frame_serial() -> u64 {
     FRAME_SERIAL.fetch_add(1, Ordering::Relaxed) + 1
 }
 
+/// Render-relevant summary of a sim state in which a tic may leave the picture unchanged, or
+/// `None` when every tic must re-render.
+///
+/// In the play-loop modes (world map, level, demo) only the play loop draws: one frame every
+/// `MINTICS`/`DEMOTICS` tics. The tics in between only count time, latch input and step the
+/// palette fade; they can also switch mode (menus, dialogs, next demo). So a tic that did not
+/// run the play loop and left this key (mode with the demo's tic phase blanked, which the
+/// renderer does not read, plus the fade level) as it was leaves the picture unchanged.
+/// Checked by `quiet_tics_render_identical_frames`.
+fn quiet_key(state: &ck4_sim::GameState) -> Option<(GameMode, u8)> {
+    let mode = match &state.mode {
+        GameMode::WorldMap | GameMode::PlayingLevel => state.mode.clone(),
+        GameMode::DemoPlayback {
+            demo_idx,
+            offset,
+            count_left,
+            current_byte,
+            phase: _,
+            demo_done,
+            cycle_step,
+        } => GameMode::DemoPlayback {
+            demo_idx: *demo_idx,
+            offset: *offset,
+            count_left: *count_left,
+            current_byte: *current_byte,
+            phase: 0,
+            demo_done: *demo_done,
+            cycle_step: *cycle_step,
+        },
+        _ => return None,
+    };
+    Some((mode, state.fade_level))
+}
+
 /// Installs (or replaces) the global `EngineRuntime`, preserving any configured output sample
 /// rate and the graphics settings and HD pack of the runtime it replaces.
 pub fn install_runtime(assets: Keen4Assets) -> Result<(), String> {
@@ -797,6 +831,15 @@ impl EngineRuntime {
         self.pending_typed_chars.push_back(ch);
     }
 
+    /// Runs one 70 Hz sim tic; returns whether the picture can have changed (see `quiet_key`).
+    fn tick(&mut self, input: InputState) -> bool {
+        let before = quiet_key(&self.sim.state);
+        self.sim.step(&self.assets, input);
+        before.is_none()
+            || self.sim.last_step_ran_play_loop
+            || quiet_key(&self.sim.state) != before
+    }
+
     pub fn step_and_render(&mut self, dt_secs: f32, input: InputState, want_rewind: bool) {
         let clean_dt = if dt_secs.is_finite() && dt_secs > 0.0 {
             dt_secs
@@ -898,9 +941,10 @@ impl EngineRuntime {
                 }
                 step_input.typed_char = self.pending_typed_chars.pop_front();
                 step_input.any_key = std::mem::take(&mut self.pending_any_key);
-                self.sim.step(&self.assets, step_input);
+                if self.tick(step_input) {
+                    self.dirty_frame = true;
+                }
                 steps += 1;
-                self.dirty_frame = true;
             }
             if steps == 0 {
                 merge_input_latch(&mut self.pending_input_latch, &input);
@@ -1260,6 +1304,116 @@ mod tests {
 
     fn paused_step(rt: &mut EngineRuntime) {
         rt.step_and_render(0.02, InputState::default(), false);
+    }
+
+    /// EGA frame and, with a pack, the HD frame of the current state, rendered from scratch.
+    fn fresh_render(rt: &EngineRuntime, pack: Option<&HdPack>) -> (Vec<u8>, Vec<u8>) {
+        let mut ega = Vec::new();
+        let mut hd = Vec::new();
+        match pack {
+            Some(p) => {
+                render_frame_hd(&rt.sim, &rt.assets, p, &HdRenderOpts::default(), &mut ega, &mut hd);
+            }
+            None => {
+                render_frame(&rt.sim, &rt.assets, &mut ega);
+            }
+        }
+        (ega, hd)
+    }
+
+    /// Runs `steps` tics; whenever `tick` reports an unchanged picture, a fresh render must
+    /// equal the previous one. Returns (quiet tics, changed tics).
+    fn walk_gate(
+        rt: &mut EngineRuntime,
+        pack: Option<&HdPack>,
+        steps: usize,
+        input: impl Fn(usize) -> InputState,
+    ) -> (usize, usize) {
+        let mut prev = fresh_render(rt, pack);
+        let (mut quiet, mut changed) = (0, 0);
+        for i in 0..steps {
+            let mode_before = rt.sim.state.mode.clone();
+            let now = if rt.tick(input(i)) {
+                changed += 1;
+                fresh_render(rt, pack)
+            } else {
+                quiet += 1;
+                let now = fresh_render(rt, pack);
+                assert!(
+                    now == prev,
+                    "tic {i}: gate said unchanged but the picture changed ({mode_before:?} -> {:?})",
+                    rt.sim.state.mode
+                );
+                now
+            };
+            prev = now;
+        }
+        (quiet, changed)
+    }
+
+    #[test]
+    fn quiet_tics_render_identical_frames() {
+        let assets_rt = runtime();
+        let pack = HdPack::debug_tint(&assets_rt.assets, 2);
+        drop(assets_rt);
+        let walk = |i: usize| InputState {
+            right: (i / 140) % 2 == 0,
+            left: (i / 140) % 2 == 1,
+            jump: i % 50 < 10,
+            up: (i / 70) % 4 == 3,
+            ..InputState::default()
+        };
+        for p in [None, Some(&pack)] {
+            // Level 1: level intro, fade-in, then walking and jumping.
+            let mut rt = runtime();
+            rt.warp(1, Difficulty::Normal);
+            let (q, c) = walk_gate(&mut rt, p, 600, walk);
+            assert!(matches!(rt.sim.state.mode, GameMode::PlayingLevel), "{:?}", rt.sim.state.mode);
+            assert!(q >= 200 && c >= 200, "level: quiet {q}, changed {c}");
+
+            // World map, walking about.
+            let mut rt = runtime();
+            rt.warp(0, Difficulty::Normal);
+            let (q, c) = walk_gate(&mut rt, p, 400, |i| InputState {
+                down: (i / 100) % 2 == 0,
+                up: (i / 100) % 2 == 1,
+                right: i % 120 < 40,
+                ..InputState::default()
+            });
+            assert!(q >= 100 && c >= 100, "world map: quiet {q}, changed {c}");
+
+            // Status screen opened and closed from the level (mode switches on quiet tics).
+            let mut rt = runtime();
+            rt.warp(1, Difficulty::Normal);
+            walk_gate(&mut rt, p, 200, |_| InputState::default());
+            walk_gate(&mut rt, p, 60, |i| InputState {
+                status: i < 3,
+                ..InputState::default()
+            });
+            assert!(
+                matches!(rt.sim.state.mode, GameMode::StatusScreen { .. }),
+                "{:?}",
+                rt.sim.state.mode
+            );
+            walk_gate(&mut rt, p, 200, |i| InputState {
+                start_confirm: i < 3,
+                ..InputState::default()
+            });
+            assert!(matches!(rt.sim.state.mode, GameMode::PlayingLevel), "{:?}", rt.sim.state.mode);
+        }
+
+        // Attract sequence up to and through a demo (EGA only; the HD path is covered above).
+        let mut rt = runtime();
+        let mut n = 0;
+        while !matches!(rt.sim.state.mode, GameMode::DemoPlayback { .. }) {
+            rt.sim.step(&rt.assets, InputState::default());
+            n += 1;
+            assert!(n < 40_000, "no demo reached: {:?}", rt.sim.state.mode);
+        }
+        let (q, c) = walk_gate(&mut rt, None, 700, |_| InputState::default());
+        assert!(q >= 200 && c >= 150, "demo: quiet {q}, changed {c}");
+        let (q, c) = walk_gate(&mut rt, Some(&pack), 300, |_| InputState::default());
+        assert!(q >= 50 && c >= 50, "demo HD: quiet {q}, changed {c}");
     }
 
     #[test]
