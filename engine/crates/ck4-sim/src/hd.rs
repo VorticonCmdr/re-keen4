@@ -23,6 +23,8 @@ pub const HD_MAX_SCALE: usize = 6;
 pub const HD_TILE8_COUNT: usize = 104;
 /// `egagraph.rs` declares 36 masked 8x8 tiles, but only the first 20 hold data.
 pub const HD_TILE8M_COUNT: usize = 20;
+/// Largest `spriteMargin` (logical pixels) a pack may declare.
+pub const HD_MAX_SPRITE_MARGIN: u32 = 16;
 
 /// Tag plane value: procedural fill, text or mirrored EGA pixels.
 pub const TAG_PROCEDURAL: u8 = 0;
@@ -191,6 +193,9 @@ pub struct HdPack {
     pub scale: usize,
     /// Optional replacement for the 16 base EGA colours (flat fills, text and fallback art).
     pub palette: Option<[[u8; 3]; 16]>,
+    /// `spriteMargin` (logical pixels, `0..=HD_MAX_SPRITE_MARGIN`; larger values act as 0). With
+    /// `M > 0` a sprite image may also be `(w + 2M) x (h + 2M)` times scale, drawn at
+    /// `(x - M, y - M)` and clipped only by the frame.
     pub sprite_margin: u32,
     images: BTreeMap<AssetRef, HdImage>,
 }
@@ -255,10 +260,72 @@ impl HdPack {
         Self::ega_size(assets, r).map(|(w, h)| (w * s, h * s))
     }
 
-    /// The pack image for `r` if it has exactly the expected size.
+    /// The sprite margin in effect: `sprite_margin`, or 0 when it exceeds
+    /// [`HD_MAX_SPRITE_MARGIN`].
+    pub fn effective_sprite_margin(&self) -> u32 {
+        if self.sprite_margin <= HD_MAX_SPRITE_MARGIN {
+            self.sprite_margin
+        } else {
+            0
+        }
+    }
+
+    /// The margin form of a sprite: `(ega_w + 2M, ega_h + 2M) * scale`. `None` unless `r` is a
+    /// sprite and the effective margin is non-zero.
+    pub fn sprite_size_with_margin(&self, assets: &Keen4Assets, r: AssetRef) -> Option<(u32, u32)> {
+        let (w, h) = Self::ega_size(assets, r)?;
+        self.margin_size(r, w, h)
+    }
+
+    fn margin_size(&self, r: AssetRef, w: u32, h: u32) -> Option<(u32, u32)> {
+        let m = self.effective_sprite_margin();
+        if m == 0 || !matches!(r, AssetRef::Sprite(_)) {
+            return None;
+        }
+        let s = self.scale as u32;
+        Some(((w + 2 * m) * s, (h + 2 * m) * s))
+    }
+
+    /// Logical margin `img` is drawn with for asset `r` of EGA size `(w, h)`: `Some(0)` for the
+    /// plain size, `Some(M)` for a sprite's margin form, `None` for any other size.
+    pub fn image_margin(&self, r: AssetRef, w: u32, h: u32, img: &HdImage) -> Option<u32> {
+        let s = self.scale as u32;
+        if (img.w, img.h) == (w * s, h * s) {
+            Some(0)
+        } else if self.margin_size(r, w, h) == Some((img.w, img.h)) {
+            Some(self.effective_sprite_margin())
+        } else {
+            None
+        }
+    }
+
+    /// The pack image for `r` if it has the expected size (or, for a sprite, the margin size).
     pub fn image_for(&self, assets: &Keen4Assets, r: AssetRef) -> Option<&HdImage> {
-        let (w, h) = self.expected_size(assets, r)?;
-        self.get(r).filter(|i| i.w == w && i.h == h)
+        self.image_and_margin(assets, r).map(|(i, _)| i)
+    }
+
+    /// As [`image_for`](Self::image_for), with the image's logical margin.
+    pub fn image_and_margin(&self, assets: &Keen4Assets, r: AssetRef) -> Option<(&HdImage, u32)> {
+        let (w, h) = Self::ega_size(assets, r)?;
+        let img = self.get(r)?;
+        self.image_margin(r, w, h, img).map(|m| (img, m))
+    }
+
+    /// The upscaled original padded with a transparent margin of `margin` logical pixels.
+    pub fn upscaled_ega_with_margin(assets: &Keen4Assets, r: AssetRef, scale: usize, margin: u32) -> Option<HdImage> {
+        let img = Self::upscaled_ega(assets, r, scale)?;
+        if margin == 0 {
+            return Some(img);
+        }
+        let p = (margin as usize) * scale.max(1);
+        let (w, h) = (img.w as usize, img.h as usize);
+        let (pw, ph) = (w + 2 * p, h + 2 * p);
+        let mut rgba = vec![0u8; pw * ph * 4];
+        for y in 0..h {
+            let d = ((y + p) * pw + p) * 4;
+            rgba[d..d + w * 4].copy_from_slice(&img.rgba[y * w * 4..(y + 1) * w * 4]);
+        }
+        Some(HdImage::from_premultiplied(pw as u32, ph as u32, rgba))
     }
 
     /// Every asset that exists in `assets`, in class order.
@@ -424,7 +491,8 @@ pub struct FrameInfo {
     pub w: usize,
     pub h: usize,
     pub scale: usize,
-    /// `mirror_all` ran: the whole HD frame is a copy of the EGA frame.
+    /// `mirror_all` ran: the whole HD frame is a copy of the EGA frame (except, in the intro's
+    /// dissolve, the revealed title picture pixels, taken from the pack's HD title when it has one).
     pub mirrored_all: bool,
 }
 
@@ -813,6 +881,7 @@ impl HdTarget {
 
     /// Draws asset `r` at logical `(x, y)`: the pack's image if it has one of the expected size
     /// (`src` size times scale, and the pack's scale equals the target's), else the fallback.
+    /// A sprite image in the pack's margin form is drawn at `(x - M, y - M)`.
     /// Call it after the EGA helper drew the same asset into `ega`.
     #[allow(clippy::too_many_arguments)]
     pub fn blit_asset(
@@ -825,8 +894,13 @@ impl HdTarget {
         clip_y: Option<(i32, i32)>,
         ega: &[u8],
     ) {
-        let img = pack.filter(|p| p.scale == self.scale).and_then(|p| p.get(r));
-        self.blit_image_or_fallback(img, src, x, y, clip_y, ega);
+        let found = pack
+            .filter(|p| p.scale == self.scale)
+            .and_then(|p| p.get(r).and_then(|img| p.image_margin(r, src.w, src.h, img).map(|m| (img, m))));
+        match found {
+            Some((img, m)) => self.blit_image_margin_or_fallback(Some(img), m, src, x, y, clip_y, ega),
+            None => self.blit_image_margin_or_fallback(None, 0, src, x, y, clip_y, ega),
+        }
     }
 
     /// As [`blit_asset`](Self::blit_asset) with the image already looked up. An image of the
@@ -845,6 +919,24 @@ impl HdTarget {
         clip_y: Option<(i32, i32)>,
         ega: &[u8],
     ) {
+        self.blit_image_margin_or_fallback(img, 0, src, x, y, clip_y, ega);
+    }
+
+    /// As [`blit_image_or_fallback`](Self::blit_image_or_fallback) for an image that carries a
+    /// margin of `margin` logical pixels on every side: it must be `(w + 2 * margin) * scale` by
+    /// `(h + 2 * margin) * scale` and is drawn at `(x - margin, y - margin)`, clipped by the frame
+    /// (and `clip_y`) but not by the asset's box. Tags follow the EGA mask.
+    #[allow(clippy::too_many_arguments)]
+    pub fn blit_image_margin_or_fallback(
+        &mut self,
+        img: Option<&HdImage>,
+        margin: u32,
+        src: &EgaAsset,
+        x: i32,
+        y: i32,
+        clip_y: Option<(i32, i32)>,
+        ega: &[u8],
+    ) {
         let s = self.scale;
         let (aw, ah) = (src.w as usize, src.h as usize);
         if src.pixels.len() < aw * ah {
@@ -854,47 +946,80 @@ impl HdTarget {
             Some((a, b)) => (a.max(0), b.min(self.h as i32)),
             None => (0, self.h as i32),
         };
+        let m = margin as usize;
+        let img = img.filter(|i| i.w as usize == (aw + 2 * m) * s && i.h as usize == (ah + 2 * m) * s);
+
+        // The EGA box: tags (and the fallback) cover only it.
         let x0 = x.max(0);
         let x1 = x.saturating_add(aw as i32).min(self.w as i32);
         let y0 = y.max(cy0);
         let y1 = y.saturating_add(ah as i32).min(cy1);
+        if x0 < x1 && y0 < y1 {
+            let (x0, x1, y0, y1) = (x0 as usize, x1 as usize, y0 as usize, y1 as usize);
+            let tag = if img.is_some() { TAG_HD } else { TAG_FALLBACK };
+            let sx0 = (x0 as i32 - x) as usize;
+            let sy0 = (y0 as i32 - y) as usize;
+            let n = x1 - x0;
+            for ly in y0..y1 {
+                let srow = &src.pixels[(sy0 + ly - y0) * aw + sx0..][..n];
+                let trow = &mut self.tags[ly * self.w + x0..ly * self.w + x1];
+                for (t, &c) in trow.iter_mut().zip(srow) {
+                    if !src.masked || c != TRANSPARENT {
+                        *t = tag;
+                    }
+                }
+            }
+            if img.is_none() {
+                self.fallback_rows(src, x, y, x0, x1, y0, y1, ega);
+                return;
+            }
+        }
+        let Some(img) = img else { return };
+
+        // The image box: the EGA box grown by the margin.
+        let (ix, iy) = (x - margin as i32, y - margin as i32);
+        let x0 = ix.max(0);
+        let x1 = ix.saturating_add((aw + 2 * m) as i32).min(self.w as i32);
+        let y0 = iy.max(cy0);
+        let y1 = iy.saturating_add((ah + 2 * m) as i32).min(cy1);
         if x0 >= x1 || y0 >= y1 {
             return;
         }
         let (x0, x1, y0, y1) = (x0 as usize, x1 as usize, y0 as usize, y1 as usize);
-        let img = img.filter(|i| i.w as usize == aw * s && i.h as usize == ah * s);
-        let tag = if img.is_some() { TAG_HD } else { TAG_FALLBACK };
-        // Source column/row of the first visible logical pixel.
+        let sx0 = (x0 as i32 - ix) as usize;
+        let hw = self.w * s;
+        let iw = img.w as usize;
+        let hn = (x1 - x0) * s;
+        for hy in y0 * s..y1 * s {
+            let sy = (hy as i32 - iy * s as i32) as usize;
+            let so = (sy * iw + sx0 * s) * 4;
+            let srow = &img.rgba[so..so + hn * 4];
+            let d = (hy * hw + x0 * s) * 4;
+            let drow = &mut self.buf[d..d + hn * 4];
+            blend_row(srow, drow, img.opaque, &self.xform);
+        }
+    }
+
+    /// Fallback rows of an asset blit (visible box `x0..x1`, `y0..y1`): expands one logical row
+    /// into a scratch row, then copies it S times.
+    #[allow(clippy::too_many_arguments)]
+    fn fallback_rows(
+        &mut self,
+        src: &EgaAsset,
+        x: i32,
+        y: i32,
+        x0: usize,
+        x1: usize,
+        y0: usize,
+        y1: usize,
+        ega: &[u8],
+    ) {
+        let s = self.scale;
+        let aw = src.w as usize;
         let sx0 = (x0 as i32 - x) as usize;
         let sy0 = (y0 as i32 - y) as usize;
         let n = x1 - x0;
-
-        for ly in y0..y1 {
-            let srow = &src.pixels[(sy0 + ly - y0) * aw + sx0..][..n];
-            let trow = &mut self.tags[ly * self.w + x0..ly * self.w + x1];
-            for (t, &c) in trow.iter_mut().zip(srow) {
-                if !src.masked || c != TRANSPARENT {
-                    *t = tag;
-                }
-            }
-        }
-
         let hw = self.w * s;
-        if let Some(img) = img {
-            let iw = img.w as usize;
-            let hn = n * s;
-            for hy in y0 * s..y1 * s {
-                let sy = (hy as i32 - y * s as i32) as usize;
-                let so = (sy * iw + sx0 * s) * 4;
-                let srow = &img.rgba[so..so + hn * 4];
-                let d = (hy * hw + x0 * s) * 4;
-                let drow = &mut self.buf[d..d + hn * 4];
-                blend_row(srow, drow, img.opaque, &self.xform);
-            }
-            return;
-        }
-
-        // Fallback: expand one logical row into a scratch row, then copy it S times.
         let hn = n * s;
         self.row.resize(hn * 4, 0);
         self.present.resize(n, false);
@@ -933,6 +1058,39 @@ impl HdTarget {
                     copy_present_runs(&self.row, &self.present[..n], s, drow);
                 }
             }
+        }
+    }
+
+    /// Source-over blends the `S x S` block of `img` for each image-local logical pixel
+    /// `(col, row)` in `pixels` onto the frame, `img`'s top-left at logical `(x, y)` (through the
+    /// frame's colour transform). Pixels outside the frame or the image are skipped; the blocks
+    /// written are tagged [`TAG_HD`].
+    pub fn reveal_image_pixels(
+        &mut self,
+        img: &HdImage,
+        x: i32,
+        y: i32,
+        pixels: impl IntoIterator<Item = (usize, usize)>,
+    ) {
+        let s = self.scale;
+        let hw = self.w * s;
+        let iw = img.w as usize;
+        let (lw, lh) = (iw / s, img.h as usize / s);
+        for (col, row) in pixels {
+            if col >= lw || row >= lh {
+                continue;
+            }
+            let (px, py) = (x + col as i32, y + row as i32);
+            if !self.in_frame(px, py) {
+                continue;
+            }
+            let (px, py) = (px as usize, py as usize);
+            for k in 0..s {
+                let so = ((row * s + k) * iw + col * s) * 4;
+                let d = ((py * s + k) * hw + px * s) * 4;
+                blend_row(&img.rgba[so..so + s * 4], &mut self.buf[d..d + s * 4], img.opaque, &self.xform);
+            }
+            self.tags[py * self.w + px] = TAG_HD;
         }
     }
 
@@ -1561,6 +1719,121 @@ mod tests {
         let mut c = target(s);
         c.blit_asset(Some(&pack), AssetRef::Sprite(0), &src, 1, 1, None, &ega);
         assert_eq!(c.buf, b.buf);
+    }
+
+    /// A 3x2 masked sprite (one transparent pixel) with margin 2: the image is a solid marker in
+    /// the margin and a solid centre colour, drawn at `(x - 2, y - 2)` and clipped by the frame.
+    #[test]
+    fn margin_sprite_draws_outside_the_box_and_clips_to_the_frame() {
+        const MARK: [u8; 4] = [1, 254, 3, 255];
+        const CENTRE: [u8; 4] = [90, 80, 70, 255];
+        let (aw, ah, m) = (3usize, 2usize, 2usize);
+        let pixels = [5u8, TRANSPARENT, 6, 7, 8, 9];
+        let ega = test_ega();
+        for s in [2usize, 3] {
+            let (iw, ih) = ((aw + 2 * m) * s, (ah + 2 * m) * s);
+            let mut rgba = Vec::with_capacity(iw * ih * 4);
+            for hy in 0..ih {
+                for hx in 0..iw {
+                    let (lx, ly) = (hx / s, hy / s);
+                    let inside = lx >= m && lx < m + aw && ly >= m && ly < m + ah;
+                    rgba.extend_from_slice(if inside { &CENTRE } else { &MARK });
+                }
+            }
+            let img = HdImage::from_premultiplied(iw as u32, ih as u32, rgba);
+            let mut pack = HdPack::new(s);
+            pack.sprite_margin = m as u32;
+            let r = AssetRef::Sprite(0);
+            pack.put(r, img);
+            // Inside, every edge, and boxes fully outside the frame whose margin still shows.
+            let positions = [(4, 3), (0, 0), (-1, -1), (10, 7), (LW as i32 - 3, LH as i32 - 2), (-3, 3), (4, -2), (LW as i32, 2), (5, LH as i32 + 1), (-6, 2)];
+            let mut seen_outside = [false; 4];
+            for (x, y) in positions {
+                let mut t = target(s);
+                let before = t.clone();
+                let src = EgaAsset { w: aw as u32, h: ah as u32, pixels: &pixels, masked: true };
+                t.blit_asset(Some(&pack), r, &src, x, y, None, &ega);
+                let hw = LW * s;
+                for hy in 0..LH * s {
+                    for hx in 0..hw {
+                        let (lx, ly) = ((hx / s) as i32, (hy / s) as i32);
+                        let (ix, iy) = (lx - (x - m as i32), ly - (y - m as i32));
+                        let in_img = ix >= 0 && iy >= 0 && ix < (aw + 2 * m) as i32 && iy < (ah + 2 * m) as i32;
+                        let in_box = lx >= x && ly >= y && lx < x + aw as i32 && ly < y + ah as i32;
+                        let want = if in_box {
+                            CENTRE
+                        } else if in_img {
+                            if lx < x {
+                                seen_outside[0] = true;
+                            } else if lx >= x + aw as i32 {
+                                seen_outside[1] = true;
+                            } else if ly < y {
+                                seen_outside[2] = true;
+                            } else {
+                                seen_outside[3] = true;
+                            }
+                            MARK
+                        } else {
+                            px(&before.buf, hy * hw + hx)
+                        };
+                        assert_eq!(px(&t.buf, hy * hw + hx), want, "s={s} at ({x},{y}): HD ({hx},{hy})");
+                    }
+                }
+                for ly in 0..LH as i32 {
+                    for lx in 0..LW as i32 {
+                        let (ax, ay) = (lx - x, ly - y);
+                        let in_box = ax >= 0 && ay >= 0 && ax < aw as i32 && ay < ah as i32;
+                        let opaque = in_box && pixels[(ay as usize) * aw + ax as usize] != TRANSPARENT;
+                        let want = if opaque { TAG_HD } else { 9 };
+                        assert_eq!(t.tags[ly as usize * LW + lx as usize], want, "tag s={s} ({x},{y}) at ({lx},{ly})");
+                    }
+                }
+            }
+            assert_eq!(seen_outside, [true; 4], "margin seen on all four sides");
+
+            // Margin 0 (or out of range) refuses the margin form: fallback.
+            for bad in [0, 17] {
+                let mut p2 = pack.clone();
+                p2.sprite_margin = bad;
+                let mut a = target(s);
+                let mut b = target(s);
+                let src = EgaAsset { w: aw as u32, h: ah as u32, pixels: &pixels, masked: true };
+                a.blit_asset(Some(&p2), r, &src, 4, 3, None, &ega);
+                b.blit_asset(None, r, &src, 4, 3, None, &ega);
+                assert!(a.buf == b.buf, "margin {bad}: margin-form image must fall back");
+            }
+        }
+    }
+
+    #[test]
+    fn sprite_margin_sizes() {
+        let a = assets();
+        let r = AssetRef::Sprite(3);
+        let (w, h) = HdPack::ega_size(a, r).unwrap();
+        let mut p = HdPack::new(2);
+        assert_eq!(p.sprite_size_with_margin(a, r), None);
+        p.sprite_margin = 4;
+        assert_eq!(p.expected_size(a, r), Some((w * 2, h * 2)));
+        assert_eq!(p.sprite_size_with_margin(a, r), Some(((w + 8) * 2, (h + 8) * 2)));
+        assert_eq!(p.sprite_size_with_margin(a, AssetRef::Tile16(5)), None);
+        let padded = HdPack::upscaled_ega_with_margin(a, r, 2, 4).unwrap();
+        assert_eq!((padded.w, padded.h), ((w + 8) * 2, (h + 8) * 2));
+        p.put(r, padded.clone());
+        assert_eq!(p.image_and_margin(a, r).map(|(_, m)| m), Some(4));
+        p.put(r, HdPack::upscaled_ega(a, r, 2).unwrap());
+        assert_eq!(p.image_and_margin(a, r).map(|(_, m)| m), Some(0));
+        p.put(r, HdPack::upscaled_ega_with_margin(a, r, 2, 3).unwrap());
+        assert!(p.image_for(a, r).is_none(), "wrong margin");
+        p.put(r, padded);
+        p.sprite_margin = 17;
+        assert_eq!(p.effective_sprite_margin(), 0);
+        assert!(p.image_for(a, r).is_none(), "out-of-range margin acts as 0");
+        // Only sprites take the margin form.
+        let mut q = HdPack::new(2);
+        q.sprite_margin = 4;
+        let t = AssetRef::Tile16M(5);
+        q.put(t, HdPack::upscaled_ega_with_margin(a, t, 2, 4).unwrap());
+        assert!(q.image_for(a, t).is_none());
     }
 
     #[test]

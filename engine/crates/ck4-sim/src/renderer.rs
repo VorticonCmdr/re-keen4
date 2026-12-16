@@ -120,6 +120,9 @@ pub(crate) fn render_canvas(sim: &KeenSim, cv: &mut Canvas) {
         GameMode::TerminatorIntro { phase, .. } => {
             render_terminator_intro(phase, preset, assets, cv.out, w, h);
             cv.mirror_all();
+            if let TerminatorPhase::Dissolve { step, .. } = phase {
+                reveal_hd_title(cv, *step);
+            }
         }
         GameMode::TitleScreen { .. } => {
             render_title_screen(cv);
@@ -320,48 +323,87 @@ fn render_terminator_intro(
         TerminatorPhase::Dissolve { step, .. } => {
             fill_solid(out, base_pal[0]);
             render_terminator_scale_up(assets, 30, &base_pal, out, w, h, ox, oy);
-            if let Some(title) = assets.ega.pic_by_chunk(109) {
-                // Deterministic column permutation matching `K4_MOD02.C:DissolveScreen` (`rand()`).
-                let mut col_perm: [usize; CLASSIC_W] = std::array::from_fn(|i| i);
-                let mut seed: u32 = 1;
-                for i in 0..CLASSIC_W {
-                    seed = seed.wrapping_mul(0x015A_4E35).wrapping_add(1);
-                    let r = ((seed >> 16) & 0x7FFF) as usize;
-                    let j = ((0x140usize * r) >> 15).min(CLASSIC_W - 1);
-                    col_perm.swap(i, j);
-                }
-                let tw = title.width as usize;
-                let th = title.height as usize;
-                let s = *step as i32;
-                for row in 0..CLASSIC_H {
-                    if s <= row as i32 {
-                        continue;
-                    }
-                    let revealed = (((s - row as i32).min(0xA1)) * 2).min(CLASSIC_W as i32) as usize;
-                    let py = oy + row as i32;
-                    if py < 0 || py >= h as i32 || row >= th {
-                        continue;
-                    }
-                    let start = col_perm[row] % CLASSIC_W;
-                    for k in 0..revealed {
-                        let col = col_perm[(start + k) % CLASSIC_W];
-                        if col >= tw {
-                            continue;
-                        }
-                        let px = ox + col as i32;
-                        if px < 0 || px >= w as i32 {
-                            continue;
-                        }
-                        let idx = title.pixels[row * tw + col];
-                        if idx != TRANSPARENT {
-                            let di = ((py as usize) * w + (px as usize)) * 4;
-                            out[di..di + 4].copy_from_slice(&base_pal[(idx as usize) & 0x0f]);
-                        }
-                    }
-                }
+            if let Some(title) = assets.ega.pic_by_chunk(TITLE_PIC_CHUNK) {
+                for_each_dissolve_pixel(title, *step, w, h, ox, oy, |di, idx| {
+                    out[di..di + 4].copy_from_slice(&base_pal[(idx as usize) & 0x0f]);
+                });
             }
         }
     }
+}
+
+/// EGAGRAPH chunk of the title picture the terminator intro dissolves to.
+const TITLE_PIC_CHUNK: usize = 109;
+
+/// Visits every pixel the terminator dissolve at `step` has revealed from `title` (opaque title
+/// pixels only), in drawing order, as `(frame byte offset, title pixel index)`.
+fn for_each_dissolve_pixel(
+    title: &ck4_formats::IndexedBitmap,
+    step: u16,
+    w: usize,
+    h: usize,
+    ox: i32,
+    oy: i32,
+    mut f: impl FnMut(usize, u8),
+) {
+    // Deterministic column permutation matching `K4_MOD02.C:DissolveScreen` (`rand()`).
+    let mut col_perm: [usize; CLASSIC_W] = std::array::from_fn(|i| i);
+    let mut seed: u32 = 1;
+    for i in 0..CLASSIC_W {
+        seed = seed.wrapping_mul(0x015A_4E35).wrapping_add(1);
+        let r = ((seed >> 16) & 0x7FFF) as usize;
+        let j = ((0x140usize * r) >> 15).min(CLASSIC_W - 1);
+        col_perm.swap(i, j);
+    }
+    let tw = title.width as usize;
+    let th = title.height as usize;
+    let s = step as i32;
+    for row in 0..CLASSIC_H {
+        if s <= row as i32 {
+            continue;
+        }
+        let revealed = (((s - row as i32).min(0xA1)) * 2).min(CLASSIC_W as i32) as usize;
+        let py = oy + row as i32;
+        if py < 0 || py >= h as i32 || row >= th {
+            continue;
+        }
+        let start = col_perm[row] % CLASSIC_W;
+        for k in 0..revealed {
+            let col = col_perm[(start + k) % CLASSIC_W];
+            if col >= tw {
+                continue;
+            }
+            let px = ox + col as i32;
+            if px < 0 || px >= w as i32 {
+                continue;
+            }
+            let idx = title.pixels[row * tw + col];
+            if idx != TRANSPARENT {
+                f(((py as usize) * w + (px as usize)) * 4, idx);
+            }
+        }
+    }
+}
+
+/// HD side of the dissolve: every pixel already revealed from the title picture shows the pack's
+/// HD title picture instead of the mirrored EGA pixel (no-op without an HD target or HD image).
+fn reveal_hd_title(cv: &mut Canvas, step: u16) {
+    if !cv.has_hd() {
+        return;
+    }
+    let assets = cv.assets;
+    let Some(title) = assets.ega.pic_by_chunk(TITLE_PIC_CHUNK) else {
+        return;
+    };
+    let (w, h) = (cv.w, cv.h);
+    let ox = (w as i32 - CLASSIC_W as i32) / 2;
+    let oy = (h as i32 - CLASSIC_H as i32) / 2;
+    let mut pixels = Vec::new();
+    for_each_dissolve_pixel(title, step, w, h, ox, oy, |di, _| {
+        let p = di / 4;
+        pixels.push(((p % w) as i32 - ox, (p / w) as i32 - oy));
+    });
+    cv.reveal_pic(TITLE_PIC_CHUNK, ox, oy, pixels.into_iter().map(|(c, r)| (c as usize, r as usize)));
 }
 
 fn draw_terminator_rle_or(

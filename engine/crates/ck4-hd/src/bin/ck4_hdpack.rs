@@ -28,7 +28,7 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "template",
-        usage: "template --game <dir> --scale <2..6> --out <dir>",
+        usage: "template --game <dir> --scale <2..6> --out <dir> [--sprite-margin <0..16>]",
         run: tools::cmd_template,
     },
     Command {

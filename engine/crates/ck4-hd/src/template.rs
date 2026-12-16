@@ -7,13 +7,14 @@
 //! _guides/<sheet>_grid.png                           (cell borders, numbers, hatched absent cells)
 //! ```
 //!
-//! Every image equals [`HdPack::upscaled_ega`], so loading the template back replaces nothing.
+//! Every image equals [`HdPack::upscaled_ega`] (sprites padded with a transparent margin when
+//! the template has a sprite margin), so loading the template back replaces nothing.
 
 use std::fmt::Write as _;
 use std::path::Path;
 
 use ck4_formats::Keen4Assets;
-use ck4_sim::hd::{AssetRef, HdImage, HdPack, HD_MAX_SCALE, HD_MIN_SCALE};
+use ck4_sim::hd::{AssetRef, HdImage, HdPack, HD_MAX_SCALE, HD_MAX_SPRITE_MARGIN, HD_MIN_SCALE};
 
 use crate::loader::{asset_ref, canonical_file, chunk_of, class_count, is_present, not_replaceable};
 use crate::packdir::{asset_file_name, sheet_layout, write_png};
@@ -58,12 +59,29 @@ pub fn template_sheet(assets: &Keen4Assets, class: AssetClass, scale: usize) -> 
 
 /// Writes a template pack folder. Existing files of the same names are overwritten.
 pub fn write_template(assets: &Keen4Assets, scale: usize, dir: &Path) -> Result<TemplateSummary, String> {
+    write_template_with_margin(assets, scale, 0, dir)
+}
+
+/// As [`write_template`] with `"spriteMargin": sprite_margin` in `pack.json`: every sprite is
+/// exported with a transparent border of that many original pixels on each side.
+pub fn write_template_with_margin(
+    assets: &Keen4Assets,
+    scale: usize,
+    sprite_margin: u32,
+    dir: &Path,
+) -> Result<TemplateSummary, String> {
     if !(HD_MIN_SCALE..=HD_MAX_SCALE).contains(&scale) {
         return Err(format!("scale must be {HD_MIN_SCALE} to {HD_MAX_SCALE} (got {scale})"));
     }
+    if sprite_margin > HD_MAX_SPRITE_MARGIN {
+        return Err(format!("sprite margin must be 0 to {HD_MAX_SPRITE_MARGIN} (got {sprite_margin})"));
+    }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut summary = TemplateSummary::default();
-    let manifest = serde_json::json!({ "format": 1, "name": "My HD pack", "author": "", "scale": scale });
+    let mut manifest = serde_json::json!({ "format": 1, "name": "My HD pack", "author": "", "scale": scale });
+    if sprite_margin > 0 {
+        manifest["spriteMargin"] = serde_json::json!(sprite_margin);
+    }
     let mut text = serde_json::to_string_pretty(&manifest).expect("pack.json serialises");
     text.push('\n');
     std::fs::write(dir.join("pack.json"), text).map_err(|e| format!("pack.json: {e}"))?;
@@ -83,7 +101,9 @@ pub fn write_template(assets: &Keen4Assets, scale: usize, dir: &Path) -> Result<
             if !is_present(assets, r) {
                 continue;
             }
-            if let (Some(img), Some(name)) = (HdPack::upscaled_ega(assets, r, scale), asset_file_name(class, idx as u16)) {
+            let margin = if class == AssetClass::Sprite { sprite_margin } else { 0 };
+            let img = HdPack::upscaled_ega_with_margin(assets, r, scale, margin);
+            if let (Some(img), Some(name)) = (img, asset_file_name(class, idx as u16)) {
                 singles.push((name, straight(&img)));
             }
         }
@@ -116,13 +136,28 @@ pub fn write_template(assets: &Keen4Assets, scale: usize, dir: &Path) -> Result<
     let csv = index_csv(assets, scale);
     summary.index_rows = csv.lines().count().saturating_sub(1);
     std::fs::write(dir.join("index.csv"), csv).map_err(|e| format!("index.csv: {e}"))?;
-    std::fs::write(dir.join("README.txt"), readme(scale)).map_err(|e| format!("README.txt: {e}"))?;
+    std::fs::write(dir.join("README.txt"), readme(scale, sprite_margin)).map_err(|e| format!("README.txt: {e}"))?;
     Ok(summary)
 }
 
-/// `README.txt` for a template at `scale`.
-pub fn readme(scale: usize) -> String {
+/// `README.txt` for a template at `scale` with `sprite_margin` (original pixels).
+pub fn readme(scale: usize, sprite_margin: u32) -> String {
     let s = scale;
+    let m = sprite_margin;
+    let margin_text = if m > 0 {
+        format!(
+            "- Sprites: pack.json has \"spriteMargin\": {m}, so every sprite here has a transparent border of
+  {m} original pixels ({mp} px) on each side. Paint outlines, glow or shadow into it; the sprite
+  is drawn {m} pixels up and left of its original box and the border is clipped only by the screen.
+  A sprite may also be the original size (no border). Keep the border transparent where nothing
+  should show.",
+            mp = m as usize * s
+        )
+    } else {
+        "- Sprites: add \"spriteMargin\": M (1 to 16) to pack.json to let sprites be (w + 2M) x (h + 2M)
+  original pixels, drawn M pixels up and left: room for outlines, glow or shadow outside the
+  original box (template --sprite-margin M exports them padded).".to_string()
+    };
     format!(
         "Keen 4 HD graphics pack template, scale {s}
 =========================================
@@ -143,6 +178,7 @@ the animation chain of tiles. _guides/ has grid overlays (absent cells hatched).
 Rules
 - Keep sizes exact. Masked classes (tile16m, tile8m, sprites, picm, fonts) need alpha.
 - A cell or file left untouched or erased (fully transparent) brings the original back.
+{margin_text}
 - Fonts: 16x16 grid, cells {fw} px wide x font height ({f0} and {f1} px); glyphs left-aligned,
   alpha = coverage, white; the game tints them when drawing.
 - Pictures 97 and 104..109 must keep their flat panel colour at the edges: the engine

@@ -6,9 +6,11 @@ use std::time::Instant;
 use ck4_formats::Keen4Assets;
 use ck4_hd::loader::{load_dir, Message, PackLoader, Severity};
 use ck4_hd::scenes::{build_scene, step_level, SCENES};
-use ck4_hd::template::write_template;
+use ck4_hd::template::write_template_with_margin;
 use ck4_hd::{load_game_dir, packdir, AssetClass, RgbaImage};
-use ck4_sim::hd::{compose_split, render_frame_hd, HdPack, HdRenderOpts, HD_MAX_SCALE, HD_MIN_SCALE};
+use ck4_sim::hd::{
+    compose_split, render_frame_hd, HdPack, HdRenderOpts, HD_MAX_SCALE, HD_MAX_SPRITE_MARGIN, HD_MIN_SCALE,
+};
 use ck4_sim::render_frame;
 
 use super::Args;
@@ -30,12 +32,16 @@ pub fn cmd_template(args: &mut Args) -> Result<(), String> {
     let game = PathBuf::from(args.required("game")?);
     let scale = scale_arg(args, "scale")?.ok_or("missing --scale")?;
     let out = PathBuf::from(args.required("out")?);
+    let margin = args.number("sprite-margin")?.unwrap_or(0);
+    if margin > HD_MAX_SPRITE_MARGIN as usize {
+        return Err(format!("--sprite-margin must be 0 to {HD_MAX_SPRITE_MARGIN} (got {margin})"));
+    }
     finish(args)?;
     let t0 = Instant::now();
     let assets = load_game_dir(&game)?;
-    let s = write_template(&assets, scale, &out)?;
+    let s = write_template_with_margin(&assets, scale, margin as u32, &out)?;
     println!(
-        "wrote template {} at scale {scale}: {} images, {} index rows, README.txt, _guides/ ({:.2}s)",
+        "wrote template {} at scale {scale}, sprite margin {margin}: {} images, {} index rows, README.txt, _guides/ ({:.2}s)",
         out.display(),
         s.images,
         s.index_rows,

@@ -10,7 +10,7 @@ use ck4_hd::loader::{
     asset_ref, canonical_file, is_present, load_dir, Message, PackLoader, Severity, MESSAGE_CAP,
 };
 use ck4_hd::packdir::write_pack;
-use ck4_hd::template::write_template;
+use ck4_hd::template::{write_template, write_template_with_margin};
 use ck4_hd::AssetClass;
 use ck4_sim::hd::{AssetRef, HdImage, HdPack};
 
@@ -382,6 +382,110 @@ fn wrong_size_names_the_expected_size() {
     assert!(msgs.iter().any(|m| m.text.contains("\"scale\": 3")), "{msgs:?}");
 }
 
+fn image_bytes(img: &HdImage) -> Vec<u8> {
+    // Upscaled originals have alpha 0 or 255, so premultiplied equals straight.
+    rgba_png(img.w, img.h, |x, y| px(img, x, y))
+}
+
+#[test]
+fn sprite_margin_accepts_both_sizes() {
+    let a = assets();
+    let m = 3u32;
+    let (mut l, msgs) = PackLoader::begin(a, &format!(r#"{{ "format": 1, "scale": 2, "spriteMargin": {m} }}"#));
+    assert!(msgs.is_empty(), "{msgs:?}");
+    let sprites = present(AssetClass::Sprite, 6);
+    let (w, h) = size2(sprites[0]);
+    let (mw, mh) = (w + 4 * m, h + 4 * m);
+    assert_eq!(l.pack().sprite_size_with_margin(a, sprites[0]), Some((mw, mh)));
+
+    // Plain size.
+    let msgs = l.put_file(a, &canonical_file(sprites[0]), &rgba_png(w, h, pattern));
+    assert!(errors(&msgs).is_empty(), "{msgs:?}");
+    assert_eq!(l.pack().image_and_margin(a, sprites[0]).map(|(i, k)| (i.w, i.h, k)), Some((w, h, 0)));
+
+    // Margin size.
+    let r = sprites[1];
+    let (w1, h1) = size2(r);
+    let (mw1, mh1) = (w1 + 4 * m, h1 + 4 * m);
+    let msgs = l.put_file(a, &canonical_file(r), &rgba_png(mw1, mh1, pattern));
+    assert!(errors(&msgs).is_empty(), "{msgs:?}");
+    assert_eq!(l.pack().image_and_margin(a, r).map(|(i, k)| (i.w, i.h, k)), Some((mw1, mh1, m)));
+
+    // Any other size: an error naming both valid sizes; the last good image stays.
+    for (bw, bh) in [(mw1 + 2, mh1 + 2), (w1 + 2, h1), (w1 + 4 * (m + 1), h1 + 4 * (m + 1))] {
+        let msgs = l.put_file(a, &canonical_file(r), &rgba_png(bw, bh, pattern));
+        let e = msgs.iter().find(|x| x.code == "wrong-size").unwrap_or_else(|| panic!("{bw}x{bh}: {msgs:?}"));
+        assert!(e.text.contains(&format!("{w1}x{h1} px")), "{}", e.text);
+        assert!(e.text.contains(&format!("{mw1}x{mh1} px")), "{}", e.text);
+        assert_eq!(l.pack().get(r).map(|i| (i.w, i.h)), Some((mw1, mh1)));
+    }
+
+    // Not a sprite: the margin size is wrong.
+    let pm = present(AssetClass::PicM, 1)[0];
+    let (pw, ph) = size2(pm);
+    let msgs = l.put_file(a, &canonical_file(pm), &rgba_png(pw + 4 * m, ph + 4 * m, pattern));
+    assert!(has_code(&msgs, "wrong-size"), "{msgs:?}");
+    assert!(l.pack().get(pm).is_none());
+
+    // The padded upscaled original is "not replaced"; any ink in the margin is a replacement.
+    let r = sprites[2];
+    let padded = HdPack::upscaled_ega_with_margin(a, r, 2, m).unwrap();
+    let msgs = l.put_file(a, &canonical_file(r), &image_bytes(&padded));
+    assert!(errors(&msgs).is_empty(), "{msgs:?}");
+    assert!(l.pack().get(r).is_none(), "padded original counts as untouched");
+    let mut inked = padded.clone();
+    inked.rgba[3] = 1; // top-left margin pixel, nearly invisible
+    let msgs = l.put_file(a, &canonical_file(r), &rgba_png(inked.w, inked.h, |x, y| px(&inked, x, y)));
+    assert!(errors(&msgs).is_empty(), "{msgs:?}");
+    assert!(l.pack().get(r).is_some(), "a margin with ink is a replacement");
+    // Plain-size upscaled original is still untouched.
+    let r = sprites[3];
+    let plain = HdPack::upscaled_ega(a, r, 2).unwrap();
+    l.put_file(a, &canonical_file(r), &image_bytes(&plain));
+    assert!(l.pack().get(r).is_none());
+
+    // Without a margin in pack.json the margin size is an error naming one size only.
+    let mut l0 = loader2();
+    let msgs = l0.put_file(a, &canonical_file(sprites[1]), &rgba_png(mw1, mh1, pattern));
+    let e = msgs.iter().find(|x| x.code == "wrong-size").expect("wrong-size");
+    assert!(!e.text.contains("margin"), "{}", e.text);
+
+    // Scale unknown: a first sprite in the margin form tells it.
+    let (mut l3, _) = PackLoader::begin(a, &format!(r#"{{ "format": 1, "spriteMargin": {m} }}"#));
+    let (lw, lh) = HdPack::ega_size(a, sprites[1]).unwrap();
+    let msgs = l3.put_file(a, &canonical_file(sprites[1]), &rgba_png((lw + 2 * m) * 3, (lh + 2 * m) * 3, pattern));
+    assert!(errors(&msgs).is_empty(), "{msgs:?}");
+    assert_eq!(l3.pack().scale, 3);
+    assert_eq!(l3.pack().image_and_margin(a, sprites[1]).map(|(_, k)| k), Some(m));
+}
+
+#[test]
+fn template_with_sprite_margin_loads_back_with_nothing_replaced() {
+    let a = assets();
+    let dir = tmp("template-margin");
+    let summary = write_template_with_margin(a, 2, 4, &dir).unwrap();
+    assert!(summary.images > 400, "{summary:?}");
+    let manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("pack.json")).unwrap()).unwrap();
+    assert_eq!(manifest["spriteMargin"], 4);
+    let readme = std::fs::read_to_string(dir.join("README.txt")).unwrap();
+    assert!(readme.contains("\"spriteMargin\": 4"), "{readme}");
+    let r = present(AssetClass::Sprite, 1)[0];
+    let (w, h) = size2(r);
+    let (dec_w, dec_h) = {
+        let bytes = std::fs::read(dir.join(canonical_file(r))).unwrap();
+        let d = png::Decoder::new(std::io::Cursor::new(&bytes[..])).read_info().unwrap();
+        (d.info().width, d.info().height)
+    };
+    assert_eq!((dec_w, dec_h), (w + 16, h + 16), "sprite exported with the margin");
+    let (loader, msgs) = load_dir(a, &dir);
+    assert!(errors(&msgs).is_empty(), "{:?}", errors(&msgs));
+    assert_eq!(loader.pack().sprite_margin, 4);
+    assert_eq!(loader.pack().len(), 0);
+    assert!(write_template_with_margin(a, 2, 17, &dir).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn out_of_range_id_hints_at_chunk_numbers() {
     let a = assets();
@@ -583,16 +687,23 @@ fn manifest_errors() {
         (r##"{"format":1,"scale":2,"palette":["#000000"]}"##, "manifest-palette"),
         (r#"{"format":1,"scale":2,"palette":"red"}"#, "manifest-palette"),
         (r#"{"format":0,"scale":2}"#, "manifest-format"),
-        (r#"{"format":1,"scale":2,"spriteMargin":4}"#, "sprite-margin"),
+        (r#"{"format":1,"scale":2,"spriteMargin":17}"#, "sprite-margin"),
+        (r#"{"format":1,"scale":2,"spriteMargin":-1}"#, "sprite-margin"),
+        (r#"{"format":1,"scale":2,"spriteMargin":2.5}"#, "sprite-margin"),
         ("{ \"format\": 1, \"scale\": 2,, }", "manifest-syntax"),
         ("[1,2]", "manifest-syntax"),
     ] {
         let (_, msgs) = one(text);
         assert!(has_code(&msgs, code), "{text}: {msgs:?}");
     }
-    let (l, msgs) = one(r#"{"format":1,"scale":2,"spriteMargin":4}"#);
-    assert!(!msgs.is_empty());
+    let (l, msgs) = one(r#"{"format":1,"scale":2,"spriteMargin":17}"#);
+    assert_eq!(errors(&msgs).len(), 1, "{msgs:?}");
     assert_eq!(l.pack().sprite_margin, 0);
+    for m in [0u32, 4, 16] {
+        let (l, msgs) = one(&format!(r#"{{"format":1,"scale":2,"spriteMargin":{m}}}"#));
+        assert!(msgs.is_empty(), "{m}: {msgs:?}");
+        assert_eq!(l.pack().sprite_margin, m);
+    }
 
     let pal: Vec<String> = (0..16).map(|i| format!("#{:02x}{:02x}{:02X}", i * 16, 255 - i, i)).collect();
     let text = serde_json::json!({ "format": 1, "scale": 3, "palette": pal, "name": "P", "author": "Q" }).to_string();

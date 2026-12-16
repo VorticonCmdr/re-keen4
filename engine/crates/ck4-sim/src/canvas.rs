@@ -40,11 +40,7 @@ impl Recorder {
     }
 
     fn replaced(pack: Option<&HdPack>, r: AssetRef, src: &EgaAsset) -> bool {
-        pack.and_then(|p| {
-            let s = p.scale as u32;
-            p.get(r).filter(|i| i.w == src.w * s && i.h == src.h * s)
-        })
-        .is_some()
+        pack.and_then(|p| p.get(r).and_then(|i| p.image_margin(r, src.w, src.h, i))).is_some()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -533,6 +529,19 @@ impl<'a> Canvas<'a> {
         }
         self.mirrored_all = true;
         self.covered(0, 0, self.w as i32, self.h as i32);
+    }
+
+    /// HD only: shows the pack's image of picture `chunk` (top-left at logical `(x, y)`) at the
+    /// given picture-local logical pixels, over whatever the HD frame holds there. Does nothing
+    /// without an HD target or a pack image of the right size and scale. The EGA frame is untouched.
+    pub fn reveal_pic(&mut self, chunk: usize, x: i32, y: i32, pixels: impl IntoIterator<Item = (usize, usize)>) {
+        let Some(t) = self.hd.as_deref_mut() else { return };
+        let Some(idx) = chunk.checked_sub(START_PICS) else { return };
+        let r = AssetRef::Pic(idx as u16);
+        let Some(img) = self.pack.filter(|p| p.scale == t.scale()).and_then(|p| p.image_for(self.assets, r)) else {
+            return;
+        };
+        t.reveal_image_pixels(img, x, y, pixels);
     }
 
     /// Copies a rectangle of the EGA frame to the HD frame.

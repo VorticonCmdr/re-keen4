@@ -17,8 +17,9 @@ use ck4_sim::hd::{
     pick_frame, render_frame_hd, top_asset_map, AssetRef, ColorXform, FrameInfo, HdImage, HdPack,
     HdRenderOpts,
 };
+use ck4_sim::types::TerminatorPhase;
 use ck4_sim::{render_frame, GameMode, KeenSim};
-use common::{fork, for_each_case, load_asset_set, played_level, AssetSet};
+use common::{fork, for_each_case, load_asset_set, load_assets, new_sim, played_level, term, AssetSet};
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
@@ -191,6 +192,45 @@ fn identity_pack_is_nearest_upscale_at_fade_3() {
     eprintln!("[render_hd] identity: {skipped_assets} fade-3 cases skipped (modified assets)");
     assert!(checked > 1000, "too few identity cases ({checked})");
     report("identity pack", &fails, checked, t0);
+}
+
+/// Sprites as the upscaled originals padded with a transparent margin of `m` logical pixels.
+fn identity_pack_with_sprite_margin(a: &Keen4Assets, scale: usize, m: u32) -> HdPack {
+    let mut p = identity_pack(a, scale, |_| true);
+    p.sprite_margin = m;
+    for r in HdPack::all_refs(a) {
+        if matches!(r, AssetRef::Sprite(_)) {
+            p.put(r, HdPack::upscaled_ega_with_margin(a, r, scale, m).unwrap());
+        }
+    }
+    p
+}
+
+#[test]
+fn margin_identity_pack_is_nearest_upscale_at_fade_3() {
+    let t0 = Instant::now();
+    let set = load_asset_set();
+    let p2 = identity_pack_with_sprite_margin(&set.a, 2, 5);
+    let p3 = identity_pack_with_sprite_margin(&set.a, 3, 16);
+    let r = AssetRef::Sprite(3);
+    assert_eq!(p2.image_and_margin(&set.a, r).map(|(_, m)| m), Some(5));
+    let mut fails = Vec::new();
+    let mut checked = 0;
+    for_each_case(&set, |i, name, sim, a| {
+        if sim.state.fade_level != 3 || !base_assets(&set, a) || i % 2 != 0 {
+            return;
+        }
+        for (s, pack) in [(2usize, &p2), (3, &p3)] {
+            if s == 3 && i % 10 != 0 {
+                continue;
+            }
+            let r = render_hd(sim, a, pack);
+            checked += 1;
+            check_upscaled(&mut fails, "margin identity", name, &r);
+        }
+    });
+    assert!(checked > 500, "too few margin identity cases ({checked})");
+    report("margin identity pack", &fails, checked, t0);
 }
 
 #[test]
@@ -512,6 +552,18 @@ fn pick_frame_stack() {
         let flags: Vec<bool> = pick_frame(&s, a, Some(&pack), lx, ly).iter().map(|i| i.replaced).collect();
         assert_eq!(flags, vec![true, false, true]);
 
+        // A margin-form sprite counts as replaced; the pick still follows the EGA mask, so a
+        // pixel just outside Keen's box (inside the margin) does not report Keen.
+        let mut mpack = HdPack::new(2);
+        mpack.sprite_margin = 4;
+        mpack.put(keen_ref, HdPack::upscaled_ega_with_margin(a, keen_ref, 2, 4).unwrap());
+        let top_m = pick_frame(&s, a, Some(&mpack), lx, ly);
+        assert_eq!(top_m[0].asset, keen_ref);
+        assert!(top_m[0].replaced, "margin form is a replacement");
+        let (kx0, ky0) = (lx - stack[0].local_x, ly - stack[0].local_y);
+        let outside = pick_frame(&s, a, Some(&mpack), kx0 - 2, ky0 + stack[0].local_y);
+        assert!(outside.iter().all(|i| i.asset != keen_ref), "margin pixel picked as Keen: {outside:?}");
+
         // Outside the frame: nothing.
         assert!(pick_frame(&s, a, None, -1, 0).is_empty());
         assert!(pick_frame(&s, a, None, 320, 0).is_empty());
@@ -519,4 +571,112 @@ fn pick_frame_stack() {
         break;
     }
     assert!(found, "no pixel with exactly Keen over a masked and an unmasked tile");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Terminator dissolve: the HD title picture
+// ---------------------------------------------------------------------------------------------
+
+const DISSOLVE_STEPS: [u16; 9] = [0, 1, 2, 50, 100, 161, 250, 320, 400];
+
+fn dissolve_sim(a: &Keen4Assets, step: u16, ws: bool) -> KeenSim {
+    let mut s = new_sim(a);
+    s.display.widescreen = ws;
+    s.state.mode = term(TerminatorPhase::Dissolve { step, hold: 0 });
+    s
+}
+
+/// Assets whose title picture is one solid colour index.
+fn solid_title_assets(c: u8) -> Keen4Assets {
+    let mut a = load_assets();
+    let ega = std::sync::Arc::get_mut(&mut a.ega).expect("fresh assets");
+    let t = ega.pics[109 - ck4_formats::egagraph::START_PICS].as_mut().expect("title picture");
+    t.pixels.iter_mut().for_each(|p| *p = c);
+    a
+}
+
+#[test]
+fn dissolve_empty_and_identity_packs_are_nearest_upscale() {
+    let t0 = Instant::now();
+    let a = load_assets();
+    let mut fails = Vec::new();
+    let mut checked = 0;
+    for s in [2usize, 3] {
+        let empty = HdPack::new(s);
+        let identity = identity_pack(&a, s, |_| true);
+        assert!(identity.image_for(&a, AssetRef::Pic(103)).is_some());
+        for step in DISSOLVE_STEPS {
+            for ws in [false, true] {
+                let sim = dissolve_sim(&a, step, ws);
+                let (_, _, ega) = render_ega(&sim, &a);
+                for (tag, pack) in [("empty", &empty), ("identity", &identity)] {
+                    let r = render_hd(&sim, &a, pack);
+                    checked += 1;
+                    assert!(r.info.mirrored_all, "dissolve stays a mirrored mode");
+                    assert!(r.ega == ega, "{tag}: EGA frame changed");
+                    check_upscaled(&mut fails, tag, &format!("dissolve step={step} ws={ws}"), &r);
+                }
+            }
+        }
+    }
+    report("dissolve empty/identity", &fails, checked, t0);
+}
+
+#[test]
+fn dissolve_reveals_the_hd_title_picture() {
+    let t0 = Instant::now();
+    let a = load_assets();
+    // Revealed logical pixels: where two solid-colour titles give different EGA frames.
+    let (a1, a2) = (solid_title_assets(1), solid_title_assets(2));
+    let title = AssetRef::Pic(103);
+    let mut fails = Vec::new();
+    let mut checked = 0;
+    let mut seen = (false, false);
+    for s in [2usize, 4] {
+        let mut pack = HdPack::new(s);
+        pack.put(title, marker_image(&a, title, s));
+        let mark = [MARKER[0], MARKER[1], MARKER[2], 255];
+        for step in DISSOLVE_STEPS {
+            for ws in [false, true] {
+                let sim = dissolve_sim(&a, step, ws);
+                let (w, h, e1) = render_ega(&sim, &a1);
+                let (_, _, e2) = render_ega(&sim, &a2);
+                let r = render_hd(&sim, &a, &pack);
+                checked += 1;
+                let (_, _, ega) = render_ega(&sim, &a);
+                assert!(r.ega == ega, "a pack changed the EGA frame");
+                assert!(r.info.mirrored_all);
+                let hw = w * s;
+                let mut bad = 0;
+                for ly in 0..h {
+                    for lx in 0..w {
+                        let e = (ly * w + lx) * 4;
+                        let revealed = e1[e..e + 4] != e2[e..e + 4];
+                        if revealed {
+                            seen.0 = true;
+                        } else {
+                            seen.1 = true;
+                        }
+                        for hy in ly * s..(ly + 1) * s {
+                            for hx in lx * s..(lx + 1) * s {
+                                let i = (hy * hw + hx) * 4;
+                                let got = &r.hd[i..i + 4];
+                                let ok = if revealed { got == mark } else { got == &r.ega[e..e + 4] };
+                                if !ok {
+                                    if bad == 0 {
+                                        fails.push(format!(
+                                            "S={s} step={step} ws={ws}: logical ({lx},{ly}) revealed={revealed} HD {got:?}"
+                                        ));
+                                    }
+                                    bad += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(seen.0 && seen.1, "steps cover revealed and unrevealed pixels");
+    report("dissolve marker title", &fails, checked, t0);
 }

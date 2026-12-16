@@ -17,7 +17,7 @@ use ck4_formats::egagraph::{
     START_PICM, START_PICS, START_SPRITES, START_TILE16, START_TILE16M, TOTAL_CHUNKS,
 };
 use ck4_formats::{Keen4Assets, TRANSPARENT as EGA_TRANSPARENT};
-use ck4_sim::hd::{AssetRef, HdImage, HdPack, HD_MAX_SCALE, HD_MIN_SCALE};
+use ck4_sim::hd::{AssetRef, HdImage, HdPack, HD_MAX_SCALE, HD_MAX_SPRITE_MARGIN, HD_MIN_SCALE};
 use serde::Serialize;
 
 use crate::packdir::{asset_file_name, sheet_layout};
@@ -401,6 +401,8 @@ struct Manifest {
     author: Option<String>,
     scale: Option<usize>,
     palette: Option<[[u8; 3]; 16]>,
+    /// `spriteMargin` (0 when absent or invalid).
+    sprite_margin: u32,
     /// `format` is newer than this loader understands.
     newer: bool,
 }
@@ -569,11 +571,14 @@ fn parse_manifest(text: &str) -> (Manifest, Vec<Message>) {
     }
     if let Some(sm) = obj.get("spriteMargin") {
         match json_whole(sm) {
-            Some(0) => {}
-            _ => msgs.push(Message::warning(
+            Some(n) if (0..=HD_MAX_SPRITE_MARGIN as i64).contains(&n) => m.sprite_margin = n as u32,
+            _ => msgs.push(Message::error(
                 "sprite-margin",
                 F,
-                format!("\"spriteMargin\": {sm} is not supported in this version; sprites load with margin 0 and must keep the original box size."),
+                format!(
+                    "\"spriteMargin\" must be a whole number of original pixels from 0 to {HD_MAX_SPRITE_MARGIN}, but it is {sm}. \
+                     Sprites load with margin 0 (they must keep the original box size)."
+                ),
             )),
         }
     }
@@ -696,7 +701,9 @@ enum CellOutcome {
 }
 
 /// Applies the "not replaced" rule and premultiplies. `straight` is RGBA8 of `w x h`.
-fn process_cell(assets: &Keen4Assets, r: AssetRef, scale: usize, w: u32, h: u32, mut px: Vec<u8>) -> CellOutcome {
+/// `margin` (logical pixels) is non-zero for a sprite in its margin form: it is untouched when the
+/// centre matches the upscaled original and the margin is fully transparent.
+fn process_cell(assets: &Keen4Assets, r: AssetRef, scale: usize, margin: u32, w: u32, h: u32, mut px: Vec<u8>) -> CellOutcome {
     if px.chunks_exact(4).all(|p| p[3] == 0) {
         return CellOutcome::Empty;
     }
@@ -711,6 +718,23 @@ fn process_cell(assets: &Keen4Assets, r: AssetRef, scale: usize, w: u32, h: u32,
     if let Some(orig) = HdPack::upscaled_ega(assets, r, scale) {
         if orig.w == w && orig.h == h && orig.rgba.iter().zip(&px).all(|(&a, &b)| a.abs_diff(b) <= 2) {
             return CellOutcome::Untouched;
+        }
+        let p = (margin as usize) * scale;
+        let (ow, oh, iw) = (orig.w as usize, orig.h as usize, w as usize);
+        if margin > 0 && iw == ow + 2 * p && h as usize == oh + 2 * p {
+            let centre = (0..oh).all(|y| {
+                let o = &orig.rgba[y * ow * 4..(y + 1) * ow * 4];
+                let d = ((y + p) * iw + p) * 4;
+                o.iter().zip(&px[d..d + ow * 4]).all(|(&a, &b)| a.abs_diff(b) <= 2)
+            });
+            let clear = px.chunks_exact(4).enumerate().all(|(i, q)| {
+                let (x, y) = (i % iw, i / iw);
+                let inside = x >= p && x < p + ow && y >= p && y < p + oh;
+                inside || q[3] == 0
+            });
+            if centre && clear {
+                return CellOutcome::Untouched;
+            }
         }
     }
     let mut translucent = false;
@@ -794,7 +818,7 @@ impl PackLoader {
         self.pack.name = m.name.clone().unwrap_or_default();
         self.pack.author = m.author.clone().unwrap_or_default();
         self.pack.palette = m.palette;
-        self.pack.sprite_margin = 0;
+        self.pack.sprite_margin = m.sprite_margin;
     }
 
     /// The pack as loaded so far.
@@ -831,7 +855,19 @@ impl PackLoader {
     fn reapply_manifest(&mut self, bytes: &[u8]) -> Vec<Message> {
         let text = String::from_utf8_lossy(bytes);
         let (m, mut msgs) = parse_manifest(&text);
+        let old_margin = self.pack.sprite_margin;
         self.apply_manifest_fields(&m);
+        if m.sprite_margin != old_margin && self.pack.refs().any(|r| matches!(r, AssetRef::Sprite(_))) {
+            msgs.push(Message::warning(
+                "manifest-sprite-margin",
+                "pack.json",
+                format!(
+                    "\"spriteMargin\" changed from {old_margin} to {}; sprites loaded at the old size fall back to the \
+                     original until the pack is reloaded.",
+                    m.sprite_margin
+                ),
+            ));
+        }
         if let Some(s) = m.scale {
             if self.scale_known && s != self.pack.scale {
                 msgs.push(Message::warning(
@@ -960,16 +996,34 @@ impl PackLoader {
     }
 
     /// Size check against the IHDR. `what` describes the original ("Sprite 130 is 24x40 px").
-    fn check_size(&mut self, file: &str, w: u32, h: u32, lw: u32, lh: u32, what: &str, msgs: &mut Vec<Message>) -> bool {
+    /// `margin`: a sprite's `spriteMargin`; when non-zero the margin size is accepted too.
+    #[allow(clippy::too_many_arguments)]
+    fn check_size(
+        &mut self,
+        file: &str,
+        w: u32,
+        h: u32,
+        lw: u32,
+        lh: u32,
+        margin: u32,
+        what: &str,
+        msgs: &mut Vec<Message>,
+    ) -> bool {
         let s = self.pack.scale as u32;
         let (ew, eh) = (lw * s, lh * s);
-        if (w, h) == (ew, eh) {
+        let (mw, mh) = ((lw + 2 * margin) * s, (lh + 2 * margin) * s);
+        if (w, h) == (ew, eh) || (margin > 0 && (w, h) == (mw, mh)) {
             self.size_ok += 1;
             return true;
         }
         let multiple = (w % lw == 0 && h % lh == 0 && w / lw == h / lh && w / lw >= 1).then_some(w / lw);
+        let sizes = if margin > 0 {
+            format!("{ew}x{eh} px, or {mw}x{mh} px with the {margin} px sprite margin of pack.json")
+        } else {
+            format!("{ew}x{eh} px")
+        };
         let mut text = format!(
-            "{file} is {w}x{h} px. {what} in the original, so at scale {s} it must be {ew}x{eh} px. \
+            "{file} is {w}x{h} px. {what} in the original, so at scale {s} it must be {sizes}. \
              Using the original graphic until this is fixed."
         );
         if let Some(k) = multiple {
@@ -1086,7 +1140,16 @@ impl PackLoader {
                 return msgs;
             }
         };
-        if !self.ensure_scale(file, head.w, head.h, lw, lh, &mut msgs) {
+        let margin = if class == AssetClass::Sprite { self.pack.effective_sprite_margin() } else { 0 };
+        // A first image in the margin form also tells the scale.
+        let (sw, sh) = (lw + 2 * margin, lh + 2 * margin);
+        let margin_form = margin > 0
+            && head.w % sw == 0
+            && head.h % sh == 0
+            && head.w / sw == head.h / sh
+            && (HD_MIN_SCALE..=HD_MAX_SCALE).contains(&((head.w / sw) as usize));
+        let (slw, slh) = if !self.scale_known && margin_form { (sw, sh) } else { (lw, lh) };
+        if !self.ensure_scale(file, head.w, head.h, slw, slh, &mut msgs) {
             return msgs;
         }
         let what = if class == AssetClass::Font {
@@ -1095,7 +1158,7 @@ impl PackLoader {
         } else {
             format!("{} {n} is {lw}x{lh} px", capitalised(class_noun(class)))
         };
-        if !self.check_size(file, head.w, head.h, lw, lh, &what, &mut msgs) {
+        if !self.check_size(file, head.w, head.h, lw, lh, margin, &what, &mut msgs) {
             return msgs;
         }
         let (mut reader, has_alpha) = match png_reader(dec, file) {
@@ -1115,7 +1178,9 @@ impl PackLoader {
                 return msgs;
             }
         };
-        match process_cell(assets, r, self.pack.scale, head.w, head.h, px) {
+        let plain = (lw * self.pack.scale as u32, lh * self.pack.scale as u32);
+        let cell_margin = if (head.w, head.h) == plain { 0 } else { margin };
+        match process_cell(assets, r, self.pack.scale, cell_margin, head.w, head.h, px) {
             // Untouched template files and erased files bring the original back silently: a
             // template has hundreds of them, and coverage already shows what is replaced.
             CellOutcome::Empty | CellOutcome::Untouched => self.remove_single(r),
@@ -1167,7 +1232,7 @@ impl PackLoader {
             "The {} sheet is {cols} x {rows} cells of {cell}x{cell} px, {lw}x{lh} px",
             class_noun(class)
         );
-        if !self.check_size(file, head.w, head.h, lw, lh, &what, &mut msgs) {
+        if !self.check_size(file, head.w, head.h, lw, lh, 0, &what, &mut msgs) {
             return msgs;
         }
         let (mut reader, has_alpha) = match png_reader(dec, file) {
@@ -1251,7 +1316,7 @@ impl PackLoader {
                     continue;
                 }
                 let r = asset_ref(class, idx);
-                match process_cell(assets, r, s, cs as u32, cs as u32, px) {
+                match process_cell(assets, r, s, 0, cs as u32, cs as u32, px) {
                     CellOutcome::Empty => empty += 1,
                     CellOutcome::Untouched => untouched += 1,
                     CellOutcome::Image(img, t) => {
