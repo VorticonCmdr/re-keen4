@@ -558,3 +558,20 @@ export function hdPick(x: number, y: number): HdPick | null {
     return null;
   }
 }
+
+// Dev-only handle for browser automation and the console: window.__ck4.getGfxState() etc.
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).__ck4 = {
+    getGfxState,
+    getTelemetry,
+    hdDebugPack,
+    hdReport,
+    hdPick,
+    setGfx,
+    warpToLevel,
+    returnToWorldMap,
+    openStatusScreen,
+    openHelpScreens,
+    setPlayback,
+  };
+}

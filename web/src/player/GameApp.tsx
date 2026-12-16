@@ -514,24 +514,27 @@ export function GameApp() {
   const { unload: unloadPack, refreshReport: refreshPackReport, refreshList: refreshPackList } =
     graphicsPack;
 
-  /** Dev aid: the engine's built-in debug pack at 4x (replaces any loaded pack). */
-  const handleHdDebugPack = useCallback(() => {
-    if (!engineRunningRef.current) return;
-    unloadPack();
-    setHdPackBusy(true);
-    let ok = false;
-    try {
-      ok = hdDebugPack(4);
-    } catch (err) {
-      console.warn('Debug pack failed:', err);
-    }
-    if (ok && gfxRef.current.mode === 'ega') updateGfx({ mode: 'hd' });
-    showToast(ok ? 'Debug pack 4x loaded' : 'Could not load the debug pack');
-    void nextFrames(2).then(() => {
-      setHdPackBusy(false);
-      refreshPackReport();
-    });
-  }, [unloadPack, setHdPackBusy, updateGfx, showToast, refreshPackReport]);
+  /** Dev aid: the engine's built-in debug pack (replaces any loaded pack). */
+  const handleHdDebugPack = useCallback(
+    (scale: number) => {
+      if (!engineRunningRef.current) return;
+      unloadPack();
+      setHdPackBusy(true);
+      let ok = false;
+      try {
+        ok = hdDebugPack(scale);
+      } catch (err) {
+        console.warn('Debug pack failed:', err);
+      }
+      if (ok && gfxRef.current.mode === 'ega') updateGfx({ mode: 'hd' });
+      showToast(ok ? `Debug pack ${scale}x loaded` : 'Could not load the debug pack');
+      void nextFrames(2).then(() => {
+        setHdPackBusy(false);
+        refreshPackReport();
+      });
+    },
+    [unloadPack, setHdPackBusy, updateGfx, showToast, refreshPackReport],
+  );
 
   const toggleDock = useCallback(() => {
     const open = !gfxRef.current.dockOpen;
@@ -1238,7 +1241,10 @@ export function GameApp() {
             setGfxMode(m);
             focusCanvas();
           }}
-          onHdDebugPack={refocusAfter(handleHdDebugPack)}
+          onHdDebugPack={(scale) => {
+            handleHdDebugPack(scale);
+            focusCanvas();
+          }}
           packChip={packChip}
           packMenu={packMenu}
           dockOpen={gfx.dockOpen}
@@ -1336,7 +1342,7 @@ export function GameApp() {
               setPick(null);
             }}
             pick={pick}
-            onLoadDebugPack={handleHdDebugPack}
+            onLoadDebugPack={() => handleHdDebugPack(4)}
             onClose={toggleDock}
             onFocusCanvas={focusCanvas}
             onToast={showToast}

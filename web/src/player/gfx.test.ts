@@ -10,12 +10,14 @@ import {
   formatMegabytes,
   formatMessagesForCopy,
   formatMs,
+  frameIntervalLevel,
   frameTimeLevel,
   groupMessages,
   isDecodeFailure,
   mergeFileMessages,
   nextModeForToggle,
   parseHdPick,
+  packLabel,
   percentOf,
   pickItemLabel,
   sheetCellLabel,
@@ -243,6 +245,14 @@ eq(frameTimeLevel(16), 'ok', 'level 16 neutral');
 eq(frameTimeLevel(16.1), 'slow', 'level >16 yellow');
 eq(frameTimeLevel(28), 'slow', 'level 28 yellow');
 eq(frameTimeLevel(28.1), 'bad', 'level >28 red');
+eq(frameIntervalLevel(0), 'none', 'interval unknown');
+eq(frameIntervalLevel(16.8), 'good', 'interval 60 Hz green');
+eq(frameIntervalLevel(24.4), 'slow', 'interval dropping frames yellow');
+eq(frameIntervalLevel(33.4), 'bad', 'interval 30 Hz red');
+eq(packLabel('Example 4x', 4), 'Example 4x', 'pack label keeps its scale');
+eq(packLabel('My pack', 4), 'My pack 4x', 'pack label adds the scale');
+eq(packLabel('Box4x', 4), 'Box4x 4x', 'pack label needs a word boundary');
+eq(packLabel('My pack', 0), 'My pack', 'pack label without scale');
 eq(percentOf(1, 3), 33, 'percent');
 eq(percentOf(5, 0), 0, 'percent of nothing');
 eq(percentOf(9, 4), 100, 'percent clamped');

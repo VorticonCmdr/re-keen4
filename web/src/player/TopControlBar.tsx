@@ -26,7 +26,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { TelemetrySnapshot } from './types';
-import { GFX_MODES, GFX_MODE_LABEL, cycleMode, type GfxMode } from './gfx';
+import { GFX_MODES, GFX_MODE_LABEL, cycleMode, packLabel, type GfxMode } from './gfx';
 
 /** Shortcut labels for tooltips; null when the shortcut is inactive (key bound to a game action). */
 export interface ShortcutHints {
@@ -132,8 +132,11 @@ interface PackChipProps {
   compact?: boolean;
   onToggleDock: () => void;
   onSelectPack: (name: string) => void;
-  onDebugPack: () => void;
+  onDebugPack: (scale: number) => void;
 }
+
+/** Scales of the built-in debug pack offered in the chip menu. */
+const DEBUG_PACK_SCALES = [4, 6] as const;
 
 const RING_R = 5.5;
 const RING_C = 2 * Math.PI * RING_R;
@@ -156,7 +159,7 @@ const ProgressRing: React.FC<{ percent: number }> = ({ percent }) => (
 
 function chipLabel(info: PackChipInfo): string {
   if (info.status === 'loading') return `${info.name ?? 'Pack'} ${info.percent}%`;
-  if (info.status === 'loaded') return `${info.name ?? 'HD pack'}${info.scale ? ` ${info.scale}x` : ''}`;
+  if (info.status === 'loaded') return packLabel(info.name ?? 'HD pack', info.scale);
   return 'No HD pack';
 }
 
@@ -254,19 +257,22 @@ const PackChip: React.FC<PackChipProps> = ({
             ))
           )}
           <div className="my-1 border-t border-white/10" />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenuOpen(false);
-              onDebugPack();
-            }}
-            title="Built-in debug pack (hue-shifted, gridded tiles and sprites) at 4x"
-            className="w-full flex items-center gap-2 px-3 py-1 text-left text-[#FF55FF] hover:bg-white/10 cursor-pointer"
-          >
-            <span className="w-3 shrink-0" />
-            Debug pack 4x
-          </button>
+          {DEBUG_PACK_SCALES.map((scale) => (
+            <button
+              key={scale}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onDebugPack(scale);
+              }}
+              title={`Built-in debug pack (hue-shifted, gridded tiles and sprites) at ${scale}x`}
+              className="w-full flex items-center gap-2 px-3 py-1 text-left text-[#FF55FF] hover:bg-white/10 cursor-pointer"
+            >
+              <span className="w-3 shrink-0" />
+              Debug pack {scale}x
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -309,8 +315,8 @@ interface TopControlBarProps {
   /** An HD pack is live in the engine. */
   hdPackLoaded: boolean;
   onSetGfxMode: (mode: GfxMode) => void;
-  /** Loads the engine's built-in debug pack at 4x (dev aid). */
-  onHdDebugPack: () => void;
+  /** Loads the engine's built-in debug pack at `scale` (dev aid). */
+  onHdDebugPack: (scale: number) => void;
   packChip: PackChipInfo;
   packMenu: PackMenuEntry[];
   dockOpen: boolean;

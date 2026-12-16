@@ -17,6 +17,7 @@ import {
   formatMegabytes,
   formatMessagesForCopy,
   formatMs,
+  frameIntervalLevel,
   frameTimeLevel,
   groupMessages,
   percentOf,
@@ -363,7 +364,9 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
           <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
             <span className="text-slate-500">Decoded art</span>
             <span>{report ? formatMegabytes(report.decodedBytes) : '–'}</span>
-            <span className="text-slate-500">HD frame</span>
+            <span className="text-slate-500" title="Decoded art plus the HD frame buffer">
+              HD memory
+            </span>
             <span>{gfxState ? formatMegabytes(gfxState.hdBytes) : '–'}</span>
             {(
               [
@@ -374,7 +377,13 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
             ).map(([label, ms]) => (
               <React.Fragment key={label}>
                 <span className="text-slate-500">{label}</span>
-                <span className={TIME_CLASS[frameTimeLevel(ms)]}>{formatMs(ms)}</span>
+                <span
+                  className={
+                    TIME_CLASS[label === 'Frame' ? frameIntervalLevel(ms) : frameTimeLevel(ms)]
+                  }
+                >
+                  {formatMs(ms)}
+                </span>
               </React.Fragment>
             ))}
           </div>

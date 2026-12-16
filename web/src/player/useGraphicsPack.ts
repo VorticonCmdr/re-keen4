@@ -32,6 +32,7 @@ import {
   describeChange,
   isDecodeFailure,
   mergeFileMessages,
+  packLabel,
   type GfxSettings,
   type HdCoverage,
   type HdMessage,
@@ -377,7 +378,7 @@ export function useGraphicsPack(deps: GraphicsPackDeps): GraphicsPackApi {
           setLoaded({ name: listing.name, scale: rep.scale });
           setLastChange(null);
 
-          const label = `${rep.name || listing.name}${rep.scale ? ` ${rep.scale}x` : ''}`;
+          const label = packLabel(rep.name || listing.name, rep.scale);
           const patch: Partial<GfxSettings> = { selectedPack: listing.name };
           const first = !d.getGfx().seenFirstPack;
           if (first) Object.assign(patch, { mode: 'split', split: 0.5, seenFirstPack: true });

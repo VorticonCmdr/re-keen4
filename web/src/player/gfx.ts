@@ -497,6 +497,24 @@ export function frameTimeLevel(ms: number): TimeLevel {
   return 'ok';
 }
 
+/**
+ * Colour class for the display frame interval: one 60 Hz refresh (16.7 ms plus
+ * jitter) or faster is green, up to 28 ms (frames dropped) yellow, above that red.
+ */
+export function frameIntervalLevel(ms: number): TimeLevel {
+  if (!Number.isFinite(ms) || ms <= 0) return 'none';
+  if (ms > 28) return 'bad';
+  if (ms > 18) return 'slow';
+  return 'good';
+}
+
+/** "Example 4x" for a pack named "Example 4x" at scale 4, "My pack 4x" otherwise. */
+export function packLabel(name: string, scale: number): string {
+  const suffix = scale ? `${scale}x` : '';
+  if (!suffix || name.endsWith(` ${suffix}`) || name === suffix) return name;
+  return `${name} ${suffix}`;
+}
+
 /** Whole percent of done/total, 0 when total is 0, clamped to 0..100. */
 export function percentOf(done: number, total: number): number {
   if (!(total > 0) || !Number.isFinite(done)) return 0;
