@@ -6,9 +6,64 @@
  */
 export function capture_thumbnail_rgba(): Uint8Array;
 
+/**
+ * Effective and requested mode, pack, picture rectangle, snapped divider and timings.
+ */
+export function get_gfx_state_json(): string;
+
 export function get_telemetry_json(): string;
 
 export function grant_cheat_items(): void;
+
+/**
+ * Loads the built-in hue-shifted debug pack at `scale` (clamped to 2..=6).
+ */
+export function hd_debug_pack(scale: number): void;
+
+/**
+ * Drops the pack being loaded; the shown pack stays.
+ */
+export function hd_pack_abort(): void;
+
+/**
+ * Starts loading a pack from the text of `pack.json` (empty when there is none), aborting any
+ * load in progress. Returns `{"messages":[{"severity","code","file","text"}]}`.
+ */
+export function hd_pack_begin(manifest_json: string): string;
+
+/**
+ * Makes the pack being loaded the shown pack. Returns the report:
+ * `{"name","author","scale","coverage":{class:{"replaced","total"}},"decodedBytes","messages"}`.
+ */
+export function hd_pack_commit(): string;
+
+/**
+ * Adds or replaces one pack file (path relative to the pack root): in the pack being loaded,
+ * else as a live edit of the committed pack. Returns `{"messages":[...]}`.
+ */
+export function hd_pack_put_file(path: string, bytes: Uint8Array | number[]): string;
+
+/**
+ * Removes one pack file (same routing as `hd_pack_put_file`). Returns `{"messages":[...]}`.
+ */
+export function hd_pack_remove_file(path: string): string;
+
+/**
+ * Unloads the HD pack; the picture goes back to EGA.
+ */
+export function hd_pack_unload(): void;
+
+/**
+ * Assets under a canvas point in CSS pixels, top-most first:
+ * `{"items":[{"class","index","chunk","replaced","file","sheet":{"file","col","row"}|null,
+ * "localX","localY"}],"x","y"}`.
+ */
+export function hd_pick_json(x: number, y: number): string;
+
+/**
+ * Report of the committed pack (shape as `hd_pack_commit`), or `null`.
+ */
+export function hd_report_json(): string;
 
 export function hot_swap_gamemaps(maps: Uint8Array | number[]): void;
 
@@ -58,6 +113,16 @@ export function set_display_config_json(json: string): void;
  */
 export function set_force_song(song: number): void;
 
+/**
+ * `{"mode":"ega"|"hd"|"split","split":0..1,"highlightFallbacks":bool}`.
+ */
+export function set_gfx_json(json: string): void;
+
+/**
+ * Moves the split divider (fraction of the canvas width, 0..=1).
+ */
+export function set_gfx_split(split: number): void;
+
 export function set_key_bindings_json(json: string): void;
 
 export function set_keyboard_capture(enabled: boolean): void;
@@ -81,8 +146,18 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly capture_thumbnail_rgba: () => [number, number];
+    readonly get_gfx_state_json: () => [number, number];
     readonly get_telemetry_json: () => [number, number];
     readonly grant_cheat_items: () => void;
+    readonly hd_debug_pack: (a: number) => void;
+    readonly hd_pack_abort: () => void;
+    readonly hd_pack_begin: (a: number, b: number) => [number, number];
+    readonly hd_pack_commit: () => [number, number];
+    readonly hd_pack_put_file: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly hd_pack_remove_file: (a: number, b: number) => [number, number];
+    readonly hd_pack_unload: () => void;
+    readonly hd_pick_json: (a: number, b: number) => [number, number];
+    readonly hd_report_json: () => [number, number];
     readonly hot_swap_gamemaps: (a: number, b: number) => [number, number];
     readonly init_engine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly load_state_json: (a: number, b: number) => [number, number];
@@ -102,6 +177,8 @@ export interface InitOutput {
     readonly set_debug_json: (a: number, b: number) => [number, number];
     readonly set_display_config_json: (a: number, b: number) => [number, number];
     readonly set_force_song: (a: number) => void;
+    readonly set_gfx_json: (a: number, b: number) => [number, number];
+    readonly set_gfx_split: (a: number) => void;
     readonly set_key_bindings_json: (a: number, b: number) => [number, number];
     readonly set_keyboard_capture: (a: number) => void;
     readonly set_playback_state: (a: number, b: number, c: number) => void;
@@ -114,13 +191,13 @@ export interface InitOutput {
     readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___js_sys_85869127f6f2bf48___Array__web_sys_37828488da830abb___features__gen_ResizeObserver__ResizeObserver______true_: (a: number, b: number, c: any, d: any) => void;
     readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue__core_d941ad8722425d2e___result__Result_____wasm_bindgen_70d1b2bcb7a7720f___JsError___true_: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true_: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__34: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__35: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__36: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__37: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__38: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__39: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__40: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__46: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__47: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__48: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__49: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__50: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__51: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke___wasm_bindgen_70d1b2bcb7a7720f___JsValue______true__52: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_70d1b2bcb7a7720f___convert__closures_____invoke_______true_: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
