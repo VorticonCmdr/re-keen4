@@ -96,8 +96,208 @@ function keen4AssetsPlugin(): Plugin {
   };
 }
 
+// ---------------------------------------------------------------------------
+// HD packs (dev server only): /@keen4-hdpack/
+// ---------------------------------------------------------------------------
+
+const HDPACK_ROOT = path.resolve(__dirname, '../build/hdpacks');
+const HDPACK_EVENT = 'ck4:hd-changed';
+
+type HdPackFile = { path: string; size: number; mtimeMs: number };
+type HdPackListing = { name: string; mtimeMs: number; files: HdPackFile[] };
+
+/** A directory entry name that never belongs to a pack. */
+function hdIgnoredName(name: string): boolean {
+  return name.startsWith('.') || name.startsWith('_') || name === '__MACOSX';
+}
+
+/** Only pack.json and .png files are served. */
+function hdServedFile(name: string): boolean {
+  return name === 'pack.json' || /\.png$/i.test(name);
+}
+
+/**
+ * The listing and the key -> absolute file map. Built only by walking the
+ * pack root; request URLs are looked up as keys and never turned into paths.
+ */
+type HdPackIndex = { packs: HdPackListing[]; files: Map<string, string> };
+
+function walkHdPack(dir: string, rel: string, out: HdPackFile[], abs: Map<string, string>): void {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    if (hdIgnoredName(e.name)) continue;
+    const full = path.join(dir, e.name);
+    const relPath = rel ? `${rel}/${e.name}` : e.name;
+    // Dirent types come from lstat: symlinks are neither, so they are skipped.
+    if (e.isDirectory()) {
+      walkHdPack(full, relPath, out, abs);
+    } else if (e.isFile() && hdServedFile(e.name)) {
+      try {
+        const st = fs.statSync(full);
+        out.push({ path: relPath, size: st.size, mtimeMs: st.mtimeMs });
+        abs.set(relPath, full);
+      } catch {
+        // Vanished between readdir and stat.
+      }
+    }
+  }
+}
+
+function buildHdPackIndex(): HdPackIndex {
+  const packs: HdPackListing[] = [];
+  const files = new Map<string, string>();
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(HDPACK_ROOT, { withFileTypes: true });
+  } catch {
+    return { packs, files };
+  }
+  for (const e of entries) {
+    if (!e.isDirectory() || hdIgnoredName(e.name)) continue;
+    const dir = path.join(HDPACK_ROOT, e.name);
+    let manifest: fs.Stats;
+    try {
+      manifest = fs.lstatSync(path.join(dir, 'pack.json'));
+    } catch {
+      continue;
+    }
+    if (!manifest.isFile()) continue;
+    const list: HdPackFile[] = [];
+    const abs = new Map<string, string>();
+    walkHdPack(dir, '', list, abs);
+    list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const mtimeMs = list.reduce((m, f) => Math.max(m, f.mtimeMs), 0);
+    packs.push({ name: e.name, mtimeMs, files: list });
+    for (const [rel, full] of abs) files.set(`${e.name}/${rel}`, full);
+  }
+  packs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return { packs, files };
+}
+
+function hdPackPlugin(): Plugin {
+  return {
+    name: 'keen4-hdpacks',
+    apply: 'serve',
+    configureServer(server) {
+      let index = buildHdPackIndex();
+
+      const middleware: Middleware = (req, res) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.setHeader('Allow', 'GET, HEAD');
+          sendJson(res, 405, { error: 'Method not allowed' });
+          return;
+        }
+        const raw = (req.url ?? '').split('?')[0].replace(/^\/+/, '');
+        let key: string;
+        try {
+          key = decodeURIComponent(raw);
+        } catch {
+          sendJson(res, 400, { error: 'Malformed pack path' });
+          return;
+        }
+        if (key === '') {
+          // Re-enumerate on every listing so it is never staler than the disk.
+          index = buildHdPackIndex();
+          sendJson(res, 200, { packs: index.packs });
+          return;
+        }
+        const filePath = index.files.get(key);
+        let stat: fs.Stats | null = null;
+        if (filePath) {
+          try {
+            stat = fs.statSync(filePath);
+          } catch {
+            stat = null;
+          }
+        }
+        if (!filePath || !stat || !stat.isFile()) {
+          sendJson(res, 404, { error: 'Pack file not found' });
+          return;
+        }
+        res.statusCode = 200;
+        res.setHeader(
+          'Content-Type',
+          key.endsWith('.json') ? 'application/json' : 'image/png',
+        );
+        res.setHeader('Content-Length', String(stat.size));
+        res.setHeader('Cache-Control', 'no-store');
+        if (req.method === 'HEAD') {
+          res.end();
+          return;
+        }
+        const stream = fs.createReadStream(filePath);
+        stream.on('error', (err) => {
+          if (!res.headersSent) {
+            res.removeHeader('Content-Length');
+            sendJson(res, 500, { error: 'Failed to read pack file' });
+          } else {
+            res.destroy(err);
+          }
+        });
+        res.on('close', () => stream.destroy());
+        stream.pipe(res);
+      };
+      server.middlewares.use('/@keen4-hdpack', middleware);
+
+      // Live reload. The root lies outside the Vite root and may not exist
+      // yet. chokidar 3 does not notice a watched path that is created later,
+      // so until it exists, check every 2 s and attach the watch then.
+      if (fs.existsSync(HDPACK_ROOT)) {
+        server.watcher.add(HDPACK_ROOT);
+      } else {
+        const poll = setInterval(() => {
+          if (!fs.existsSync(HDPACK_ROOT)) return;
+          clearInterval(poll);
+          index = buildHdPackIndex();
+          server.watcher.add(HDPACK_ROOT);
+        }, 2000);
+        poll.unref();
+        server.httpServer?.once('close', () => clearInterval(poll));
+      }
+      const pending = new Map<string, ReturnType<typeof setTimeout>>();
+      const onFsEvent = (kind: 'change' | 'add' | 'unlink', file: string) => {
+        const rel = path.relative(HDPACK_ROOT, file);
+        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return;
+        const parts = rel.split(path.sep);
+        if (parts.length < 2 || parts.some(hdIgnoredName)) return;
+        if (!hdServedFile(parts[parts.length - 1])) return;
+        const prev = pending.get(file);
+        if (prev) clearTimeout(prev);
+        pending.set(
+          file,
+          setTimeout(() => {
+            pending.delete(file);
+            index = buildHdPackIndex();
+            server.ws.send({
+              type: 'custom',
+              event: HDPACK_EVENT,
+              data: { pack: parts[0], path: parts.slice(1).join('/'), kind },
+            });
+          }, 150),
+        );
+      };
+      server.watcher.on('change', (f) => onFsEvent('change', f));
+      server.watcher.on('add', (f) => onFsEvent('add', f));
+      server.watcher.on('unlink', (f) => onFsEvent('unlink', f));
+      // A removed or added folder changes which packs exist.
+      const onDir = (dir: string) => {
+        const rel = path.relative(HDPACK_ROOT, dir);
+        if (rel.startsWith('..') || path.isAbsolute(rel)) return;
+        index = buildHdPackIndex();
+      };
+      server.watcher.on('addDir', onDir);
+      server.watcher.on('unlinkDir', onDir);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), keen4AssetsPlugin()],
+  plugins: [react(), tailwindcss(), keen4AssetsPlugin(), hdPackPlugin()],
   resolve: {
     alias: {
       util: path.resolve(__dirname, 'src/shims/util.ts'),
