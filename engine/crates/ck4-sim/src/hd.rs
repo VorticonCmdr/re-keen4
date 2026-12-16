@@ -11,7 +11,10 @@ use ck4_formats::palette::BASE_EGA_RGB;
 use ck4_formats::{FontAsset, Keen4Assets, PalettePreset, MASK_OR_FLAG, TRANSPARENT};
 use serde::{Deserialize, Serialize};
 
-use crate::renderer::{fade_palette, render_frame, EGA_FADE_PALETTES};
+use crate::canvas::{Canvas, Recorder};
+use crate::renderer::{fade_palette, frame_dimensions, render_canvas, EGA_FADE_PALETTES};
+#[cfg(doc)]
+use crate::renderer::render_frame;
 use crate::sim::KeenSim;
 
 pub const HD_MIN_SCALE: usize = 2;
@@ -1226,9 +1229,9 @@ fn copy_present_runs(row: &[u8], present: &[bool], s: usize, dst: &mut [u8]) {
 // Frame entry points
 // ---------------------------------------------------------------------------------------------
 
-/// Renders the EGA frame into `ega_out` and the HD frame into `hd_out` at `pack.scale`.
-/// For now the HD frame is a mirror of the EGA frame (typed draws come with the renderer
-/// migration).
+/// Renders the EGA frame into `ega_out` (byte-identical to [`render_frame`]) and the HD frame into
+/// `hd_out` at `pack.scale`. Every typed draw is repeated on the HD frame; only the terminator
+/// intro and the story crawl copy their EGA frame over (`FrameInfo::mirrored_all`).
 pub fn render_frame_hd(
     sim: &KeenSim,
     assets: &Keen4Assets,
@@ -1237,17 +1240,15 @@ pub fn render_frame_hd(
     ega_out: &mut Vec<u8>,
     hd_out: &mut Vec<u8>,
 ) -> FrameInfo {
-    let (w, h) = render_frame(sim, assets, ega_out);
+    let (w, h) = frame_dimensions(sim.display.widescreen);
+    ega_out.resize(w * h * 4, 0);
     let scale = pack.scale.clamp(HD_MIN_SCALE, HD_MAX_SCALE);
     let mut t = HdTarget::with_buffer(w, h, scale, std::mem::take(hd_out));
-    let preset = sim.display.palette;
-    let level = sim.state.fade_level;
-    t.set_palettes(
-        fade_palette(preset, level),
-        hd_palette(preset, level, pack.palette.as_ref()),
-    );
-    t.set_xform(ColorXform::new(preset, level));
-    t.mirror_all(ega_out);
+    let mirrored_all = {
+        let mut cv = Canvas::new(ega_out.as_mut_slice(), w, h, assets).with_hd(&mut t, Some(pack));
+        render_canvas(sim, &mut cv);
+        cv.mirrored_all()
+    };
     if opts.highlight_fallbacks {
         t.highlight(HIGHLIGHT_TINT);
     }
@@ -1256,7 +1257,58 @@ pub fn render_frame_hd(
         w,
         h,
         scale,
-        mirrored_all: true,
+        mirrored_all,
+    }
+}
+
+/// One asset draw under a picked pixel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PickItem {
+    pub asset: AssetRef,
+    /// The pack has an image of the expected size for this asset.
+    pub replaced: bool,
+    /// Logical pixel inside the asset. For fonts: inside the pack font grid image
+    /// (`(code % 16) * 16 + x`, `(code / 16) * height + y`).
+    pub local_x: i32,
+    pub local_y: i32,
+}
+
+/// Every typed asset draw whose EGA pixel at logical `(lx, ly)` is opaque, top-most first. A
+/// procedural fill or rectangle over the point hides everything drawn before it. Re-renders the
+/// frame with a recorder (EGA only); nothing is recorded during normal rendering.
+pub fn pick_frame(sim: &KeenSim, assets: &Keen4Assets, pack: Option<&HdPack>, lx: i32, ly: i32) -> Vec<PickItem> {
+    let (w, h) = frame_dimensions(sim.display.widescreen);
+    if lx < 0 || ly < 0 || lx >= w as i32 || ly >= h as i32 {
+        return Vec::new();
+    }
+    let mut rec = Recorder::pick(lx, ly);
+    let mut ega = vec![0u8; w * h * 4];
+    {
+        let mut cv = Canvas::new(&mut ega, w, h, assets).with_pack(pack).with_recorder(&mut rec);
+        render_canvas(sim, &mut cv);
+    }
+    match rec {
+        Recorder::Pick { mut items, .. } => {
+            items.reverse();
+            items
+        }
+        Recorder::Top { .. } => Vec::new(),
+    }
+}
+
+/// The asset that last wrote each logical pixel of the frame (`None`: flat fill, rectangle or
+/// mirrored pixels), `w * h` entries in row order.
+pub fn top_asset_map(sim: &KeenSim, assets: &Keen4Assets) -> (usize, usize, Vec<Option<AssetRef>>) {
+    let (w, h) = frame_dimensions(sim.display.widescreen);
+    let mut rec = Recorder::top(w, h);
+    let mut ega = vec![0u8; w * h * 4];
+    {
+        let mut cv = Canvas::new(&mut ega, w, h, assets).with_recorder(&mut rec);
+        render_canvas(sim, &mut cv);
+    }
+    match rec {
+        Recorder::Top { top, .. } => (w, h, top),
+        Recorder::Pick { .. } => (w, h, Vec::new()),
     }
 }
 
@@ -1284,7 +1336,7 @@ pub fn compose_split(ega: &[u8], hd: &[u8], w: usize, h: usize, scale: usize, co
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::renderer::{draw_keen_text, frame_dimensions};
+    use crate::renderer::{draw_keen_text, frame_dimensions, render_frame};
     use crate::types::{Difficulty, GameMode, InputState};
     use std::path::Path;
     use std::sync::OnceLock;
@@ -1937,12 +1989,26 @@ mod tests {
         let mut check = |sim: &KeenSim| {
             for s in HD_MIN_SCALE..=HD_MAX_SCALE {
                 let pack = HdPack::new(s);
-                let opts = HdRenderOpts { highlight_fallbacks: s == 4 };
+                let opts = HdRenderOpts { highlight_fallbacks: false };
                 let info = render_frame_hd(sim, a, &pack, &opts, &mut ega, &mut hd);
                 assert_eq!((info.w, info.h), frame_dimensions(sim.display.widescreen));
                 assert_eq!(info.scale, s);
-                assert!(info.mirrored_all);
+                let intro = matches!(
+                    sim.state.mode,
+                    GameMode::TerminatorIntro { .. } | GameMode::StarWarsCrawl { .. }
+                );
+                assert_eq!(info.mirrored_all, intro);
                 assert!(hd == naive_upscale(&ega, info.w, info.h, s), "scale {s}");
+                let mut plain = Vec::new();
+                render_frame(sim, a, &mut plain);
+                assert!(plain == ega);
+                // Highlighting tints the fallback art (everything, with an empty pack).
+                if s == 4 && !intro {
+                    let lit = HdRenderOpts { highlight_fallbacks: true };
+                    let mut hd2 = Vec::new();
+                    render_frame_hd(sim, a, &pack, &lit, &mut ega, &mut hd2);
+                    assert!(hd2 != hd);
+                }
                 let split = compose_split(&ega, &hd, info.w, info.h, s, info.w / 2);
                 assert!(split == hd);
             }

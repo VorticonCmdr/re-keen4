@@ -13,6 +13,7 @@ use crate::attract::{
     PADDLE_PANEL_SX, PADDLE_PANEL_SY,
 };
 use crate::obj::{ACTIVE_NO, CLASS_BERKELOID};
+use crate::canvas::Canvas;
 use crate::sim::KeenSim;
 use crate::types::{
     ControlCard, ControlDialog, DialogSpeaker, GameMode, TerminatorPhase, CLASSIC_H, CLASSIC_W,
@@ -83,7 +84,7 @@ fn fade_ega_registers(regs: &[u8; 16], fade_level: u8) -> [u8; 16] {
     out
 }
 
-fn apply_fade_remap(out: &mut [u8], base_pal: &[[u8; 4]; 16], pal: &[[u8; 4]; 16]) {
+pub(crate) fn apply_fade_remap(out: &mut [u8], base_pal: &[[u8; 4]; 16], pal: &[[u8; 4]; 16]) {
     for px in out.chunks_exact_mut(4) {
         if let Some(idx) = base_pal.iter().position(|c| *c == px) {
             px.copy_from_slice(&pal[idx]);
@@ -102,25 +103,30 @@ pub fn frame_dimensions(widescreen: bool) -> (usize, usize) {
 pub fn render_frame(sim: &KeenSim, assets: &Keen4Assets, out_rgba: &mut Vec<u8>) -> (usize, usize) {
     let (w, h) = frame_dimensions(sim.display.widescreen);
     out_rgba.resize(w * h * 4, 0);
-    let pal = fade_palette(sim.display.palette, sim.state.fade_level);
+    let mut cv = Canvas::new(out_rgba.as_mut_slice(), w, h, assets);
+    render_canvas(sim, &mut cv);
+    (w, h)
+}
+
+/// Draws one frame onto `cv` (whose size must be `frame_dimensions(sim.display.widescreen)`).
+pub(crate) fn render_canvas(sim: &KeenSim, cv: &mut Canvas) {
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
+    let preset = sim.display.palette;
+    let level = sim.state.fade_level;
+    cv.set_frame_palettes(preset, level);
 
     match &sim.state.mode {
         GameMode::TerminatorIntro { phase, .. } => {
-            render_terminator_intro(phase, sim.display.palette, assets, out_rgba, w, h);
+            render_terminator_intro(phase, preset, assets, cv.out, w, h);
+            cv.mirror_all();
         }
         GameMode::TitleScreen { .. } => {
-            render_title_screen(assets, out_rgba, w, h, &pal);
+            render_title_screen(cv);
         }
         GameMode::StarWarsCrawl { scroll_acc, .. } => {
-            render_star_wars(
-                *scroll_acc,
-                sim.display.palette,
-                sim.state.fade_level,
-                assets,
-                out_rgba,
-                w,
-                h,
-            );
+            render_star_wars(*scroll_acc, preset, level, assets, cv.out, w, h);
+            cv.mirror_all();
         }
         GameMode::HighScores {
             entering_slot,
@@ -128,25 +134,16 @@ pub fn render_frame(sim: &KeenSim, assets: &Keen4Assets, out_rgba: &mut Vec<u8>)
             edit_cursor,
             ..
         } => {
-            let base_pal = sim.display.palette.rgba_table();
-            render_world_and_entities(sim, assets, out_rgba, w, h, &base_pal, false);
-            render_high_scores(
-                sim,
-                assets,
-                out_rgba,
-                w,
-                h,
-                &base_pal,
-                *entering_slot,
-                *cursor_blink,
-                *edit_cursor,
-            );
-            if sim.state.fade_level != 3 {
-                apply_fade_remap(out_rgba, &base_pal, &pal);
+            cv.set_high_score_palettes(preset, level);
+            render_world_and_entities(sim, cv, false);
+            render_high_scores(sim, cv, *entering_slot, *cursor_blink, *edit_cursor);
+            if level != 3 {
+                // EGA only: the HD side already wrote the faded colours.
+                apply_fade_remap(cv.out, &preset.rgba_table(), &fade_palette(preset, level));
             }
         }
         GameMode::ControlPanel { .. } => {
-            render_control_panel(sim, assets, out_rgba, w, h, &pal);
+            render_control_panel(sim, cv);
         }
         GameMode::HelpViewer {
             article,
@@ -156,34 +153,23 @@ pub fn render_frame(sim: &KeenSim, assets: &Keen4Assets, out_rgba: &mut Vec<u8>)
             is_endtext,
             ..
         } => {
-            render_help_viewer(
-                assets,
-                out_rgba,
-                w,
-                h,
-                &pal,
-                *article,
-                *menu_cursor,
-                *page_idx,
-                *anim_tick,
-                *is_endtext,
-            );
+            render_help_viewer(cv, *article, *menu_cursor, *page_idx, *anim_tick, *is_endtext);
         }
         GameMode::StatusScreen { scroll_y, .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
             let pelpan = ega_pel_pan(&sim.state);
             let ox = (w as i32 - CLASSIC_W as i32) / 2 - pelpan;
             let oy = (h as i32 - CLASSIC_H as i32) / 2;
-            render_status_screen(sim, assets, out_rgba, w, h, ox, oy, *scroll_y, &pal);
+            render_status_screen(sim, cv, ox, oy, *scroll_y);
         }
         GameMode::RetryMenu {
             map_idx,
             selected,
             blink_tick,
         } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
             let pelpan = ega_pel_pan(&sim.state);
-            render_retry_menu(assets, out_rgba, w, h, *map_idx, *selected, *blink_tick, pelpan, &pal);
+            render_retry_menu(cv, *map_idx, *selected, *blink_tick, pelpan);
         }
         GameMode::PaddleWar {
             kx,
@@ -196,60 +182,45 @@ pub fn render_frame(sim: &KeenSim, assets: &Keen4Assets, out_rgba: &mut Vec<u8>)
             result,
             ..
         } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, false);
-            render_paddle_war(
-                assets, out_rgba, w, h, &pal, *kx, *cx, *bx, *by, *ball, *kscore, *cscore, *result,
-            );
+            render_world_and_entities(sim, cv, false);
+            render_paddle_war(cv, *kx, *cx, *bx, *by, *ball, *kscore, *cscore, *result);
         }
         GameMode::LevelIntro { map_idx, anim_step, .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, false);
+            render_world_and_entities(sim, cv, false);
             let pelpan = ega_pel_pan(&sim.state);
-            render_level_intro(assets, out_rgba, w, h, *map_idx, *anim_step, pelpan, &pal);
+            render_level_intro(cv, *map_idx, *anim_step, pelpan);
         }
         GameMode::NpcDialog { pages, page_idx, .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
             let pelpan = ega_pel_pan(&sim.state);
             if let Some(page) = pages.get(*page_idx) {
-                render_npc_dialog(assets, out_rgba, w, h, page, pelpan, &pal);
+                render_npc_dialog(cv, page, pelpan);
             }
         }
         GameMode::GameOver { .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
             let pelpan = ega_pel_pan(&sim.state);
-            let (wx, wy, ww, wh) = draw_us_center_window(assets, out_rgba, w, h, 0x10, 3, pelpan, &pal);
+            let (wx, wy, ww, wh) = draw_us_center_window(cv, 0x10, 3, pelpan);
             if let Some(f) = assets.ega.fonts.first() {
                 let py = wy + ((wh - f.height as i32) / 2);
-                draw_cprint(out_rgba, w, h, f, wx, py, ww, "Game Over!", &pal, 0);
+                cv.cprint(f, wx, py, ww, "Game Over!", 0);
             }
         }
         GameMode::WorldMap | GameMode::PlayingLevel | GameMode::DemoPlayback { .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
         }
         GameMode::DebugWarpPrompt { input, .. } => {
-            render_world_and_entities(sim, assets, out_rgba, w, h, &pal, true);
+            render_world_and_entities(sim, cv, true);
             let pelpan = ega_pel_pan(&sim.state);
-            let (wx, wy, ww, _wh) = draw_us_center_window(assets, out_rgba, w, h, 0x1a, 3, pelpan, &pal);
+            let (wx, wy, ww, _wh) = draw_us_center_window(cv, 0x1a, 3, pelpan);
             if let Some(f) = assets.ega.fonts.first() {
-                draw_keen_text(
-                    out_rgba,
-                    w,
-                    h,
-                    f,
-                    wx,
-                    wy + 6,
-                    "  Warp to which level(1-18):",
-                    &pal,
-                    0,
-                    None,
-                );
+                cv.text(f, wx, wy + 6, "  Warp to which level(1-18):", 0, None);
                 let val_x = wx + ww / 2 - 12;
                 let val_y = wy + 6 + f.height as i32;
-                draw_keen_text(out_rgba, w, h, f, val_x, val_y, input, &pal, 0, None);
+                cv.text(f, val_x, val_y, input, 0, None);
             }
         }
     }
-
-    (w, h)
 }
 
 fn render_terminator_intro(
@@ -530,18 +501,13 @@ pub fn remap_story_char(c: u8) -> u8 {
     }
 }
 
-fn render_title_screen(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
-) {
-    fill_solid(out, pal[3]);
-    if let Some(title) = assets.ega.pic_by_chunk(109) {
+fn render_title_screen(cv: &mut Canvas) {
+    let (w, h) = (cv.w, cv.h);
+    cv.fill(3);
+    if let Some(title) = cv.assets.ega.pic_by_chunk(109) {
         let ox = (w as i32 - title.width as i32) / 2;
         let oy = (h as i32 - title.height as i32) / 2;
-        blit_indexed(out, w, h, title, ox, oy, pal);
+        cv.pic(109, ox, oy);
     }
 }
 
@@ -630,15 +596,13 @@ fn render_star_wars(
 #[allow(clippy::too_many_arguments)]
 fn render_high_scores(
     sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
+    cv: &mut Canvas,
     entering_slot: Option<usize>,
     cursor_blink: u16,
     edit_cursor: Option<usize>,
 ) {
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
     let ox = (w as i32 - CLASSIC_W as i32) / 2;
     let oy = (h as i32 - CLASSIC_H as i32) / 2;
     let Some(font) = assets.ega.fonts.first() else {
@@ -652,31 +616,19 @@ fn render_high_scores(
             .chars()
             .map(|ch| if (ch as u32) <= 0xff { ch as u8 } else { b'?' })
             .collect();
-        draw_keen_bytes_xor(out, w, h, font, ox + 0x18, y, &name_bytes, pal, 0x0f);
+        cv.text_xor(font, ox + 0x18, y, &name_bytes, 0x0f);
         if entering_slot == Some(i) && (cursor_blink / 35) % 2 == 0 {
             let cur = edit_cursor.unwrap_or(entry.name.len()).min(entry.name.len());
             let prefix_w = font.measure_str(&entry.name[..cur]).0 as i32;
             let cursor_glyph = if font.widths[0x80] > 0 { 0x80 } else { b'_' };
-            draw_keen_bytes_xor(
-                out,
-                w,
-                h,
-                font,
-                ox + 0x18 + prefix_w - 1,
-                y,
-                &[cursor_glyph],
-                pal,
-                0x0f,
-            );
+            cv.text_xor(font, ox + 0x18 + prefix_w - 1, y, &[cursor_glyph], 0x0f);
         }
 
         // Council icons (`tile8[0x47]`, `K4_MOD02.C:1549`)
         let count = (entry.completed as usize).min(8);
         for j in 0..count {
             let ix = ox + 0x98 + (j as i32 * 8);
-            if let Some(tile) = assets.ega.tile8.get(0x47) {
-                blit_tile8(out, w, h, tile, ix, y + 1, pal, false);
-            }
+            cv.tile8(0x47, ix, y + 1);
         }
 
         // Gold digit glyphs (`ch + 0x51`) right-aligned at 0x128 (`K4_MOD02.C:Func5F59`, EGA XOR mode)
@@ -686,23 +638,21 @@ fn render_high_scores(
             .iter()
             .map(|&c| font.widths[c as usize] as i32)
             .sum();
-        draw_keen_bytes_xor(out, w, h, font, ox + 0x128 - tw, y, &gold_bytes, pal, 0x0f);
+        cv.text_xor(font, ox + 0x128 - tw, y, &gold_bytes, 0x0f);
     }
 }
 
 fn render_help_viewer(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
+    cv: &mut Canvas,
     article: Option<usize>,
     menu_cursor: usize,
     page_idx: usize,
     anim_tick: u16,
     is_endtext: bool,
 ) {
-    fill_solid(out, pal[4]); // Authentic Keen 4 Help red background
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
+    cv.fill(4); // Authentic Keen 4 Help red background
     let ox = (w as i32 - CLASSIC_W as i32) / 2;
     let oy = (h as i32 - CLASSIC_H as i32) / 2;
 
@@ -726,11 +676,7 @@ fn render_help_viewer(
         let cur = page_idx.min(total_pages - 1);
         let page_raw: &[u8] = pages.get(cur).map(|v| v.as_slice()).unwrap_or(b"");
         render_help_page_layout(
-            assets,
-            out,
-            w,
-            h,
-            pal,
+            cv,
             ox,
             oy,
             page_raw,
@@ -741,27 +687,21 @@ fn render_help_viewer(
         );
         if is_endtext {
             let chunk = if (anim_tick / 0x46) % 2 == 0 { 0x2F } else { 0x30 };
-            if let Some(pic) = assets.ega.pic_by_chunk(chunk) {
-                blit_indexed(out, w, h, pic, ox + (0x12a & !7), oy + 0xb8, pal);
-            }
+            cv.pic(chunk, ox + (0x12a & !7), oy + 0xb8);
         }
     } else {
         // Exact `K4_MOD05.C:HelpMenu` (frame pics 0x50/0x51/0x52/0x54 + menu pic 6 + cursor 0x2d)
         for (px_off, py_off, cid) in [(0, 0, 0x50), (0, 8, 0x51), (0x138, 8, 0x52), (8, 0xc0, 0x54)] {
-            if let Some(pic) = assets.ega.pic_by_chunk(cid) {
-                blit_indexed(out, w, h, pic, ox + px_off, oy + py_off, pal);
+            cv.pic(cid, ox + px_off, oy + py_off);
+        }
+        if !cv.pic(6, ox + 0x60, oy + 8) {
+            if let Some(f) = assets.ega.fonts.first() {
+                for (i, title) in HELP_MENU_TITLES.iter().enumerate() {
+                    cv.text(f, ox + 80, oy + 0x34 + i as i32 * 0x18, title, 14, None);
+                }
             }
         }
-        if let Some(pic) = assets.ega.pic_by_chunk(6) {
-            blit_indexed(out, w, h, pic, ox + 0x60, oy + 8, pal);
-        } else if let Some(f) = assets.ega.fonts.first() {
-            for (i, title) in HELP_MENU_TITLES.iter().enumerate() {
-                draw_keen_text(out, w, h, f, ox + 80, oy + 0x34 + i as i32 * 0x18, title, pal, 14, None);
-            }
-        }
-        if let Some(pic) = assets.ega.pic_by_chunk(0x2d) {
-            blit_indexed(out, w, h, pic, ox + 0x30, oy + (menu_cursor as i32) * 0x18 + 0x30, pal);
-        }
+        cv.pic(0x2d, ox + 0x30, oy + (menu_cursor as i32) * 0x18 + 0x30);
     }
     let _ = HELP_ARTICLE_CHUNKS;
     let _ = ENDTEXT_CHUNK;
@@ -770,11 +710,7 @@ fn render_help_viewer(
 /// Exact port of `K4_MOD05.C:PageLayout` (`189..424`).
 #[allow(clippy::too_many_arguments)]
 fn render_help_page_layout(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
+    cv: &mut Canvas,
     ox: i32,
     oy: i32,
     bytes: &[u8],
@@ -790,11 +726,10 @@ fn render_help_page_layout(
         (0x138, 8, 0x52),
         if shownumber { (8, 0xb0, 0x53) } else { (8, 0xc0, 0x54) },
     ] {
-        if let Some(pic) = assets.ega.pic_by_chunk(cid) {
-            blit_indexed(out, w, h, pic, ox + px_off, oy + py_off, pal);
-        }
+        cv.pic(cid, ox + px_off, oy + py_off);
     }
 
+    let assets = cv.assets;
     let Some(font) = assets.ega.fonts.first() else {
         return;
     };
@@ -856,13 +791,13 @@ fn render_help_page_layout(
                 }
                 'B' => {
                     let (y, x, bw, bh, next_i) = scan_four_nums(bytes, i + 1);
-                    draw_rect(out, w, h, ox + x, oy + y, bw, bh, pal[4]);
+                    cv.rect(ox + x, oy + y, bw, bh, 4);
                     i = next_i;
                 }
                 'G' => {
                     let (y, x, chunk, next_i) = scan_three_nums(bytes, i + 1);
                     if let Some(pic) = assets.ega.pic_by_chunk(chunk as usize) {
-                        blit_indexed(out, w, h, pic, ox + (x & !7), oy + y, pal);
+                        cv.pic(chunk as usize, ox + (x & !7), oy + y);
                         let pic_w = pic.width as i32;
                         let pic_h = pic.height as i32;
                         let mid = x + pic_w / 2;
@@ -889,9 +824,7 @@ fn render_help_page_layout(
                         layout_done = true;
                         halted_on_delay = true;
                     } else {
-                        if let Some(pic) = assets.ega.pic_by_chunk(chunk as usize) {
-                            blit_indexed(out, w, h, pic, ox + (x & !7), oy + y, pal);
-                        }
+                        cv.pic(chunk as usize, ox + (x & !7), oy + y);
                         i = next_i;
                     }
                 }
@@ -919,7 +852,7 @@ fn render_help_page_layout(
             if layout_done {
                 break;
             }
-            draw_keen_bytes_xor(out, w, h, font, ox + px, oy + py, word, pal, fontcolor);
+            cv.text_xor(font, ox + px, oy + py, word, fontcolor);
             px += ww;
             while i < bytes.len() && bytes[i] == b' ' {
                 px += 7;
@@ -930,18 +863,13 @@ fn render_help_page_layout(
 
     if shownumber && !halted_on_delay {
         let footer = format!("pg {pagenum} of {numpages}");
-        draw_keen_bytes_xor(out, w, h, font, ox + 0xda, oy + 0xba, footer.as_bytes(), pal, 8);
+        cv.text_xor(font, ox + 0xda, oy + 0xba, footer.as_bytes(), 8);
     }
 }
 
-fn render_control_panel(
-    sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
-) {
+fn render_control_panel(sim: &KeenSim, cv: &mut Canvas) {
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
     let GameMode::ControlPanel {
         ref stack,
         ingame,
@@ -959,14 +887,12 @@ fn render_control_panel(
         return;
     };
 
-    fill_solid(out, pal[3]);
+    cv.fill(3);
     let ox = (w as i32 - CLASSIC_W as i32) / 2;
     let oy = (h as i32 - CLASSIC_H as i32) / 2;
 
-    if let Some(bg) = assets.ega.pic_by_chunk(103) {
-        blit_indexed(out, w, h, bg, ox, oy, pal);
-    } else {
-        draw_rect(out, w, h, ox + PADDLE_PANEL_SX, oy + PADDLE_PANEL_SY, 160, 102, pal[8]);
+    if !cv.pic(103, ox, oy) {
+        cv.rect(ox + PADDLE_PANEL_SX, oy + PADDLE_PANEL_SY, 160, 102, 8);
     }
 
     let slot_names: [Option<String>; 6] =
@@ -984,31 +910,23 @@ fn render_control_panel(
         svga_compat,
     );
 
-    draw_rect(
-        out,
-        w,
-        h,
+    cv.rect(
         ox + PADDLE_PANEL_SX + 3,
         oy + PADDLE_PANEL_SY + 7,
         PADDLE_PANEL_EX - PADDLE_PANEL_SX - 5,
         1,
-        pal[10],
+        10,
     );
-    if let Some(title) = assets.ega.pic_by_chunk(meta.title_chunk) {
-        blit_indexed(out, w, h, title, ox + PADDLE_PANEL_SX + 6, oy + PADDLE_PANEL_SY, pal);
-    }
+    cv.pic(meta.title_chunk, ox + PADDLE_PANEL_SX + 6, oy + PADDLE_PANEL_SY);
 
     // Bottom legend (`ID_US_2.C:USL_DrawBottom`)
     let font = assets.ega.fonts.get(1).or_else(|| assets.ega.fonts.first());
-    draw_rect(
-        out,
-        w,
-        h,
+    cv.rect(
         ox + PADDLE_PANEL_SX + 3,
         oy + PADDLE_PANEL_EY - 17,
         PADDLE_PANEL_EX - PADDLE_PANEL_SX - 5,
         1,
-        pal[10],
+        10,
     );
     if let Some(f) = font {
         let (s1, s2) = if editing_slot.is_some() {
@@ -1021,12 +939,12 @@ fn render_control_panel(
         } else {
             "ESC to quit"
         };
-        draw_keen_text(out, w, h, f, ox + PADDLE_PANEL_SX + 4, oy + PADDLE_PANEL_EY - 15, s1, pal, 2, None);
+        cv.text(f, ox + PADDLE_PANEL_SX + 4, oy + PADDLE_PANEL_EY - 15, s1, 2, None);
         let (w2, _) = f.measure_str(s2);
-        draw_keen_text(out, w, h, f, ox + PADDLE_PANEL_EX - 4 - w2 as i32, oy + PADDLE_PANEL_EY - 15, s2, pal, 2, None);
+        cv.text(f, ox + PADDLE_PANEL_EX - 4 - w2 as i32, oy + PADDLE_PANEL_EY - 15, s2, 2, None);
         let (w3, _) = f.measure_str(s3);
         let lx = ox + PADDLE_PANEL_SX + ((PADDLE_PANEL_EX - PADDLE_PANEL_SX - w3 as i32) / 2);
-        draw_keen_text(out, w, h, f, lx, oy + PADDLE_PANEL_EY - 15 + f.height as i32 + 1, s3, pal, 2, None);
+        cv.text(f, lx, oy + PADDLE_PANEL_EY - 15 + f.height as i32 + 1, s3, 2, None);
     }
 
     let mut ix = PADDLE_PANEL_SX + meta.x;
@@ -1048,8 +966,8 @@ fn render_control_panel(
             let is_editing = editing_slot.as_ref().map(|(si, _)| *si) == Some(item.slot_index);
             let border_col = if selected && (blink_on || is_editing) { 10 } else { 2 };
             let bw = PADDLE_PANEL_EX - PADDLE_PANEL_SX - 12;
-            draw_rect(out, w, h, ox + ix + 1, oy + box_y + 2, bw - 2, 7, pal[8]);
-            draw_rect_outline(out, w, h, ox + ix, oy + box_y, bw + 1, 10, pal[border_col]);
+            cv.rect(ox + ix + 1, oy + box_y + 2, bw - 2, 7, 8);
+            cv.rect_outline(ox + ix, oy + box_y, bw + 1, 10, border_col);
             if let Some(f) = font {
                 let (txt, tx, col) = if let Some((_, ref edit_buf)) = editing_slot.as_ref().filter(|(si, _)| *si == item.slot_index) {
                     let mut s = edit_buf.clone();
@@ -1062,7 +980,7 @@ fn render_control_panel(
                 } else {
                     (item.label.clone(), ox + ix + 2, if selected { 10 } else { 2 })
                 };
-                draw_keen_text(out, w, h, f, tx, oy + box_y + 2, &txt, pal, col, None);
+                cv.text(f, tx, oy + box_y + 2, &txt, col, None);
             }
             continue;
         }
@@ -1075,21 +993,19 @@ fn render_control_panel(
         } else {
             92 + usize::from(icon_sel)
         };
-        if let Some(t8) = assets.ega.tile8.get(tile_idx) {
-            blit_tile8(out, w, h, t8, ox + ix, oy + iy, pal, false);
-        }
+        cv.tile8(tile_idx, ox + ix, oy + iy);
         if let Some(f) = font {
             let fg = if selected && !item.disabled { 10 } else { 2 };
-            draw_keen_text(out, w, h, f, ox + ix + 8, oy + iy + 1, &item.label, pal, fg, None);
+            cv.text(f, ox + ix + 8, oy + iy + 1, &item.label, fg, None);
             let key_name = match card {
                 ControlCard::KeyMovement => KEY_MOVE_NAMES.get(idx).copied(),
                 ControlCard::KeyButtons => KEY_BTN_NAMES.get(idx).copied(),
                 _ => None,
             };
             if let Some(kname) = key_name {
-                draw_rect(out, w, h, ox + ix + 90, oy + iy, 40, 8, pal[fg]);
-                draw_rect(out, w, h, ox + ix + 91, oy + iy + 1, 38, 6, pal[8]);
-                draw_keen_text(out, w, h, f, ox + ix + 96, oy + iy + 1, kname, pal, fg, None);
+                cv.rect(ox + ix + 90, oy + iy, 40, 8, fg);
+                cv.rect(ox + ix + 91, oy + iy + 1, 38, 6, 8);
+                cv.text(f, ox + ix + 96, oy + iy + 1, kname, fg, None);
             }
         }
         iy += 8;
@@ -1101,14 +1017,12 @@ fn render_control_panel(
             let (mw, mh) = f.measure_str(msg);
             let cx = ox + PADDLE_PANEL_SX + ((PADDLE_PANEL_EX - PADDLE_PANEL_SX - mw as i32) / 2);
             let cy = oy + PADDLE_PANEL_EY - 18 - mh as i32;
-            draw_keen_text(out, w, h, f, cx, cy, msg, pal, 2, None);
+            cv.text(f, cx, cy, msg, 2, None);
         }
     }
 
     if let Some(dlg) = dialog {
-        if let Some(mask) = assets.ega.picm_by_chunk(121) {
-            blit_indexed(out, w, h, mask, ox + (PADDLE_PANEL_SX & !7), oy + PADDLE_PANEL_SY, pal);
-        }
+        cv.picm(121, ox + (PADDLE_PANEL_SX & !7), oy + PADDLE_PANEL_SY);
         let pw = PADDLE_PANEL_EX - PADDLE_PANEL_SX;
         let ph = PADDLE_PANEL_EY - PADDLE_PANEL_SY;
         if let Some(f) = font {
@@ -1122,12 +1036,12 @@ fn render_control_panel(
                     let dh = sh * 5;
                     let dx = ox + PADDLE_PANEL_SX + (pw - dw) / 2;
                     let dy = oy + PADDLE_PANEL_SY + (ph - dh) / 2;
-                    draw_rect(out, w, h, dx, dy, dw + 1, dh + 1, pal[8]);
-                    draw_rect_outline(out, w, h, dx - 1, dy - 1, dw + 3, dh + 3, pal[10]);
-                    draw_keen_text(out, w, h, f, dx + (dw - w1) / 2, dy + sh + 1, line1, pal, 10, None);
-                    draw_rect(out, w, h, dx + 3, dy + sh * 3, dw - 5, 1, pal[10]);
-                    draw_keen_text(out, w, h, f, dx + (dw - w2) / 2, dy + sh * 3 + 2, line2, pal, 2, None);
-                    draw_keen_text(out, w, h, f, dx + (dw - w3) / 2, dy + sh * 4 + 2, line3, pal, 2, None);
+                    cv.rect(dx, dy, dw + 1, dh + 1, 8);
+                    cv.rect_outline(dx - 1, dy - 1, dw + 3, dh + 3, 10);
+                    cv.text(f, dx + (dw - w1) / 2, dy + sh + 1, line1, 10, None);
+                    cv.rect(dx + 3, dy + sh * 3, dw - 5, 1, 10);
+                    cv.text(f, dx + (dw - w2) / 2, dy + sh * 3 + 2, line2, 2, None);
+                    cv.text(f, dx + (dw - w3) / 2, dy + sh * 4 + 2, line3, 2, None);
                 }
                 ControlDialog::Info { line1, line2 } => {
                     let w1 = f.measure_str(line1).0 as i32;
@@ -1137,11 +1051,11 @@ fn render_control_panel(
                     let dh = sh * 4;
                     let dx = ox + PADDLE_PANEL_SX + (pw - dw) / 2;
                     let dy = oy + PADDLE_PANEL_SY + (ph - dh) / 2;
-                    draw_rect(out, w, h, dx, dy, dw + 1, dh + 1, pal[8]);
-                    draw_rect_outline(out, w, h, dx - 1, dy - 1, dw + 3, dh + 3, pal[10]);
-                    draw_keen_text(out, w, h, f, dx + (dw - w1) / 2, dy + sh + 1, line1, pal, 10, None);
-                    draw_rect(out, w, h, dx + 3, dy + sh * 3, dw - 5, 1, pal[10]);
-                    draw_keen_text(out, w, h, f, dx + (dw - w2) / 2, dy + sh * 3 + 2, line2, pal, 2, None);
+                    cv.rect(dx, dy, dw + 1, dh + 1, 8);
+                    cv.rect_outline(dx - 1, dy - 1, dw + 3, dh + 3, 10);
+                    cv.text(f, dx + (dw - w1) / 2, dy + sh + 1, line1, 10, None);
+                    cv.rect(dx + 3, dy + sh * 3, dw - 5, 1, 10);
+                    cv.text(f, dx + (dw - w2) / 2, dy + sh * 3 + 2, line2, 2, None);
                 }
             }
         }
@@ -1149,23 +1063,13 @@ fn render_control_panel(
 }
 
 /// Faithful port of `K4_MOD04.C:Func816F` / `Func8669` (`StatusScreen`).
-#[allow(clippy::too_many_arguments)]
-fn render_status_screen(
-    sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    ox: i32,
-    oy: i32,
-    scroll_y: i32,
-    pal: &[[u8; 4]; 16],
-) {
+fn render_status_screen(sim: &KeenSim, cv: &mut Canvas, ox: i32, oy: i32, scroll_y: i32) {
+    let assets = cv.assets;
     let base_y = oy + scroll_y;
-    draw_status_window(assets, out, w, h, ox + 0x40, base_y + 0x10, 0xB8, 0x90, 7, pal);
+    draw_status_window(cv, ox + 0x40, base_y + 0x10, 0xB8, 0x90, 7);
     if let Some(f) = assets.ega.fonts.first() {
-        draw_centered_text(out, w, h, f, ox + 0x50, base_y + 0x1C, 0xA0, "LOCATION", pal, 8);
-        draw_rect(out, w, h, ox + 0x4F, base_y + 0x26, 0xA2, 0x14, pal[15]);
+        cv.centered_text(f, ox + 0x50, base_y + 0x1C, 0xA0, "LOCATION", 8);
+        cv.rect(ox + 0x4F, base_y + 0x26, 0xA2, 0x14, 15);
         let lvl_name = assets
             .strings
             .levels
@@ -1174,106 +1078,58 @@ fn render_status_screen(
             .unwrap_or("Shadowlands");
         let (_, mh) = f.measure_str(lvl_name);
         let lvl_y = base_y + ((0x14 - mh as i32) >> 1) + 0x28 - 2;
-        draw_cprint(out, w, h, f, ox + 0x50, lvl_y, 0xA0, lvl_name, pal, 0);
+        cv.cprint(f, ox + 0x50, lvl_y, 0xA0, lvl_name, 0);
 
-        draw_centered_text(out, w, h, f, ox + 0x50, base_y + 0x3D, 0x40, "SCORE", pal, 8);
-        draw_rect(out, w, h, ox + 0x4F, base_y + 0x47, 0x42, 0x0A, pal[0]);
-        draw_tile8_number(assets, out, w, h, ox + 0x50, base_y + 0x48, 8, sim.state.score as i32 as i64, pal);
+        cv.centered_text(f, ox + 0x50, base_y + 0x3D, 0x40, "SCORE", 8);
+        cv.rect(ox + 0x4F, base_y + 0x47, 0x42, 0x0A, 0);
+        draw_tile8_number(cv, ox + 0x50, base_y + 0x48, 8, sim.state.score as i32 as i64);
 
-        draw_centered_text(out, w, h, f, ox + 0xB0, base_y + 0x3D, 0x40, "EXTRA", pal, 8);
-        draw_rect(out, w, h, ox + 0xAF, base_y + 0x47, 0x42, 0x0A, pal[0]);
-        draw_tile8_number(
-            assets,
-            out,
-            w,
-            h,
-            ox + 0xB0,
-            base_y + 0x48,
-            8,
-            sim.state.next_extra_life as i32 as i64,
-            pal,
-        );
+        cv.centered_text(f, ox + 0xB0, base_y + 0x3D, 0x40, "EXTRA", 8);
+        cv.rect(ox + 0xAF, base_y + 0x47, 0x42, 0x0A, 0);
+        draw_tile8_number(cv, ox + 0xB0, base_y + 0x48, 8, sim.state.next_extra_life as i32 as i64);
 
-        draw_centered_text(out, w, h, f, ox + 0x50, base_y + 0x55, 0x40, "RESCUED", pal, 8);
-        draw_rect(out, w, h, ox + 0x4F, base_y + 0x5F, 0x42, 0x0A, pal[0]);
+        cv.centered_text(f, ox + 0x50, base_y + 0x55, 0x40, "RESCUED", 8);
+        cv.rect(ox + 0x4F, base_y + 0x5F, 0x42, 0x0A, 0);
         for i in 0..sim.state.council_rescued.min(8) as i32 {
-            if let Some(t) = assets.ega.tile8.get(0x28) {
-                blit_tile8(out, w, h, t, ox + 0x50 + i * 8, base_y + 0x60, pal, false);
-            }
+            cv.tile8(0x28, ox + 0x50 + i * 8, base_y + 0x60);
         }
 
-        draw_centered_text(out, w, h, f, ox + 0xB0, base_y + 0x55, 0x40, "LEVEL", pal, 8);
-        draw_rect(out, w, h, ox + 0xAF, base_y + 0x5F, 0x42, 0x0A, pal[15]);
+        cv.centered_text(f, ox + 0xB0, base_y + 0x55, 0x40, "LEVEL", 8);
+        cv.rect(ox + 0xAF, base_y + 0x5F, 0x42, 0x0A, 15);
         let diff_str = match sim.state.difficulty {
             crate::types::Difficulty::Easy => "Easy",
             crate::types::Difficulty::Normal => "Normal",
             crate::types::Difficulty::Hard => "Hard",
         };
-        draw_centered_text(out, w, h, f, ox + 0xB0, base_y + 0x60, 0x40, diff_str, pal, 0);
+        cv.centered_text(f, ox + 0xB0, base_y + 0x60, 0x40, diff_str, 0);
 
-        draw_keen_text(out, w, h, f, ox + 0x50, base_y + 0x70, "KEYS", pal, 8, None);
-        draw_rect(out, w, h, ox + 0x77, base_y + 0x6F, 0x22, 0x0A, pal[0]);
+        cv.text(f, ox + 0x50, base_y + 0x70, "KEYS", 8, None);
+        cv.rect(ox + 0x77, base_y + 0x6F, 0x22, 0x0A, 0);
         for (i, &g) in sim.state.gems.iter().enumerate() {
             if g != 0 {
-                if let Some(t) = assets.ega.tile8.get(0x24 + i) {
-                    blit_tile8(out, w, h, t, ox + 0x78 + (i as i32 * 8), base_y + 0x70, pal, false);
-                }
+                cv.tile8(0x24 + i, ox + 0x78 + (i as i32 * 8), base_y + 0x70);
             }
         }
 
-        draw_keen_text(out, w, h, f, ox + 0xB0, base_y + 0x70, "AMMO", pal, 8, None);
-        draw_rect(out, w, h, ox + 0xD7, base_y + 0x6F, 0x1A, 0x0A, pal[0]);
-        draw_tile8_number(
-            assets,
-            out,
-            w,
-            h,
-            ox + 0xD8,
-            base_y + 0x70,
-            3,
-            sim.state.ammo as i64,
-            pal,
-        );
+        cv.text(f, ox + 0xB0, base_y + 0x70, "AMMO", 8, None);
+        cv.rect(ox + 0xD7, base_y + 0x6F, 0x1A, 0x0A, 0);
+        draw_tile8_number(cv, ox + 0xD8, base_y + 0x70, 3, sim.state.ammo as i64);
 
-        draw_keen_text(out, w, h, f, ox + 0x50, base_y + 0x80, "KEENS", pal, 8, None);
-        draw_rect(out, w, h, ox + 0x7F, base_y + 0x7F, 0x12, 0x0A, pal[0]);
-        draw_tile8_number(
-            assets,
-            out,
-            w,
-            h,
-            ox + 0x80,
-            base_y + 0x80,
-            2,
-            sim.state.lives as i64,
-            pal,
-        );
+        cv.text(f, ox + 0x50, base_y + 0x80, "KEENS", 8, None);
+        cv.rect(ox + 0x7F, base_y + 0x7F, 0x12, 0x0A, 0);
+        draw_tile8_number(cv, ox + 0x80, base_y + 0x80, 2, sim.state.lives as i64);
 
-        draw_keen_text(out, w, h, f, ox + 0xB0, base_y + 0x80, "DROPS", pal, 8, None);
-        draw_rect(out, w, h, ox + 0xE0, base_y + 0x7F, 0x10, 0x0A, pal[0]);
-        draw_tile8_number(
-            assets,
-            out,
-            w,
-            h,
-            ox + 0xE0,
-            base_y + 0x80,
-            2,
-            sim.state.drops as i64,
-            pal,
-        );
+        cv.text(f, ox + 0xB0, base_y + 0x80, "DROPS", 8, None);
+        cv.rect(ox + 0xE0, base_y + 0x7F, 0x10, 0x0A, 0);
+        draw_tile8_number(cv, ox + 0xE0, base_y + 0x80, 2, sim.state.drops as i64);
 
-        draw_rect(out, w, h, ox + 0x4F, base_y + 0x8F, 0x42, 0x0A, pal[15]);
+        cv.rect(ox + 0x4F, base_y + 0x8F, 0x42, 0x0A, 15);
         let suit = if sim.state.has_wetsuit { "Wetsuit" } else { "???" };
-        draw_centered_text(out, w, h, f, ox + 0x50, base_y + 0x90, 0x40, suit, pal, 0);
+        cv.centered_text(f, ox + 0x50, base_y + 0x90, 0x40, suit, 0);
 
         for si in 0..10usize {
-            if let Some(t) = assets.ega.tile8.get(si + 0x48) {
-                blit_tile8(out, w, h, t, ox + 0xA0 + (si as i32 * 8), base_y + 0x8C, pal, false);
-            }
-            if let Some(t) = assets.ega.tile8.get(si + 0x52) {
-                blit_tile8(out, w, h, t, ox + 0xA0 + (si as i32 * 8), base_y + 0x94, pal, false);
-            }
+            cv.tile8(si + 0x48, ox + 0xA0 + (si as i32 * 8), base_y + 0x8C);
+            cv.tile8(si + 0x52, ox + 0xA0 + (si as i32 * 8), base_y + 0x94);
         }
     }
 
@@ -1281,55 +1137,21 @@ fn render_status_screen(
     let clip_y0 = oy;
     let clip_y1 = oy + CLASSIC_H as i32;
     if g_a877 >= 0x48 {
-        if let Some(pic) = assets.ega.picm_by_chunk(0x7a) {
-            blit_indexed_clipped_y(
-                out,
-                w,
-                h,
-                pic,
-                ox + 0x28,
-                oy + scroll_y,
-                clip_y0,
-                clip_y1,
-                pal,
-            );
-        }
+        cv.picm_clipped(0x7a, ox + 0x28, oy + scroll_y, clip_y0, clip_y1);
     }
     if g_a877 > 0x98 {
-        if let Some(pic) = assets.ega.picm_by_chunk(0x7b) {
-            blit_indexed_clipped_y(
-                out,
-                w,
-                h,
-                pic,
-                ox + 0x88,
-                oy + scroll_y,
-                clip_y0,
-                clip_y1,
-                pal,
-            );
-        }
+        cv.picm_clipped(0x7b, ox + 0x88, oy + scroll_y, clip_y0, clip_y1);
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn render_retry_menu(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    map_idx: usize,
-    selected: u8,
-    blink_tick: u16,
-    pelpan: i32,
-    pal: &[[u8; 4]; 16],
-) {
-    let (wx, wy, ww, _wh) = draw_us_center_window(assets, out, w, h, 0x14, 8, pelpan, pal);
+fn render_retry_menu(cv: &mut Canvas, map_idx: usize, selected: u8, blink_tick: u16, pelpan: i32) {
+    let assets = cv.assets;
+    let (wx, wy, ww, _wh) = draw_us_center_window(cv, 0x14, 8, pelpan);
     let Some(f) = assets.ega.fonts.first() else {
         return;
     };
     let mut py = wy + 3;
-    py = draw_cprint(out, w, h, f, wx, py, ww, "You didn't make it past", pal, 0);
+    py = cv.cprint(f, wx, py, ww, "You didn't make it past", 0);
     let bp_2 = py + 0x16;
     let lvl = assets
         .strings
@@ -1341,29 +1163,25 @@ fn render_retry_menu(
     if mh < 0x0f {
         py += 4;
     }
-    draw_cprint(out, w, h, f, wx, py, ww, lvl, pal, 0);
+    cv.cprint(f, wx, py, ww, lvl, 0);
 
     py = bp_2 + 2;
-    py = draw_cprint(out, w, h, f, wx, py, ww, "Try Again", pal, 0);
+    py = cv.cprint(f, wx, py, ww, "Try Again", 0);
     py += 4;
     let bp_4 = py - 2;
-    draw_cprint(out, w, h, f, wx, py, ww, "Exit to Shadowlands", pal, 0);
+    cv.cprint(f, wx, py, ww, "Exit to Shadowlands", 0);
 
     let si = if selected == 0 { bp_2 } else { bp_4 };
     let border_col = if ((blink_tick >> 4) & 1) != 0 { 12 } else { 1 };
-    draw_rect(out, w, h, wx + 4, si, ww - 7, 2, pal[border_col]);
-    draw_rect(out, w, h, wx + 4, si + 0x0c, ww - 7, 2, pal[border_col]);
-    draw_rect(out, w, h, wx + 4, si + 1, 2, 0x0b, pal[border_col]);
-    draw_rect(out, w, h, wx + ww - 5, si + 1, 2, 0x0b, pal[border_col]);
+    cv.rect(wx + 4, si, ww - 7, 2, border_col);
+    cv.rect(wx + 4, si + 0x0c, ww - 7, 2, border_col);
+    cv.rect(wx + 4, si + 1, 2, 0x0b, border_col);
+    cv.rect(wx + ww - 5, si + 1, 2, 0x0b, border_col);
 }
 
 #[allow(clippy::too_many_arguments)]
 fn render_paddle_war(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
+    cv: &mut Canvas,
     kx: i32,
     cx: i32,
     bx: i32,
@@ -1373,111 +1191,48 @@ fn render_paddle_war(
     cscore: u16,
     result: Option<bool>,
 ) {
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
     let ox = (w as i32 - CLASSIC_W as i32) / 2;
     let oy = (h as i32 - CLASSIC_H as i32) / 2;
     let pw = PADDLE_PANEL_EX - PADDLE_PANEL_SX;
     let ph = PADDLE_PANEL_EY - PADDLE_PANEL_SY;
 
-    fill_solid(out, pal[3]);
-    if let Some(bg) = assets.ega.pic_by_chunk(103) {
-        blit_indexed(out, w, h, bg, ox, oy, pal);
-    } else {
-        draw_rect(out, w, h, ox + PADDLE_PANEL_SX, oy + PADDLE_PANEL_SY, pw, ph, pal[8]);
-        draw_rect_outline(
-            out,
-            w,
-            h,
-            ox + PADDLE_PANEL_SX,
-            oy + PADDLE_PANEL_SY,
-            pw,
-            ph,
-            pal[2],
-        );
+    cv.fill(3);
+    if !cv.pic(103, ox, oy) {
+        cv.rect(ox + PADDLE_PANEL_SX, oy + PADDLE_PANEL_SY, pw, ph, 8);
+        cv.rect_outline(ox + PADDLE_PANEL_SX, oy + PADDLE_PANEL_SY, pw, ph, 2);
     }
-    if let Some(pic) = assets.ega.pic_by_chunk(100) {
-        blit_indexed(
-            out,
-            w,
-            h,
-            pic,
-            ox + ((PADDLE_PANEL_SX + 56) & !7),
-            oy + PADDLE_PANEL_SY,
-            pal,
-        );
-    }
-    draw_rect(
-        out,
-        w,
-        h,
-        ox + PADDLE_PANEL_SX + 3,
-        oy + PADDLE_PANEL_SY + 12,
-        pw - 5,
-        1,
-        pal[10],
-    );
-    draw_rect(
-        out,
-        w,
-        h,
-        ox + PADDLE_PANEL_SX + 3,
-        oy + PADDLE_PANEL_EY - 7,
-        pw - 5,
-        1,
-        pal[10],
-    );
+    cv.pic(100, ox + ((PADDLE_PANEL_SX + 56) & !7), oy + PADDLE_PANEL_SY);
+    cv.rect(ox + PADDLE_PANEL_SX + 3, oy + PADDLE_PANEL_SY + 12, pw - 5, 1, 10);
+    cv.rect(ox + PADDLE_PANEL_SX + 3, oy + PADDLE_PANEL_EY - 7, pw - 5, 1, 10);
 
     let panel_font = assets.ega.fonts.get(1).or_else(|| assets.ega.fonts.first());
     if let Some(f) = panel_font {
         let ktxt = format!("KEEN:{kscore}");
         let ctxt = format!("COMP:{cscore}");
-        draw_keen_text(
-            out,
-            w,
-            h,
-            f,
-            ox + PADDLE_PANEL_SX + 6,
-            oy + PADDLE_PANEL_SY + 4,
-            &ktxt,
-            pal,
-            10,
-            None,
-        );
-        draw_keen_text(
-            out,
-            w,
-            h,
-            f,
-            ox + PADDLE_PANEL_SX + 108,
-            oy + PADDLE_PANEL_SY + 4,
-            &ctxt,
-            pal,
-            10,
-            None,
-        );
+        cv.text(f, ox + PADDLE_PANEL_SX + 6, oy + PADDLE_PANEL_SY + 4, &ktxt, 10, None);
+        cv.text(f, ox + PADDLE_PANEL_SX + 108, oy + PADDLE_PANEL_SY + 4, &ctxt, 10, None);
     }
 
-    if let Some(paddle) = assets.ega.sprite_by_chunk(124) {
-        blit_indexed(out, w, h, &paddle.bitmap, ox + cx, oy + C_PADDLE_Y, pal);
-        blit_indexed(out, w, h, &paddle.bitmap, ox + kx, oy + K_PADDLE_Y, pal);
+    if assets.ega.sprite_by_chunk(124).is_some() {
+        cv.sprite(124, ox + cx, oy + C_PADDLE_Y);
+        cv.sprite(124, ox + kx, oy + K_PADDLE_Y);
     } else {
-        draw_rect(out, w, h, ox + cx, oy + C_PADDLE_Y, 12, 3, pal[15]);
-        draw_rect(out, w, h, ox + kx, oy + K_PADDLE_Y, 12, 3, pal[11]);
+        cv.rect(ox + cx, oy + C_PADDLE_Y, 12, 3, 15);
+        cv.rect(ox + kx, oy + K_PADDLE_Y, 12, 3, 11);
     }
     if ball {
         let x = bx >> 2;
         let y = by >> 2;
         let spr_id = if (x & 1) != 0 { 126 } else { 125 };
-        if let Some(b) = assets.ega.sprite_by_chunk(spr_id) {
-            blit_indexed(out, w, h, &b.bitmap, ox + (x & !1), oy + y, pal);
-        } else {
-            draw_rect(out, w, h, ox + x, oy + y, 4, 4, pal[14]);
+        if !cv.sprite(spr_id, ox + (x & !1), oy + y) {
+            cv.rect(ox + x, oy + y, 4, 4, 14);
         }
     }
 
     if let Some(won) = result {
-        if let Some(mask) = assets.ega.picm_by_chunk(121) {
-            blit_indexed(out, w, h, mask, ox + (PADDLE_PANEL_SX & !7), oy + PADDLE_PANEL_SY, pal);
-        }
+        cv.picm(121, ox + (PADDLE_PANEL_SX & !7), oy + PADDLE_PANEL_SY);
         if let Some(f) = panel_font {
             let s1 = if won { "You won!" } else { "You lost!" };
             let s2 = "Press any key";
@@ -1488,36 +1243,23 @@ fn render_paddle_war(
             let dh = sh * 4;
             let dx = ox + PADDLE_PANEL_SX + (pw - dw) / 2;
             let dy = oy + PADDLE_PANEL_SY + (ph - dh) / 2;
-            draw_rect(out, w, h, dx, dy, dw + 1, dh + 1, pal[8]);
-            draw_rect_outline(out, w, h, dx - 1, dy - 1, dw + 3, dh + 3, pal[10]);
-            draw_keen_text(out, w, h, f, dx + (dw - w1) / 2, dy + sh + 1, s1, pal, 10, None);
-            draw_rect(out, w, h, dx + 3, dy + sh * 3, dw - 5, 1, pal[10]);
-            draw_keen_text(out, w, h, f, dx + (dw - w2) / 2, dy + sh * 3 + 2, s2, pal, 2, None);
+            cv.rect(dx, dy, dw + 1, dh + 1, 8);
+            cv.rect_outline(dx - 1, dy - 1, dw + 3, dh + 3, 10);
+            cv.text(f, dx + (dw - w1) / 2, dy + sh + 1, s1, 10, None);
+            cv.rect(dx + 3, dy + sh * 3, dw - 5, 1, 10);
+            cv.text(f, dx + (dw - w2) / 2, dy + sh * 3 + 2, s2, 2, None);
         }
     }
     let _ = (BALL_MIN_X, BALL_MAX_X, BALL_MIN_Y, BALL_MAX_Y);
 }
 
-#[allow(clippy::too_many_arguments)]
-fn render_level_intro(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    map_idx: usize,
-    anim_step: u8,
-    pelpan: i32,
-    pal: &[[u8; 4]; 16],
-) {
-    let (wx, wy, ww, wh) = draw_us_center_window(assets, out, w, h, 0x1a, 8, pelpan, pal);
-    if let Some(pic) = assets.ega.pic_by_chunk(0x73) {
-        blit_indexed(out, w, h, pic, wx, wy, pal);
-    }
+fn render_level_intro(cv: &mut Canvas, map_idx: usize, anim_step: u8, pelpan: i32) {
+    let assets = cv.assets;
+    let (wx, wy, ww, wh) = draw_us_center_window(cv, 0x1a, 8, pelpan);
+    cv.pic(0x73, wx, wy);
     if anim_step >= 10 {
         let cd_idx = ((anim_step - 10) / 10).min(4) as usize;
-        if let Some(cd_pic) = assets.ega.pic_by_chunk(0x74 + cd_idx) {
-            blit_indexed(out, w, h, cd_pic, wx + 0x18, wy + 0x28, pal);
-        }
+        cv.pic(0x74 + cd_idx, wx + 0x18, wy + 0x28);
     }
     let entry = assets
         .strings
@@ -1528,7 +1270,7 @@ fn render_level_intro(
     if let Some(f) = assets.ega.fonts.first() {
         let (_, mh) = f.measure_str(entry);
         let py = wy + ((wh - mh as i32) >> 1) - 4;
-        draw_cprint(out, w, h, f, wx + 0x30, py, ww - 0x30, entry, pal, 0);
+        cv.cprint(f, wx + 0x30, py, ww - 0x30, entry, 0);
     }
 }
 
@@ -1550,20 +1292,13 @@ pub fn dialog_portrait_spec(speaker: DialogSpeaker) -> (usize, PortraitSide, Opt
     }
 }
 
-fn render_npc_dialog(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    page: &crate::types::DialogPage,
-    pelpan: i32,
-    pal: &[[u8; 4]; 16],
-) {
+fn render_npc_dialog(cv: &mut Canvas, page: &crate::types::DialogPage, pelpan: i32) {
+    let assets = cv.assets;
     let (text_x, text_w, mut cy, wx, wy, ww) = if matches!(page.speaker, DialogSpeaker::None) {
-        let (wx, wy, ww, _wh) = draw_us_center_window(assets, out, w, h, 0x14, 7, pelpan, pal);
+        let (wx, wy, ww, _wh) = draw_us_center_window(cv, 0x14, 7, pelpan);
         (wx, ww, wy + 2, wx, wy, ww)
     } else {
-        let (wx, wy, ww, _wh) = draw_us_center_window(assets, out, w, h, 0x1a, 8, pelpan, pal);
+        let (wx, wy, ww, _wh) = draw_us_center_window(cv, 0x1a, 8, pelpan);
         let (portrait_chunk, side, overlay_chunk) = dialog_portrait_spec(page.speaker.clone());
         let slot_w = 0x30i32;
         let (tx, tw, cy0) = match side {
@@ -1574,27 +1309,23 @@ fn render_npc_dialog(
             PortraitSide::Left => wx,
             PortraitSide::Right => wx + ww - slot_w,
         };
-        if let Some(pic) = assets.ega.pic_by_chunk(portrait_chunk) {
-            blit_indexed(out, w, h, pic, px, wy, pal);
-        }
+        cv.pic(portrait_chunk, px, wy);
         if let Some(ov_id) = overlay_chunk {
-            if let Some(ov) = assets.ega.pic_by_chunk(ov_id) {
-                // `K4_MOD09.C:358`: WindowX + WindowW - 0x28, WindowY + 0x18
-                blit_indexed(out, w, h, ov, wx + ww - 0x28, wy + 0x18, pal);
-            }
+            // `K4_MOD09.C:358`: WindowX + WindowW - 0x28, WindowY + 0x18
+            cv.pic(ov_id, wx + ww - 0x28, wy + 0x18);
         }
         (tx, tw, cy0, wx, wy, ww)
     };
     if let Some(extra) = page.extra_pic {
         if let Some(pic) = assets.ega.pic_by_chunk(extra as usize) {
-            blit_indexed(out, w, h, pic, wx + ww / 2 - pic.width as i32 / 2, wy + 6, pal);
+            cv.pic(extra as usize, wx + ww / 2 - pic.width as i32 / 2, wy + 6);
         }
     }
     if let Some(f) = assets.ega.fonts.first() {
         if let Some(hdr) = &page.header {
-            cy = draw_cprint(out, w, h, f, text_x, cy, text_w, hdr, pal, 0);
+            cy = cv.cprint(f, text_x, cy, text_w, hdr, 0);
         }
-        draw_cprint(out, w, h, f, text_x, cy, text_w, &page.body, pal, 0);
+        cv.cprint(f, text_x, cy, text_w, &page.body, 0);
     }
 }
 
@@ -1615,16 +1346,10 @@ fn active_scroll_band(center_tile: i32, blocks: &[i32], min_tile: i32, max_tile:
     }
 }
 
-fn render_world_and_entities(
-    sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
-    draw_hud: bool,
-) {
-    fill_solid(out, pal[0]);
+fn render_world_and_entities(sim: &KeenSim, cv: &mut Canvas, draw_hud: bool) {
+    let (w, h) = (cv.w, cv.h);
+    let assets = cv.assets;
+    cv.fill(0);
     let mw = sim.state.map_width as i32;
     let mh = sim.state.map_height as i32;
     let scroll_mask = if sim.state.nopanflag { !7 } else { !1 };
@@ -1682,9 +1407,7 @@ fn render_world_and_entities(
             let sy = ty * 16 - cam_y;
 
             let bg_id = sim.get_bg(tx, ty) as usize;
-            if let Some(tile) = assets.ega.tile16.get(bg_id) {
-                blit_tile16(out, w, h, tile, sx, sy, pal, false);
-            }
+            cv.tile16(bg_id, sx, sy);
 
             let fg_id = sim.get_fg(tx, ty) as usize;
             if fg_id > 0 && fg_id < assets.ega.tile16m.len() {
@@ -1696,9 +1419,7 @@ fn render_world_and_entities(
                     .copied()
                     .unwrap_or(0);
                 if (intile & 0x80) == 0 {
-                    if let Some(tile) = assets.ega.tile16m.get(fg_id) {
-                        blit_tile16(out, w, h, tile, sx, sy, pal, true);
-                    }
+                    cv.tile16m(fg_id, sx, sy);
                 }
             }
         }
@@ -1706,7 +1427,7 @@ fn render_world_and_entities(
 
     // 2. Sprites priority 0..=2 (excluding scoreobj at index 1)
     for pass_prio in 0..=2i16 {
-        render_obj_pass(sim, assets, out, w, h, cam_x, cam_y, pal, pass_prio);
+        render_obj_pass(sim, cv, cam_x, cam_y, pass_prio);
     }
 
     // 3. Foreground-priority FG tiles (`fg_intile & 0x80 != 0`)
@@ -1724,11 +1445,9 @@ fn render_world_and_entities(
                 if (intile & 0x80) != 0 {
                     let sx = tx * 16 - cam_x;
                     let sy = ty * 16 - cam_y;
-                    if let Some(tile) = assets.ega.tile16m.get(fg_id) {
-                        blit_tile16(out, w, h, tile, sx, sy, pal, true);
-                    }
+                    cv.tile16m(fg_id, sx, sy);
                     if sim.debug.fg_priority {
-                        draw_rect_outline(out, w, h, sx, sy, 16, 16, pal[13]);
+                        cv.rect_outline(sx, sy, 16, 16, 13);
                     }
                 }
             }
@@ -1736,7 +1455,7 @@ fn render_world_and_entities(
     }
 
     // 4. Sprites priority >= 3
-    render_obj_pass(sim, assets, out, w, h, cam_x, cam_y, pal, 3);
+    render_obj_pass(sim, cv, cam_x, cam_y, 3);
 
     // 5. Optional debug overlays
     if sim.debug.collision_grid || sim.debug.infoplane_tags {
@@ -1762,17 +1481,17 @@ fn render_world_and_entities(
                         .unwrap_or(0)
                         & 0x7f;
                     if intile == 3 {
-                        draw_rect_outline(out, w, h, sx, sy, 16, 16, pal[12]);
+                        cv.rect_outline(sx, sy, 16, 16, 12);
                     } else if n > 1 && n < 17 {
-                        draw_rect_outline(out, w, h, sx, sy, 16, 16, pal[14]);
+                        cv.rect_outline(sx, sy, 16, 16, 14);
                     } else if n == 1 || n == 17 {
-                        draw_rect(out, w, h, sx, sy, 16, 2, pal[11]);
+                        cv.rect(sx, sy, 16, 2, 11);
                     }
                 }
                 if sim.debug.infoplane_tags {
                     let info = sim.get_info(tx, ty);
                     if info != 0 {
-                        draw_rect(out, w, h, sx + 5, sy + 5, 6, 6, pal[10]);
+                        cv.rect(sx + 5, sy + 5, 6, 6, 10);
                     }
                 }
             }
@@ -1793,35 +1512,24 @@ fn render_world_and_entities(
                 let hy = (ob.top >> 4) - cam_y;
                 let hw = ((ob.right - ob.left) >> 4).max(4);
                 let hh = ((ob.bottom - ob.top) >> 4).max(4);
-                let col = if idx == 0 { pal[11] } else { pal[12] };
-                draw_rect_outline(out, w, h, hx, hy, hw, hh, col);
+                let col = if idx == 0 { 11 } else { 12 };
+                cv.rect_outline(hx, hy, hw, hh, col);
             }
             cur = ob.next;
         }
     }
 
     if mask_band {
-        let vis_x0 = (band_min_tx * 16 - cam_x).clamp(0, w as i32) as usize;
-        let vis_x1 = ((band_max_tx + 1) * 16 - cam_x).clamp(0, w as i32) as usize;
-        let vis_y0 = (band_min_ty * 16 - cam_y).clamp(0, h as i32) as usize;
-        let vis_y1 = ((band_max_ty + 1) * 16 - cam_y).clamp(0, h as i32) as usize;
-        for py in 0..h {
-            if py < vis_y0 || py >= vis_y1 {
-                for px in 0..w {
-                    let di = (py * w + px) * 4;
-                    out[di..di + 4].copy_from_slice(&pal[0]);
-                }
-            } else {
-                for px in 0..vis_x0 {
-                    let di = (py * w + px) * 4;
-                    out[di..di + 4].copy_from_slice(&pal[0]);
-                }
-                for px in vis_x1..w {
-                    let di = (py * w + px) * 4;
-                    out[di..di + 4].copy_from_slice(&pal[0]);
-                }
-            }
-        }
+        let (wi, hi) = (w as i32, h as i32);
+        let vis_x0 = (band_min_tx * 16 - cam_x).clamp(0, wi);
+        let vis_x1 = ((band_max_tx + 1) * 16 - cam_x).clamp(0, wi);
+        let vis_y0 = (band_min_ty * 16 - cam_y).clamp(0, hi);
+        let vis_y1 = ((band_max_ty + 1) * 16 - cam_y).clamp(0, hi);
+        // Black outside the band: full rows above and below, then the sides of the band rows.
+        cv.rect(0, 0, wi, vis_y0, 0);
+        cv.rect(0, vis_y1, wi, hi - vis_y1, 0);
+        cv.rect(0, vis_y0, vis_x0, vis_y1 - vis_y0, 0);
+        cv.rect(vis_x1, vis_y0, wi - vis_x1, vis_y1 - vis_y0, 0);
     }
 
     // 6. ScoreBox (`F_DFA7`) / Demo sign (`F_E310`)
@@ -1833,10 +1541,10 @@ fn render_world_and_entities(
                     demo_spr.meta.shifts,
                 ) - cam_x;
                 let sy = ((sim.state.origin_y + 0x80 + demo_spr.meta.orgy as i32) >> 4) - cam_y;
-                blit_indexed(out, w, h, &demo_spr.bitmap, sx, sy, pal);
+                cv.sprite(0x81, sx, sy);
             }
         } else if sim.display.show_scorebox {
-            render_scorebox(sim, assets, out, w, h, pal);
+            render_scorebox(sim, cv);
         }
     }
 }
@@ -1850,17 +1558,8 @@ pub(crate) fn quantize_sprite_x(pixx: i32, shifts: i16) -> i32 {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn render_obj_pass(
-    sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    cam_x: i32,
-    cam_y: i32,
-    pal: &[[u8; 4]; 16],
-    pass_prio: i16,
-) {
+fn render_obj_pass(sim: &KeenSim, cv: &mut Canvas, cam_x: i32, cam_y: i32, pass_prio: i16) {
+    let assets = cv.assets;
     let mut order: Vec<(usize, usize, u64)> = Vec::new();
     let mut cur = if sim.state.objs.is_empty() { None } else { Some(0usize) };
     let mut guard = 0usize;
@@ -1894,7 +1593,7 @@ fn render_obj_pass(
                     let y_extra = if is_berkeloid_body { ob.temp1 } else { 0 };
                     let sx = quantize_sprite_x((ob.x + spr.meta.orgx as i32) >> 4, spr.meta.shifts) - cam_x;
                     let sy = (((ob.y + y_extra) + spr.meta.orgy as i32) >> 4) - cam_y;
-                    blit_indexed(out, w, h, &spr.bitmap, sx, sy, pal);
+                    cv.sprite(ob.shapenum as usize, sx, sy);
                 }
             }
         } else if let Some(ps) = ob.placed_sprite {
@@ -1902,7 +1601,7 @@ fn render_obj_pass(
                 if let Some(spr) = assets.ega.sprite_by_chunk(ps.shapenum as usize) {
                     let sx = quantize_sprite_x((ps.x + spr.meta.orgx as i32) >> 4, spr.meta.shifts) - cam_x;
                     let sy = ((ps.y + spr.meta.orgy as i32) >> 4) - cam_y;
-                    blit_indexed(out, w, h, &spr.bitmap, sx, sy, pal);
+                    cv.sprite(ps.shapenum as usize, sx, sy);
                 }
             }
         }
@@ -1913,103 +1612,40 @@ fn render_obj_pass(
                     let sx =
                         quantize_sprite_x((es.x + spr.meta.orgx as i32) >> 4, spr.meta.shifts) - cam_x;
                     let sy = ((es.y + spr.meta.orgy as i32) >> 4) - cam_y;
-                    blit_indexed(out, w, h, &spr.bitmap, sx, sy, pal);
+                    cv.sprite(es.shapenum as usize, sx, sy);
                 }
             }
         }
     }
 }
 
-fn render_scorebox(
-    sim: &KeenSim,
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    w: usize,
-    h: usize,
-    pal: &[[u8; 4]; 16],
-) {
+fn render_scorebox(sim: &KeenSim, cv: &mut Canvas) {
     let bx = 4;
     let by = 4;
-    if let Some(spr) = assets.ega.sprite_by_chunk(253) {
-        blit_indexed(out, w, h, &spr.bitmap, bx, by, pal);
-    }
-    draw_tile8_number(assets, out, w, h, bx + 8, by + 4, 9, sim.state.score as i32 as i64, pal);
-    draw_tile8_number(
-        assets,
-        out,
-        w,
-        h,
-        bx + 24,
-        by + 20,
-        2,
-        sim.state.lives.min(99) as i64,
-        pal,
-    );
-    draw_tile8_number(
-        assets,
-        out,
-        w,
-        h,
-        bx + 64,
-        by + 20,
-        2,
-        (sim.state.ammo as u16).min(99) as i64,
-        pal,
-    );
+    cv.sprite(253, bx, by);
+    draw_tile8_number(cv, bx + 8, by + 4, 9, sim.state.score as i32 as i64);
+    draw_tile8_number(cv, bx + 24, by + 20, 2, sim.state.lives.min(99) as i64);
+    draw_tile8_number(cv, bx + 64, by + 20, 2, (sim.state.ammo as u16).min(99) as i64);
 }
 
-#[allow(clippy::too_many_arguments)]
-fn draw_tile8_number(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    x: i32,
-    y: i32,
-    width_chars: usize,
-    val: i64,
-    pal: &[[u8; 4]; 16],
-) {
+fn draw_tile8_number(cv: &mut Canvas, x: i32, y: i32, width_chars: usize, val: i64) {
     let s = val.to_string();
     let bytes = s.as_bytes();
     let pad = width_chars.saturating_sub(bytes.len());
     for i in 0..pad {
-        if let Some(t) = assets.ega.tile8.get(0x29) {
-            blit_tile8(out, dst_w, dst_h, t, x + (i as i32 * 8), y, pal, false);
-        }
+        cv.tile8(0x29, x + (i as i32 * 8), y);
     }
     let start = bytes.len().saturating_sub(width_chars);
     for (j, &ch) in bytes[start..].iter().enumerate() {
         let tile_idx = (ch as usize).saturating_sub(6); // '0' (0x30) - 6 = 0x2A
-        if let Some(t) = assets.ega.tile8.get(tile_idx) {
-            blit_tile8(
-                out,
-                dst_w,
-                dst_h,
-                t,
-                x + ((pad + j) as i32 * 8),
-                y,
-                pal,
-                false,
-            );
-        }
+        cv.tile8(tile_idx, x + ((pad + j) as i32 * 8), y);
     }
 }
 
 /// Draws a standard centered message window using masked `TILE8M` tiles `0..=8` (`ID_US_1.C:US_CenterWindow`).
-#[allow(clippy::too_many_arguments)]
-fn draw_us_center_window(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    tiles_w: i32,
-    tiles_h: i32,
-    pelpan: i32,
-    pal: &[[u8; 4]; 16],
-) -> (i32, i32, i32, i32) {
-    let ox = (dst_w as i32 - CLASSIC_W as i32) / 2;
-    let oy = (dst_h as i32 - CLASSIC_H as i32) / 2;
+fn draw_us_center_window(cv: &mut Canvas, tiles_w: i32, tiles_h: i32, pelpan: i32) -> (i32, i32, i32, i32) {
+    let ox = (cv.w as i32 - CLASSIC_W as i32) / 2;
+    let oy = (cv.h as i32 - CLASSIC_H as i32) / 2;
     let tx = (40 - tiles_w) / 2;
     let ty = (25 - tiles_h) / 2;
     let win_x = ox + tx * 8 - pelpan;
@@ -2017,42 +1653,26 @@ fn draw_us_center_window(
     let win_w = tiles_w * 8;
     let win_h = tiles_h * 8;
 
-    draw_rect(out, dst_w, dst_h, win_x, win_y, win_w, win_h, pal[15]);
+    cv.rect(win_x, win_y, win_w, win_h, 15);
 
     let sx = win_x - 8;
     let sy = win_y - 8;
     let sw = win_w + 8;
     let sh = win_h + 8;
-    if let Some(tl) = assets.ega.tile8m.first() {
-        blit_tile8(out, dst_w, dst_h, tl, sx, sy, pal, true);
-    }
-    if let Some(bl) = assets.ega.tile8m.get(6) {
-        blit_tile8(out, dst_w, dst_h, bl, sx, sy + sh, pal, true);
-    }
+    cv.tile8m(0, sx, sy);
+    cv.tile8m(6, sx, sy + sh);
     let mut ix = sx + 8;
     while ix <= sx + sw - 8 {
-        if let Some(top) = assets.ega.tile8m.get(1) {
-            blit_tile8(out, dst_w, dst_h, top, ix, sy, pal, true);
-        }
-        if let Some(bot) = assets.ega.tile8m.get(7) {
-            blit_tile8(out, dst_w, dst_h, bot, ix, sy + sh, pal, true);
-        }
+        cv.tile8m(1, ix, sy);
+        cv.tile8m(7, ix, sy + sh);
         ix += 8;
     }
-    if let Some(tr) = assets.ega.tile8m.get(2) {
-        blit_tile8(out, dst_w, dst_h, tr, ix, sy, pal, true);
-    }
-    if let Some(br) = assets.ega.tile8m.get(8) {
-        blit_tile8(out, dst_w, dst_h, br, ix, sy + sh, pal, true);
-    }
+    cv.tile8m(2, ix, sy);
+    cv.tile8m(8, ix, sy + sh);
     let mut iy = sy + 8;
     while iy <= sy + sh - 8 {
-        if let Some(left) = assets.ega.tile8m.get(3) {
-            blit_tile8(out, dst_w, dst_h, left, sx, iy, pal, true);
-        }
-        if let Some(right) = assets.ega.tile8m.get(5) {
-            blit_tile8(out, dst_w, dst_h, right, sx + sw, iy, pal, true);
-        }
+        cv.tile8m(3, sx, iy);
+        cv.tile8m(5, sx + sw, iy);
         iy += 8;
     }
 
@@ -2060,55 +1680,27 @@ fn draw_us_center_window(
 }
 
 /// Draws the Status Screen bordered window using unmasked `TILE8` tiles `0x36..=0x3E` (`K4_MOD04.C:828-846`).
-#[allow(clippy::too_many_arguments)]
-fn draw_status_window(
-    assets: &Keen4Assets,
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    x: i32,
-    y: i32,
-    bw: i32,
-    bh: i32,
-    fill_idx: usize,
-    pal: &[[u8; 4]; 16],
-) {
-    draw_rect(out, dst_w, dst_h, x + 8, y + 8, bw - 8, bh - 8, pal[fill_idx & 0x0f]);
-    if let Some(tl) = assets.ega.tile8.get(0x36) {
-        blit_tile8(out, dst_w, dst_h, tl, x, y, pal, false);
-    }
-    if let Some(bl) = assets.ega.tile8.get(0x3C) {
-        blit_tile8(out, dst_w, dst_h, bl, x, y + bh, pal, false);
-    }
+fn draw_status_window(cv: &mut Canvas, x: i32, y: i32, bw: i32, bh: i32, fill_idx: usize) {
+    cv.rect(x + 8, y + 8, bw - 8, bh - 8, fill_idx & 0x0f);
+    cv.tile8(0x36, x, y);
+    cv.tile8(0x3C, x, y + bh);
     let mut sx = x + 8;
     while sx <= x + bw - 8 {
-        if let Some(top) = assets.ega.tile8.get(0x37) {
-            blit_tile8(out, dst_w, dst_h, top, sx, y, pal, false);
-        }
-        if let Some(bot) = assets.ega.tile8.get(0x3D) {
-            blit_tile8(out, dst_w, dst_h, bot, sx, y + bh, pal, false);
-        }
+        cv.tile8(0x37, sx, y);
+        cv.tile8(0x3D, sx, y + bh);
         sx += 8;
     }
-    if let Some(tr) = assets.ega.tile8.get(0x38) {
-        blit_tile8(out, dst_w, dst_h, tr, sx, y, pal, false);
-    }
-    if let Some(br) = assets.ega.tile8.get(0x3E) {
-        blit_tile8(out, dst_w, dst_h, br, sx, y + bh, pal, false);
-    }
+    cv.tile8(0x38, sx, y);
+    cv.tile8(0x3E, sx, y + bh);
     let mut sy = y + 8;
     while sy <= y + bh - 8 {
-        if let Some(left) = assets.ega.tile8.get(0x39) {
-            blit_tile8(out, dst_w, dst_h, left, x, sy, pal, false);
-        }
-        if let Some(right) = assets.ega.tile8.get(0x3B) {
-            blit_tile8(out, dst_w, dst_h, right, x + bw, sy, pal, false);
-        }
+        cv.tile8(0x39, x, sy);
+        cv.tile8(0x3B, x + bw, sy);
         sy += 8;
     }
 }
 
-fn fill_solid(out: &mut [u8], color: [u8; 4]) {
+pub(crate) fn fill_solid(out: &mut [u8], color: [u8; 4]) {
     for px in out.chunks_exact_mut(4) {
         px.copy_from_slice(&color);
     }
@@ -2124,7 +1716,7 @@ fn write_masked_pixel(out: &mut [u8], di: usize, c: u8, pal: &[[u8; 4]; 16]) {
     }
 }
 
-fn blit_tile16(
+pub(crate) fn blit_tile16(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -2163,7 +1755,7 @@ fn blit_tile16(
     }
 }
 
-fn blit_tile8(
+pub(crate) fn blit_tile8(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -2203,7 +1795,7 @@ fn blit_tile8(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn blit_indexed_clipped_y(
+pub(crate) fn blit_indexed_clipped_y(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -2243,7 +1835,7 @@ fn blit_indexed_clipped_y(
     }
 }
 
-fn blit_indexed(
+pub(crate) fn blit_indexed(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -2279,7 +1871,7 @@ fn blit_indexed(
     }
 }
 
-fn draw_rect(
+pub(crate) fn draw_rect(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -2299,78 +1891,6 @@ fn draw_rect(
             out[di..di + 4].copy_from_slice(&color);
         }
     }
-}
-
-fn draw_rect_outline(
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    x: i32,
-    y: i32,
-    rw: i32,
-    rh: i32,
-    color: [u8; 4],
-) {
-    draw_rect(out, dst_w, dst_h, x, y, rw, 1, color);
-    draw_rect(out, dst_w, dst_h, x, y + rh - 1, rw, 1, color);
-    draw_rect(out, dst_w, dst_h, x, y, 1, rh, color);
-    draw_rect(out, dst_w, dst_h, x + rw - 1, y, 1, rh, color);
-}
-
-#[allow(clippy::too_many_arguments)]
-fn draw_centered_text(
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    font: &FontAsset,
-    x: i32,
-    y: i32,
-    box_w: i32,
-    text: &str,
-    pal: &[[u8; 4]; 16],
-    fg_idx: usize,
-) {
-    let (tw, _) = font.measure_str(text);
-    draw_keen_text(
-        out,
-        dst_w,
-        dst_h,
-        font,
-        x + ((box_w - tw as i32) / 2),
-        y,
-        text,
-        pal,
-        fg_idx,
-        None,
-    );
-}
-
-#[allow(clippy::too_many_arguments)]
-fn draw_cprint(
-    out: &mut [u8],
-    dst_w: usize,
-    dst_h: usize,
-    font: &FontAsset,
-    x: i32,
-    y: i32,
-    box_w: i32,
-    text: &str,
-    pal: &[[u8; 4]; 16],
-    fg_idx: usize,
-) -> i32 {
-    let mut py = y;
-    let line_h = font.height as i32;
-    if text.is_empty() {
-        return py;
-    }
-    let trimmed = text.strip_suffix('\n').unwrap_or(text);
-    for line in trimmed.split('\n') {
-        if !line.is_empty() {
-            draw_centered_text(out, dst_w, dst_h, font, x, py, box_w, line, pal, fg_idx);
-        }
-        py += line_h;
-    }
-    py
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2433,7 +1953,7 @@ pub fn draw_keen_text(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn draw_keen_bytes_xor(
+pub(crate) fn draw_keen_bytes_xor(
     out: &mut [u8],
     dst_w: usize,
     dst_h: usize,
