@@ -13,6 +13,11 @@ import {
   initEngineAndStart,
   loadStateJson,
   loadVaultFilesFromIdb,
+  openHelpScreens,
+  openHighScores,
+  openPaddleWar,
+  openStatusScreen,
+  playIntroSequence,
   returnToWorldMap,
   saveStateWithThumbnail,
   saveVaultFilesToIdb,
@@ -317,8 +322,7 @@ export function GameApp() {
   const [fullscreen, setFullscreen] = useState(false);
   const [touchEnabled, setTouchEnabled] = useState(false);
 
-  const [hudVisible, setHudVisible] = useState(true);
-  const hideTimerRef = useRef<number | null>(null);
+  const [hudExpanded, setHudExpanded] = useState(false);
 
   const [saveDrawerOpen, setSaveDrawerOpen] = useState(false);
   const [warpModalOpen, setWarpModalOpen] = useState(false);
@@ -347,7 +351,6 @@ export function GameApp() {
   useEffect(
     () => () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
     },
     [],
   );
@@ -370,16 +373,6 @@ export function GameApp() {
     },
     [showToast],
   );
-
-  const bumpHud = useCallback(() => {
-    setHudVisible(true);
-    if (hideTimerRef.current !== null) {
-      window.clearTimeout(hideTimerRef.current);
-    }
-    hideTimerRef.current = window.setTimeout(() => {
-      setHudVisible(false);
-    }, 3200);
-  }, []);
 
   // Auto-detect local Vite workspace assets. Anything that is not real game data
   // (e.g. the SPA fallback index.html of a production build) counts as unavailable.
@@ -492,7 +485,6 @@ export function GameApp() {
       setMeta(m);
       engineRunningRef.current = true;
       setEngineRunning(true);
-      bumpHud();
       // Apply each saved setting independently: one failure must not skip the others.
       const applied = await Promise.all([
         runEngine('Applying key bindings', () => applyKeyBindings(bindings), true),
@@ -523,6 +515,19 @@ export function GameApp() {
         if (t) {
           telemetryRef.current = t;
           setTelemetry(t);
+          if (
+            t.sfxMode !== audioRef.current.sfxMode ||
+            t.musicEnabled !== audioRef.current.musicEnabled
+          ) {
+            const synced: AudioSettings = {
+              ...audioRef.current,
+              sfxMode: t.sfxMode,
+              musicEnabled: t.musicEnabled,
+            };
+            audioRef.current = synced;
+            setAudio(synced);
+            writeLs(LS_AUDIO, synced);
+          }
         }
       } catch {
         // Ignore transient lock frames
@@ -664,10 +669,21 @@ export function GameApp() {
 
   const updateAudio = useCallback(
     (next: AudioSettings) => {
+      const prev = audioRef.current;
+      const patch: Partial<AudioSettings> = {};
+      if (next.masterVolume !== prev.masterVolume) patch.masterVolume = next.masterVolume;
+      if (next.musicVolume !== prev.musicVolume) patch.musicVolume = next.musicVolume;
+      if (next.sfxVolume !== prev.sfxVolume) patch.sfxVolume = next.sfxVolume;
+      if (next.muted !== prev.muted) patch.muted = next.muted;
+      if (next.sfxMode !== prev.sfxMode) patch.sfxMode = next.sfxMode;
+      if (next.musicEnabled !== prev.musicEnabled) patch.musicEnabled = next.musicEnabled;
+      if (next.forceSong !== prev.forceSong) patch.forceSong = next.forceSong;
       audioRef.current = next;
       setAudio(next);
       writeLs(LS_AUDIO, next);
-      void runEngine('Audio settings', () => applyAudioSettings(next));
+      if (Object.keys(patch).length > 0) {
+        void runEngine('Audio settings', () => applyAudioSettings(patch));
+      }
     },
     [runEngine],
   );
@@ -758,6 +774,7 @@ export function GameApp() {
     bindings,
     anyModalOpen,
     rebindListening,
+    mode: telemetry?.mode ?? '',
     dialogs: { cheats: false, controls: false, displayAudio: false, warp: false, save: false },
   });
   useEffect(() => {
@@ -765,6 +782,7 @@ export function GameApp() {
       bindings,
       anyModalOpen,
       rebindListening,
+      mode: telemetry?.mode ?? '',
       dialogs: {
         cheats: cheatsOpen,
         controls: controlsOpen,
@@ -815,6 +833,23 @@ export function GameApp() {
       }
 
       if (ui.anyModalOpen) return;
+
+      if (code === 'F1') {
+        e.preventDefault();
+        return;
+      }
+
+      const mode = ui.mode;
+      const inGameMenuOrTyping =
+        mode === 'help-viewer' ||
+        mode === 'status-screen' ||
+        mode === 'paddle-war' ||
+        mode === 'high-scores' ||
+        mode === 'control-panel' ||
+        mode === 'end-text';
+      if (inGameMenuOrTyping) {
+        return;
+      }
 
       if (code === ui.bindings.pause || code === 'KeyP') {
         e.preventDefault();
@@ -897,8 +932,7 @@ export function GameApp() {
   return (
     <div
       ref={stageRef}
-      onMouseMove={bumpHud}
-      className="relative w-screen h-screen bg-[#07090D] overflow-hidden select-none flex items-center justify-center"
+      className="relative flex flex-col w-screen h-screen bg-[#07090D] overflow-hidden select-none"
     >
       {/* Hidden input for custom GAMEMAPS.CK4 hot-swap */}
       <input
@@ -925,10 +959,49 @@ export function GameApp() {
       {/* Ambient theater backdrop glow */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(85,255,255,0.08)_0%,rgba(7,9,13,0)_65%)]" />
 
-      {/* Game Stage Frame */}
+      {/* Docked Slim Control Bar strictly outside/above the game canvas */}
+      {engineRunning && (
+        <TopControlBar
+          visible={!fullscreen || hudExpanded || paused || anyModalOpen || rewindActive}
+          expanded={hudExpanded || paused || anyModalOpen}
+          onToggleExpanded={refocusAfter(() => setHudExpanded((v) => !v))}
+          shortcuts={shortcutHints}
+          telemetry={telemetry}
+          muted={audio.muted}
+          fullscreen={fullscreen}
+          rewinding={rewindActive}
+          onTogglePause={refocusAfter(togglePause)}
+          onStepFrame={refocusAfter(stepFrame)}
+          onRewindHold={(active) => {
+            setRewindHold(active);
+            if (!active) focusCanvas();
+          }}
+          onCycleSpeed={refocusAfter(cycleSpeed)}
+          onQuickSave={refocusAfter(() => handleSaveSlot(0))}
+          onQuickLoad={refocusAfter(() => handleLoadSlot(0))}
+          onOpenSaveDrawer={() => setSaveDrawerOpen(true)}
+          onOpenWarpModal={() => setWarpModalOpen(true)}
+          onOpenDisplayAudio={() => setDisplayAudioOpen(true)}
+          onOpenControls={() => setControlsOpen(true)}
+          onOpenCheats={() => setCheatsOpen(true)}
+          onHotSwapMaps={() => hotSwapInputRef.current?.click()}
+          onToggleMute={refocusAfter(toggleMute)}
+          onToggleFullscreen={refocusAfter(toggleFullscreen)}
+          onReturnWorldMap={refocusAfter(
+            () => void runEngine('Return to world map', returnToWorldMap),
+          )}
+          onOpenStatus={refocusAfter(() => void runEngine('Open status screen', openStatusScreen))}
+          onOpenHelp={refocusAfter(() => void runEngine('Open help viewer', openHelpScreens))}
+          onOpenPaddleWar={refocusAfter(() => void runEngine('Open Paddle War', openPaddleWar))}
+          onOpenHighScores={refocusAfter(() => void runEngine('Open high scores', openHighScores))}
+          onPlayIntro={refocusAfter(() => void runEngine('Play intro sequence', playIntroSequence))}
+        />
+      )}
+
+      {/* Game Stage Frame filling remaining space below the bar */}
       <div
-        className={`relative w-full h-full flex items-center justify-center p-2 sm:p-5 transition-all ${
-          display.crtBezel ? 'sm:p-7' : ''
+        className={`relative flex-1 min-h-0 w-full flex items-center justify-center p-1 sm:p-2 transition-all ${
+          display.crtBezel ? 'sm:p-4' : ''
         }`}
       >
         <div
@@ -961,47 +1034,8 @@ export function GameApp() {
               }}
             />
           )}
-
-          {/* Rewind visual badge */}
-          {rewindActive && (
-            <div className="absolute top-16 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#FF55FF]/25 border border-[#FF55FF]/50 text-[#FF55FF] font-mono text-xs font-semibold animate-pulse pointer-events-none">
-              REWINDING TIME...
-            </div>
-          )}
         </div>
       </div>
-
-      {/* Floating Glass Control Bar */}
-      {engineRunning && (
-        <TopControlBar
-          visible={hudVisible || paused || anyModalOpen || rewindActive}
-          shortcuts={shortcutHints}
-          telemetry={telemetry}
-          muted={audio.muted}
-          fullscreen={fullscreen}
-          rewinding={rewindActive}
-          onTogglePause={refocusAfter(togglePause)}
-          onStepFrame={refocusAfter(stepFrame)}
-          onRewindHold={(active) => {
-            setRewindHold(active);
-            if (!active) focusCanvas();
-          }}
-          onCycleSpeed={refocusAfter(cycleSpeed)}
-          onQuickSave={refocusAfter(() => handleSaveSlot(0))}
-          onQuickLoad={refocusAfter(() => handleLoadSlot(0))}
-          onOpenSaveDrawer={() => setSaveDrawerOpen(true)}
-          onOpenWarpModal={() => setWarpModalOpen(true)}
-          onOpenDisplayAudio={() => setDisplayAudioOpen(true)}
-          onOpenControls={() => setControlsOpen(true)}
-          onOpenCheats={() => setCheatsOpen(true)}
-          onHotSwapMaps={() => hotSwapInputRef.current?.click()}
-          onToggleMute={refocusAfter(toggleMute)}
-          onToggleFullscreen={refocusAfter(toggleFullscreen)}
-          onReturnWorldMap={refocusAfter(
-            () => void runEngine('Return to world map', returnToWorldMap),
-          )}
-        />
-      )}
 
       {/* Subtle status toast */}
       {toast && (

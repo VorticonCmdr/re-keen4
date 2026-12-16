@@ -76,7 +76,12 @@ fn step_simulation_and_upload(
 
     if rt.keyboard_capture {
         let b = &rt.bindings;
-        let pressed = |name: &str| keys.get_pressed().any(|&k| match_key_code(k, name));
+        let pressed = |name: &str| {
+            keys.get_pressed()
+                .chain(keys.get_just_pressed())
+                .any(|&k| match_key_code(k, name))
+        };
+        let key_down = |k: KeyCode| keys.pressed(k) || keys.just_pressed(k);
         input.left = pressed(&b.left);
         input.right = pressed(&b.right);
         input.up = pressed(&b.up);
@@ -84,12 +89,81 @@ fn step_simulation_and_upload(
         input.jump = pressed(&b.jump);
         input.pogo = pressed(&b.pogo);
         input.fire = pressed(&b.fire);
-        input.start_confirm = keys.pressed(KeyCode::Enter) || keys.pressed(KeyCode::Space);
+        input.start_confirm =
+            key_down(KeyCode::Enter) || key_down(KeyCode::NumpadEnter) || key_down(KeyCode::Space);
+        input.enter = key_down(KeyCode::Enter) || key_down(KeyCode::NumpadEnter);
+        input.status = key_down(KeyCode::Enter) || key_down(KeyCode::NumpadEnter);
+        input.help = key_down(KeyCode::F1);
+        input.escape = key_down(KeyCode::Escape);
+        input.backspace = key_down(KeyCode::Backspace);
+        input.delete = key_down(KeyCode::Delete);
+        input.home = key_down(KeyCode::Home);
+        input.end = key_down(KeyCode::End);
+        input.page_up = key_down(KeyCode::PageUp);
+        input.page_down = key_down(KeyCode::PageDown);
+        input.cheat_bat =
+            key_down(KeyCode::KeyB) && key_down(KeyCode::KeyA) && key_down(KeyCode::KeyT);
+        input.cheat_bat_blocked = [
+            KeyCode::KeyS,
+            KeyCode::KeyD,
+            KeyCode::KeyF,
+            KeyCode::KeyG,
+            KeyCode::KeyH,
+            KeyCode::KeyJ,
+            KeyCode::KeyK,
+            KeyCode::KeyL,
+            KeyCode::Semicolon,
+            KeyCode::Quote,
+            KeyCode::Backquote,
+            KeyCode::ShiftLeft,
+            KeyCode::Backslash,
+            KeyCode::KeyZ,
+        ]
+        .iter()
+        .any(|&kc| key_down(kc));
+        input.cheat_end =
+            key_down(KeyCode::KeyE) && key_down(KeyCode::KeyN) && key_down(KeyCode::KeyD);
+        input.cheat_debug_unlock = key_down(KeyCode::KeyA)
+            && key_down(KeyCode::Digit2)
+            && (key_down(KeyCode::Enter) || key_down(KeyCode::NumpadEnter));
+        if key_down(KeyCode::F10) {
+            input.debug_e = key_down(KeyCode::KeyE);
+            input.debug_g = key_down(KeyCode::KeyG);
+            input.debug_i = key_down(KeyCode::KeyI);
+            input.debug_j = key_down(KeyCode::KeyJ);
+            input.debug_n = key_down(KeyCode::KeyN);
+            input.debug_s = key_down(KeyCode::KeyS);
+            input.debug_w = key_down(KeyCode::KeyW);
+            input.debug_z = key_down(KeyCode::KeyZ);
+        }
+        input.any_key = keys.get_just_pressed().any(|k| {
+            !matches!(
+                k,
+                KeyCode::ShiftLeft
+                    | KeyCode::ShiftRight
+                    | KeyCode::ControlLeft
+                    | KeyCode::ControlRight
+                    | KeyCode::AltLeft
+                    | KeyCode::AltRight
+                    | KeyCode::SuperLeft
+                    | KeyCode::SuperRight
+            )
+        });
         want_rewind = pressed(&b.rewind);
+        let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+        if !(want_rewind || rt.rewinding || (rt.paused && !rt.single_step_pending)) {
+            let typed: Vec<char> = keys
+                .get_just_pressed()
+                .filter_map(|&kc| keycode_to_ascii(kc, shift))
+                .collect();
+            for ch in typed {
+                rt.queue_typed_char(ch);
+            }
+        }
     }
 
     // Virtual input mask (touch controls / UI test buttons)
-    let m = rt.virtual_input_mask;
+    let m = rt.virtual_input_mask | std::mem::take(&mut rt.virtual_input_latch);
     input.left |= (m & (1 << 0)) != 0;
     input.right |= (m & (1 << 1)) != 0;
     input.up |= (m & (1 << 2)) != 0;
@@ -117,6 +191,11 @@ fn step_simulation_and_upload(
         want_rewind |= gp.pressed(GamepadButton::LeftTrigger) || gp.pressed(GamepadButton::Select);
     }
     rt.gamepad_connected = any_gamepad;
+
+    #[cfg(target_arch = "wasm32")]
+    if rt.sim.state.wall_clock_hundredths.is_none() {
+        rt.sim.state.wall_clock_hundredths = Some(((js_sys::Date::now() as u64 / 10) % 100) as u8);
+    }
 
     rt.step_and_render(time.delta_secs(), input, want_rewind);
 
@@ -188,4 +267,53 @@ fn fit_viewport_system(
     for mut tf in &mut sprites {
         tf.scale = Vec3::new(scale_x, scale_y, 1.0);
     }
+}
+
+fn keycode_to_ascii(kc: KeyCode, shift: bool) -> Option<char> {
+    let ch = match kc {
+        KeyCode::KeyA => if shift { 'A' } else { 'a' },
+        KeyCode::KeyB => if shift { 'B' } else { 'b' },
+        KeyCode::KeyC => if shift { 'C' } else { 'c' },
+        KeyCode::KeyD => if shift { 'D' } else { 'd' },
+        KeyCode::KeyE => if shift { 'E' } else { 'e' },
+        KeyCode::KeyF => if shift { 'F' } else { 'f' },
+        KeyCode::KeyG => if shift { 'G' } else { 'g' },
+        KeyCode::KeyH => if shift { 'H' } else { 'h' },
+        KeyCode::KeyI => if shift { 'I' } else { 'i' },
+        KeyCode::KeyJ => if shift { 'J' } else { 'j' },
+        KeyCode::KeyK => if shift { 'K' } else { 'k' },
+        KeyCode::KeyL => if shift { 'L' } else { 'l' },
+        KeyCode::KeyM => if shift { 'M' } else { 'm' },
+        KeyCode::KeyN => if shift { 'N' } else { 'n' },
+        KeyCode::KeyO => if shift { 'O' } else { 'o' },
+        KeyCode::KeyP => if shift { 'P' } else { 'p' },
+        KeyCode::KeyQ => if shift { 'Q' } else { 'q' },
+        KeyCode::KeyR => if shift { 'R' } else { 'r' },
+        KeyCode::KeyS => if shift { 'S' } else { 's' },
+        KeyCode::KeyT => if shift { 'T' } else { 't' },
+        KeyCode::KeyU => if shift { 'U' } else { 'u' },
+        KeyCode::KeyV => if shift { 'V' } else { 'v' },
+        KeyCode::KeyW => if shift { 'W' } else { 'w' },
+        KeyCode::KeyX => if shift { 'X' } else { 'x' },
+        KeyCode::KeyY => if shift { 'Y' } else { 'y' },
+        KeyCode::KeyZ => if shift { 'Z' } else { 'z' },
+        KeyCode::Digit0 => '0',
+        KeyCode::Digit1 => '1',
+        KeyCode::Digit2 => '2',
+        KeyCode::Digit3 => '3',
+        KeyCode::Digit4 => '4',
+        KeyCode::Digit5 => '5',
+        KeyCode::Digit6 => '6',
+        KeyCode::Digit7 => '7',
+        KeyCode::Digit8 => '8',
+        KeyCode::Digit9 => '9',
+        KeyCode::Space => ' ',
+        KeyCode::Minus => if shift { '_' } else { '-' },
+        KeyCode::Period => '.',
+        KeyCode::Comma => ',',
+        KeyCode::Quote => if shift { '"' } else { '\'' },
+        KeyCode::Slash => if shift { '?' } else { '/' },
+        _ => return None,
+    };
+    Some(ch)
 }

@@ -67,4 +67,17 @@ impl PalettePreset {
         }
         table
     }
+
+    /// Converts an EGA mode 0x0D palette register (0..=0x3F) into its 16-color
+    /// CGA/EGA palette index (0..=15): bits 0..2 select B/G/R, bit 4 (0x10)
+    /// supplies intensity.
+    pub fn remap_ega_registers(self, regs: &[u8; 16]) -> [[u8; 4]; 16] {
+        let base = self.rgba_table();
+        let mut out = [[0u8; 4]; 16];
+        for (i, &r) in regs.iter().enumerate() {
+            let idx = ((r & 0x07) | if (r & 0x10) != 0 { 8 } else { 0 }) as usize;
+            out[i] = base[idx];
+        }
+        out
+    }
 }

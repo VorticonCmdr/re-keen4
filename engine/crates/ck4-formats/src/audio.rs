@@ -74,7 +74,7 @@ impl AudioArchive {
             let dec = decode_chunk(i)?;
             let len = read_u32_le(&dec, 0)? as usize;
             let priority = read_u16_le(&dec, 4)?;
-            let end = (6 + len).min(dec.len());
+            let end = 6usize.saturating_add(len).min(dec.len());
             pc_sounds.push(PcSoundAsset {
                 index: i,
                 priority,
@@ -85,40 +85,16 @@ impl AudioArchive {
         let mut adlib_sounds = Vec::with_capacity(52);
         for i in 0..52 {
             let dec = decode_chunk(52 + i)?;
-            let len = read_u32_le(&dec, 0)? as usize;
-            let priority = read_u16_le(&dec, 4)?;
-            let inst = AdLibInstrument {
-                m_char: dec[6],
-                c_char: dec[7],
-                m_scale: dec[8],
-                c_scale: dec[9],
-                m_attack: dec[10],
-                c_attack: dec[11],
-                m_sus: dec[12],
-                c_sus: dec[13],
-                m_wave: dec[14],
-                c_wave: dec[15],
-                n_conn: dec[16],
-                voice: dec[17],
-                mode: dec[18],
-            };
-            let block = *dec.get(22).unwrap_or(&0);
-            let end = (23 + len).min(dec.len());
-            adlib_sounds.push(AdLibSoundAsset {
-                index: i,
-                priority,
-                inst,
-                block,
-                data: dec[23..end].to_vec(),
-            });
+            let inst_and_hdr = parse_adlib_sound(i, &dec)?;
+            adlib_sounds.push(inst_and_hdr);
         }
 
         let mut music_tracks = Vec::with_capacity(6);
         for i in 0..6 {
             let dec = decode_chunk(156 + i)?;
             let music_len = read_u16_le(&dec, 0)? as usize;
-            let limit = (2 + music_len).min(dec.len());
-            let mut commands = Vec::with_capacity(music_len / 4);
+            let limit = 2usize.saturating_add(music_len).min(dec.len());
+            let mut commands = Vec::with_capacity(limit.saturating_sub(2) / 4);
             let mut total_ticks = 0u32;
             let mut pos = 2;
             while pos + 3 < limit {
@@ -142,4 +118,39 @@ impl AudioArchive {
             music_tracks,
         })
     }
+}
+
+pub(crate) fn parse_adlib_sound(index: usize, dec: &[u8]) -> Result<AdLibSoundAsset, FormatError> {
+    if dec.len() < 23 {
+        return Err(FormatError(format!(
+            "AdLib sound {index} truncated ({} bytes < 23)",
+            dec.len()
+        )));
+    }
+    let len = read_u32_le(dec, 0)? as usize;
+    let priority = read_u16_le(dec, 4)?;
+    let inst = AdLibInstrument {
+        m_char: dec[6],
+        c_char: dec[7],
+        m_scale: dec[8],
+        c_scale: dec[9],
+        m_attack: dec[10],
+        c_attack: dec[11],
+        m_sus: dec[12],
+        c_sus: dec[13],
+        m_wave: dec[14],
+        c_wave: dec[15],
+        n_conn: dec[16],
+        voice: dec[17],
+        mode: dec[18],
+    };
+    let block = dec[22];
+    let end = 23usize.saturating_add(len).min(dec.len());
+    Ok(AdLibSoundAsset {
+        index,
+        priority,
+        inst,
+        block,
+        data: dec[23..end].to_vec(),
+    })
 }

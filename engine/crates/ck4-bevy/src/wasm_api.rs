@@ -1,10 +1,11 @@
 use crate::plugin::Keen4Plugin;
-use crate::runtime::{EngineRuntime, KeyBindings, ENGINE};
+use crate::runtime::{
+    install_runtime, set_global_audio_sample_rate, KeyBindings, ENGINE,
+};
 use bevy::prelude::*;
 use bevy::window::WindowPlugin;
-use ck4_audio::AudioConfig;
 use ck4_formats::{Keen4Assets, OFFICIAL_SONG_NAMES};
-use ck4_sim::{AssistSettings, CheatFlags, DebugOverlays, Difficulty, DisplayConfig, GameMode};
+use ck4_sim::{AssistSettings, CheatFlags, DebugOverlays, Difficulty, DisplayConfig};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use wasm_bindgen::prelude::*;
@@ -36,10 +37,7 @@ pub fn init_engine(exe: &[u8], ega: &[u8], maps: &[u8], audio: &[u8]) -> Result<
         tile16m_count: assets.ega.tile16m.len(),
     };
 
-    let mut guard = ENGINE
-        .lock()
-        .map_err(|_| JsValue::from_str("Engine mutex poisoned"))?;
-    *guard = Some(EngineRuntime::new(assets));
+    install_runtime(assets).map_err(|e| JsValue::from_str(&e))?;
 
     serde_json::to_string(&meta).map_err(|e| JsValue::from_str(&e.to_string()))
 }
@@ -72,21 +70,8 @@ pub fn hot_swap_gamemaps(maps: &[u8]) -> Result<(), JsValue> {
     let rt = guard
         .as_mut()
         .ok_or_else(|| JsValue::from_str("Engine not initialized"))?;
-    rt.assets
-        .reload_gamemaps(maps)
-        .map_err(|e| JsValue::from_str(&e.0))?;
-    let diff = rt.sim.state.difficulty;
-    if matches!(rt.sim.state.mode, GameMode::TitleScreen) {
-        // Stay on the title screen (warping would leave it); just rebuild the
-        // pre-game state from the new maps so the world-map start point is fresh.
-        rt.sim.state = ck4_sim::world::initial_game_state(&rt.assets, diff);
-        rt.sim.rewind.clear();
-        rt.dirty_frame = true;
-    } else {
-        let cur = rt.sim.state.current_map;
-        rt.warp(cur, diff);
-    }
-    Ok(())
+    rt.hot_swap_gamemaps(maps)
+        .map_err(|e| JsValue::from_str(&e))
 }
 
 #[wasm_bindgen]
@@ -115,7 +100,7 @@ pub fn get_telemetry_json() -> String {
 pub fn set_virtual_input(mask: u16) {
     if let Ok(mut guard) = ENGINE.lock() {
         if let Some(rt) = guard.as_mut() {
-            rt.virtual_input_mask = mask;
+            rt.set_virtual_input(mask);
         }
     }
 }
@@ -155,11 +140,11 @@ pub fn set_display_config_json(json: &str) -> Result<(), JsValue> {
 
 #[wasm_bindgen]
 pub fn set_audio_config_json(json: &str) -> Result<(), JsValue> {
-    let cfg: AudioConfig =
+    let patch: ck4_audio::AudioConfigPatch =
         serde_json::from_str(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
     if let Ok(mut guard) = ENGINE.lock() {
         if let Some(rt) = guard.as_mut() {
-            rt.set_audio(cfg);
+            rt.apply_audio_patch(patch);
         }
     }
     Ok(())
@@ -183,11 +168,7 @@ pub fn set_force_song(song: i32) {
 /// rate is a no-op. Changing it restarts the current song.
 #[wasm_bindgen]
 pub fn set_audio_sample_rate(rate: u32) {
-    if let Ok(mut guard) = ENGINE.lock() {
-        if let Some(rt) = guard.as_mut() {
-            rt.mixer.set_sample_rate(rate);
-        }
-    }
+    set_global_audio_sample_rate(rate);
 }
 
 #[wasm_bindgen]
@@ -231,7 +212,7 @@ pub fn set_playback_state(paused: bool, speed: f32, rewinding: bool) {
     if let Ok(mut guard) = ENGINE.lock() {
         if let Some(rt) = guard.as_mut() {
             rt.paused = paused;
-            rt.speed = speed;
+            rt.set_speed(speed);
             rt.rewinding = rewinding;
         }
     }
@@ -298,6 +279,72 @@ pub fn win_current_level() {
 }
 
 #[wasm_bindgen]
+pub fn open_status_screen() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.open_status_screen();
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
+pub fn open_help_screens() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.open_help_viewer(&rt.assets, None);
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
+pub fn open_paddle_war() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.open_paddle_war();
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
+pub fn open_high_scores() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.open_high_scores(&rt.assets);
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
+pub fn play_intro_sequence() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.play_intro_sequence(&rt.assets);
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
+pub fn play_demo(demo_idx: usize) {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.sim.play_demo(&rt.assets, demo_idx);
+            rt.drain_audio();
+            rt.dirty_frame = true;
+        }
+    }
+}
+
+#[wasm_bindgen]
 pub fn save_state_json() -> Result<String, JsValue> {
     let guard = ENGINE
         .lock()
@@ -318,11 +365,8 @@ pub fn load_state_json(json: &str) -> Result<(), JsValue> {
     let rt = guard
         .as_mut()
         .ok_or_else(|| JsValue::from_str("Engine not initialized"))?;
-    rt.sim
-        .load_state_json(&rt.assets, json)
+    rt.load_state_json(json)
         .map_err(|e| JsValue::from_str(&e))?;
-    rt.drain_audio();
-    rt.dirty_frame = true;
     Ok(())
 }
 

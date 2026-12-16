@@ -38,6 +38,8 @@ export interface TelemetrySnapshot {
   keenAction: string;
   activeActors: number;
   songIndex: number | null;
+  sfxMode: SfxMode;
+  musicEnabled: boolean;
   hoveredWorldLevel: number | null;
   hoveredWorldName: string | null;
   dialogTitle: string | null;
@@ -253,6 +255,6 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
 };
 
 export const DEFAULT_ASSIST_SETTINGS: AssistSettings = {
-  coyoteTime: true,
-  jumpBuffer: true,
+  coyoteTime: false,
+  jumpBuffer: false,
 };

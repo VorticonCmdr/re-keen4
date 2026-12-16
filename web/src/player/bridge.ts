@@ -297,19 +297,21 @@ export async function applyDisplaySettings(display: DisplaySettings): Promise<vo
   );
 }
 
-export async function applyAudioSettings(audio: AudioSettings): Promise<void> {
+export async function applyAudioSettings(audio: Partial<AudioSettings>): Promise<void> {
   const mod = await ensureWasm();
-  mod.set_audio_config_json(
-    JSON.stringify({
-      masterVolume: audio.masterVolume,
-      musicVolume: audio.musicVolume,
-      sfxVolume: audio.sfxVolume,
-      muted: audio.muted,
-      sfxMode: audio.sfxMode,
-      musicEnabled: audio.musicEnabled,
-    }),
-  );
-  mod.set_force_song(audio.forceSong);
+  const patch: Record<string, unknown> = {};
+  if (audio.masterVolume !== undefined) patch.masterVolume = audio.masterVolume;
+  if (audio.musicVolume !== undefined) patch.musicVolume = audio.musicVolume;
+  if (audio.sfxVolume !== undefined) patch.sfxVolume = audio.sfxVolume;
+  if (audio.muted !== undefined) patch.muted = audio.muted;
+  if (audio.sfxMode !== undefined) patch.sfxMode = audio.sfxMode;
+  if (audio.musicEnabled !== undefined) patch.musicEnabled = audio.musicEnabled;
+  if (Object.keys(patch).length > 0) {
+    mod.set_audio_config_json(JSON.stringify(patch));
+  }
+  if (audio.forceSong !== undefined) {
+    mod.set_force_song(audio.forceSong);
+  }
 }
 
 export async function applyCheats(cheats: CheatFlags): Promise<void> {
@@ -362,6 +364,36 @@ export async function grantCheatItems(): Promise<void> {
 export async function winCurrentLevel(): Promise<void> {
   const mod = await ensureWasm();
   mod.win_current_level();
+}
+
+export async function openStatusScreen(): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { open_status_screen?: () => void }).open_status_screen?.();
+}
+
+export async function openHelpScreens(): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { open_help_screens?: () => void }).open_help_screens?.();
+}
+
+export async function openPaddleWar(): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { open_paddle_war?: () => void }).open_paddle_war?.();
+}
+
+export async function openHighScores(): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { open_high_scores?: () => void }).open_high_scores?.();
+}
+
+export async function playIntroSequence(): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { play_intro_sequence?: () => void }).play_intro_sequence?.();
+}
+
+export async function playDemo(demoIdx: number): Promise<void> {
+  const mod = await ensureWasm();
+  (mod as unknown as { play_demo?: (idx: number) => void }).play_demo?.(demoIdx);
 }
 
 export async function saveStateWithThumbnail(): Promise<{

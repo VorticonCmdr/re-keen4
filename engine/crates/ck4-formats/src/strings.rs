@@ -41,7 +41,7 @@ fn scan_strings_in_range(bin: &[u8], start: usize, end: usize) -> Vec<String> {
     while i < end {
         if bin[i] != 0 {
             let s = read_c_string(bin, i);
-            i += s.len() + 1;
+            i += s.chars().count() + 1;
             if !s.trim().is_empty() {
                 result.push(s);
             }
@@ -70,7 +70,7 @@ impl Keen4Strings {
         for i in 0..20 {
             let name = level_names
                 .get(i)
-                .map(|s| s.replace('\n', " "))
+                .cloned()
                 .unwrap_or_else(|| {
                     if i == 19 {
                         "High Scores".to_string()
