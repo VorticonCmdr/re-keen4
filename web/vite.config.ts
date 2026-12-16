@@ -342,8 +342,52 @@ function hdPackPlugin(): Plugin {
   };
 }
 
+/** Copies committed HD packs from ../hdpacks into dist/hdpacks with an index.json for static hosting. */
+function hdPackStaticPlugin(): Plugin {
+  return {
+    name: 'keen4-hdpacks-static',
+    apply: 'build',
+    writeBundle(options) {
+      const outDir = options.dir ? path.resolve(options.dir) : path.resolve(__dirname, 'dist');
+      const committedRoot = path.resolve(__dirname, '../hdpacks');
+      const destRoot = path.join(outDir, 'hdpacks');
+      const packs: HdPackListing[] = [];
+
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(committedRoot, { withFileTypes: true });
+      } catch {
+        return;
+      }
+
+      for (const e of entries) {
+        if (!e.isDirectory() || hdIgnoredName(e.name)) continue;
+        const dir = path.join(committedRoot, e.name);
+        const list: HdPackFile[] = [];
+        const abs = new Map<string, string>();
+        walkHdPack(dir, '', list, abs);
+        const manifest = hdManifestPlace(list);
+        if (!manifest) continue;
+        list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        const mtimeMs = list.reduce((m, f) => Math.max(m, f.mtimeMs), 0);
+        packs.push({ name: e.name, mtimeMs, files: list, manifest });
+        for (const [rel, full] of abs) {
+          const destFile = path.join(destRoot, e.name, ...rel.split('/'));
+          fs.mkdirSync(path.dirname(destFile), { recursive: true });
+          fs.copyFileSync(full, destFile);
+        }
+      }
+
+      packs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      fs.mkdirSync(destRoot, { recursive: true });
+      fs.writeFileSync(path.join(destRoot, 'index.json'), JSON.stringify({ packs }));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), keen4AssetsPlugin(), hdPackPlugin()],
+  base: './',
+  plugins: [react(), tailwindcss(), keen4AssetsPlugin(), hdPackPlugin(), hdPackStaticPlugin()],
   resolve: {
     alias: {
       util: path.resolve(__dirname, 'src/shims/util.ts'),

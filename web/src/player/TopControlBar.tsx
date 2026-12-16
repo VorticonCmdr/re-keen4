@@ -467,7 +467,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
         <div className="h-7 px-2.5 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <div className="flex items-center gap-2 min-w-0">
             <a
-              href="/index.html"
+              href="./index.html"
               title="Open ORACLE // CK4 Asset Studio & Level Editor"
               className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300 transition shrink-0"
             >
@@ -584,7 +584,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
           {/* Left: Brand & Level Badge */}
           <div className="flex items-center gap-2 min-w-0">
             <a
-              href="/index.html"
+              href="./index.html"
               title="Open ORACLE // CK4 Asset Studio & Level Editor"
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 transition shrink-0"
             >

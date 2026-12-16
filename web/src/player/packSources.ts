@@ -62,7 +62,9 @@ export type LoadPackOptions = {
   concurrency?: number;
 };
 
-const ENDPOINT = '/@keen4-hdpack/';
+const IS_DEV = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+const PACK_BASE = IS_DEV ? '/@keen4-hdpack/' : './hdpacks/';
+const LIST_ENDPOINT = IS_DEV ? '/@keen4-hdpack/' : './hdpacks/index.json';
 const HD_CHANGED_EVENT = 'ck4:hd-changed';
 
 /** Asset folder names and their aliases, as the engine accepts them, by canonical name. */
@@ -105,17 +107,17 @@ function isPackListing(v: unknown): v is PackListing {
 }
 
 function encodePackUrl(pack: string, path: string): string {
-  return ENDPOINT + [pack, ...path.split('/')].map(encodeURIComponent).join('/');
+  return PACK_BASE + [pack, ...path.split('/')].map(encodeURIComponent).join('/');
 }
 
 /**
- * Lists the packs the dev server finds under build/hdpacks/. Resolves to an
- * empty array, without logging, when the endpoint is missing, fails or answers
+ * Lists the packs the dev server finds under build/hdpacks/ (or static ./hdpacks/index.json in prod).
+ * Resolves to an empty array, without logging, when the endpoint is missing, fails or answers
  * with something other than the expected JSON.
  */
 export async function listDevPacks(): Promise<PackListing[]> {
   try {
-    const res = await fetch(ENDPOINT, { cache: 'no-store' });
+    const res = await fetch(LIST_ENDPOINT, { cache: 'no-store' });
     if (!res.ok) return [];
     if (!/application\/json/i.test(res.headers.get('content-type') ?? '')) return [];
     const body: unknown = await res.json();

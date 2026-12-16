@@ -123,7 +123,7 @@ export const FileVaultOverlay: React.FC<FileVaultOverlayProps> = ({
               </p>
             </div>
             <a
-              href="/index.html"
+              href="./index.html"
               className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition"
             >
               Asset Studio

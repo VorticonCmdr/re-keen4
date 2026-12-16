@@ -242,7 +242,7 @@ export function App() {
           </button>
 
           <a
-            href="/game.html"
+            href="./game.html"
             className="px-2.5 py-1 rounded bg-[#55FFFF]/15 border border-[#55FFFF]/45 text-xs font-semibold text-[#55FFFF] hover:bg-[#55FFFF]/25 flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(85,255,255,0.2)]"
             title="Launch ORACLE PLAY // CK4 (Rust + Bevy WASM)"
           >
