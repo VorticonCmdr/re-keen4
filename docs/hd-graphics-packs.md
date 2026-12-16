@@ -430,6 +430,20 @@ Loads the pack like the player does, prints messages and coverage, and exits wit
 status 1 on any error. Here `pack.json` may also sit one folder down (for example
 `my-pack/my-pack/pack.json` from an unzipped archive).
 
+Add `--seams` to get a ranked list of places where two neighbouring replaced tiles may
+show a visible edge:
+
+```sh
+npm run hdpack -- validate ../build/hdpacks/my-pack --game ../game --seams --top 20
+```
+
+For every pair of tiles that sit next to each other in any level it measures the colour
+step across the shared edge, compared with the step just inside each tile and with the
+edge the original art already has there. Each line names both tiles, the file or sheet
+cell to open, and one map position to look at (use `preview-map` with `--x0`/`--y0`).
+It is a hint for hand-painted packs, never an error: it does not change the exit status.
+On the generated example pack the highest value is about 50 on a scale of roughly 0 to 440.
+
 ### render
 
 ```sh
@@ -457,19 +471,26 @@ npm run hdpack -- bench --game ../game --pack ../build/hdpacks/my-pack --frames 
 ```
 
 Times the EGA renderer alone and EGA plus HD together over a scene (default `level1`,
-which scrolls). Options: `--scene`, `--wide`, `--frames` (default 300), and `--scale` for
-the empty pack when no `--pack` is given.
+which scrolls). Options: `--scene`, `--wide`, `--frames` (default 300), `--debug-pack <2..6>`,
+and `--scale` (default 4) for the empty pack when neither pack option is given.
 
 ### preview-map
 
 ```sh
-npm run hdpack -- preview-map --game ../game --map 1 --scale 4 --out ../build/hd-shots/map1.png \
-    --x0 0 --y0 0 --w 40 --h 20
+npm run hdpack -- preview-map --game ../game --map 1 --pack ../build/hdpacks/my-pack \
+    --out ../build/hd-shots/map1.png --x0 0 --y0 0 --w 40 --h 20 --grid
 ```
 
-Stitches a region of a level into one PNG, using the example generator's tiles (not a
-pack). It is for checking the generator's output for seams. `--x0`, `--y0`, `--w`, `--h`
-are in tiles; without them the whole map is drawn.
+Stitches a region of a level into one PNG, for checking seams by eye. `--x0`, `--y0`,
+`--w`, `--h` are in tiles; without them the whole map is drawn.
+
+| Option | Meaning |
+|---|---|
+| `--pack <dir>` | Draw your pack's tiles at its scale. Tiles it does not replace are the scaled-up originals through the pack palette, as in the game |
+| `--scale <2\|3\|4\|6>` | Without `--pack`: draw the example generator's tiles at this scale |
+| `--grid` | Thin overlay on the tile grid |
+| `--highlight-fallbacks` | Tint tiles still drawn from EGA art in magenta |
+| `--no-dedither` | Generator mode only: keep the original dither patterns |
 
 ## The player
 
