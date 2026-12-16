@@ -3,15 +3,21 @@
 //! Subcommands are listed in [`COMMANDS`]; add a row there to add one.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use ck4_formats::{DecodedMap, Keen4Assets};
 use ck4_hd::example::{generate, GenerateOptions, Generator};
-use ck4_hd::{load_game_dir, packdir, AssetClass, RgbaImage};
+use ck4_hd::loader::{asset_ref, load_dir, Severity};
+use ck4_hd::mapview::{stitch_map, Region, StitchOptions};
+use ck4_hd::{load_game_dir, packdir, AssetClass};
+use ck4_sim::hd::{HdImage, HdPack};
 
 struct Command {
     name: &'static str,
     usage: &'static str,
+    /// Defaults and option rules, printed under the usage line.
+    notes: &'static str,
     run: fn(&mut Args) -> Result<(), String>,
 }
 
@@ -19,34 +25,49 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "example",
         usage: "example --game <dir> --scale <2|3|4|6> --out <dir> [--no-dedither] [--name <text>] [--author <text>]",
+        notes: "--name defaults to \"Example <scale>x\", --author to \"ck4-hdpack example generator\".",
         run: cmd_example,
     },
     Command {
         name: "preview-map",
-        usage: "preview-map --game <dir> --map <n> --scale <2|3|4|6> --out <file.png> [--x0 <tile>] [--y0 <tile>] [--w <tiles>] [--h <tiles>] [--no-dedither]",
+        usage: "preview-map --game <dir> --map <n> --out <file.png> (--scale <2|3|4|6> | --pack <dir>) [--x0 <tile>] [--y0 <tile>] [--w <tiles>] [--h <tiles>] [--grid] [--highlight-fallbacks] [--no-dedither]",
+        notes: "Without --pack the example generator draws the tiles at --scale (--no-dedither applies here only).\n\
+                With --pack the pack's tiles are drawn at the pack's scale (--scale may be given only if equal);\n\
+                tiles it does not replace are the upscaled EGA tiles through the pack palette, as in the game.\n\
+                The region defaults to the whole map.",
         run: cmd_preview_map,
     },
     Command {
         name: "template",
         usage: "template --game <dir> --scale <2..6> --out <dir> [--sprite-margin <0..16>]",
+        notes: "--sprite-margin defaults to 0.",
         run: tools::cmd_template,
     },
     Command {
         name: "validate",
-        usage: "validate <pack dir> --game <dir>",
+        usage: "validate (<pack dir> | --pack <dir>) --game <dir> [--seams [--top <n>]]",
+        notes: "Exits 1 when the pack has errors. --seams ranks visible edges between neighbouring replaced\n\
+                tiles (a hint only, never an error); --top defaults to 20.",
         run: tools::cmd_validate,
     },
     Command {
         name: "render",
-        usage: "render --game <dir> [--pack <dir> | --debug-pack <2..6>] [--scale <2..6>] --scene <name> --mode <ega|hd|split> [--split <0..1>] [--wide] [--fade <0..5>] [--highlight] --out <file.png>",
+        usage: "render --game <dir> --scene <name> --mode <ega|hd|split> --out <file.png> [--pack <dir> | --debug-pack <2..6>] [--scale <2..6>] [--split <0..1>] [--wide] [--fade <0..5>] [--highlight]",
+        notes: "--scale defaults to 4 and is ignored with --pack or --debug-pack; --split defaults to 0.5;\n\
+                --fade defaults to the scene's own level. Run without --scene to list the scenes.",
         run: tools::cmd_render,
     },
     Command {
         name: "bench",
-        usage: "bench --game <dir> [--pack <dir>] --scale <2..6> --frames <n> [--scene <name>] [--wide]",
+        usage: "bench --game <dir> [--pack <dir> | --debug-pack <2..6>] [--scale <2..6>] [--frames <n>] [--scene <name>] [--wide]",
+        notes: "--scale defaults to 4 and is ignored with --pack or --debug-pack; --frames defaults to 300;\n\
+                --scene defaults to level1.",
         run: tools::cmd_bench,
     },
 ];
+
+/// Flags that take no value.
+const FLAGS: &[&str] = &["no-dedither", "wide", "highlight", "grid", "highlight-fallbacks", "seams"];
 
 #[path = "ck4_hdpack/tools.rs"]
 mod tools;
@@ -86,8 +107,11 @@ impl Args {
         Ok(Args { values, flags, positional })
     }
 
-    fn flag(&self, name: &str) -> bool {
-        self.flags.iter().any(|f| f == name)
+    /// Takes a value-less flag: `true` when it was given.
+    fn flag(&mut self, name: &str) -> bool {
+        let before = self.flags.len();
+        self.flags.retain(|f| f != name);
+        self.flags.len() != before
     }
 
     fn take(&mut self, name: &str) -> Option<String> {
@@ -109,19 +133,27 @@ impl Args {
         if let Some(p) = self.positional.first() {
             return Err(format!("unexpected argument '{p}'"));
         }
-        match self.values.keys().next() {
+        match self.values.keys().next().or(self.flags.first()) {
             Some(k) => Err(format!("unknown option --{k}")),
             None => Ok(()),
         }
     }
 }
 
+fn command_usage(c: &Command) -> String {
+    let mut s = format!("  {}\n", c.usage);
+    for line in c.notes.lines() {
+        s.push_str("      ");
+        s.push_str(line.trim());
+        s.push('\n');
+    }
+    s
+}
+
 fn usage() -> String {
     let mut s = String::from("usage: ck4-hdpack <command> [options]\n\ncommands:\n");
     for c in COMMANDS {
-        s.push_str("  ");
-        s.push_str(c.usage);
-        s.push('\n');
+        s.push_str(&command_usage(c));
     }
     s
 }
@@ -141,14 +173,14 @@ fn main() {
         eprint!("{}", usage());
         std::process::exit(2);
     };
-    let result = Args::parse(&argv[1..], &["no-dedither", "wide", "highlight"]).and_then(|mut a| (cmd.run)(&mut a));
+    let result = Args::parse(&argv[1..], FLAGS).and_then(|mut a| (cmd.run)(&mut a));
     if let Err(e) = result {
-        eprintln!("ck4-hdpack {}: {e}\nusage: ck4-hdpack {}", cmd.name, cmd.usage);
+        eprint!("ck4-hdpack {}: {e}\nusage: ck4-hdpack {}", cmd.name, command_usage(cmd).trim_start());
         std::process::exit(1);
     }
 }
 
-fn options(args: &Args) -> GenerateOptions {
+fn options(args: &mut Args) -> GenerateOptions {
     GenerateOptions { dedither: !args.flag("no-dedither"), ..GenerateOptions::default() }
 }
 
@@ -187,64 +219,98 @@ fn cmd_example(args: &mut Args) -> Result<(), String> {
 fn cmd_preview_map(args: &mut Args) -> Result<(), String> {
     let game = PathBuf::from(args.required("game")?);
     let map_idx = args.number("map")?.ok_or("missing --map")?;
-    let scale = args.number("scale")?.ok_or("missing --scale")?;
+    let scale_arg = args.number("scale")?;
+    let pack_dir = args.take("pack");
     let out = PathBuf::from(args.required("out")?);
     let x0 = args.number("x0")?.unwrap_or(0);
     let y0 = args.number("y0")?.unwrap_or(0);
     let w_arg = args.number("w")?;
     let h_arg = args.number("h")?;
-    let opts = options(args);
+    let stitch = StitchOptions { grid: args.flag("grid"), highlight_fallbacks: args.flag("highlight-fallbacks") };
+    let no_dedither = args.flag("no-dedither");
     std::mem::take(args).finish()?;
+    if pack_dir.is_some() && no_dedither {
+        return Err("--no-dedither applies only without --pack".into());
+    }
 
     let t0 = Instant::now();
     let assets = load_game_dir(&game)?;
     let map = assets.maps.get_map(map_idx).map_err(|e| format!("map {map_idx}: {}", e.0))?;
-    let (mw, mh) = (map.width as usize, map.height as usize);
-    if x0 >= mw || y0 >= mh {
-        return Err(format!("region origin ({x0}, {y0}) is outside the {mw}x{mh} map"));
-    }
-    let w = w_arg.unwrap_or(mw - x0).min(mw - x0);
-    let h = h_arg.unwrap_or(mh - y0).min(mh - y0);
-    let generator = Generator::new(&assets, scale, opts)?;
+    let region = Region::clipped(map, x0, y0, w_arg, h_arg)?;
+    let (pack, source) = match pack_dir {
+        Some(dir) => {
+            let dir = Path::new(&dir);
+            if !dir.is_dir() {
+                return Err(format!("{} is not a folder", dir.display()));
+            }
+            let (loader, msgs) = load_dir(&assets, dir);
+            let errors = msgs.iter().filter(|m| m.severity == Severity::Error).count();
+            if errors > 0 {
+                eprintln!("note: the pack has {errors} errors (run validate); drawing what loaded");
+            }
+            let pack = loader.into_pack();
+            if let Some(s) = scale_arg {
+                if s != pack.scale {
+                    return Err(format!("--scale {s} differs from the pack's scale {}; leave --scale out", pack.scale));
+                }
+            }
+            let source = format!("pack \"{}\"", pack.name);
+            (pack, source)
+        }
+        None => {
+            let scale = scale_arg.ok_or("missing --scale (or give --pack)")?;
+            let opts = GenerateOptions { dedither: !no_dedither, ..GenerateOptions::default() };
+            (generated_tiles(&assets, map, region, scale, opts)?, "example generator".to_string())
+        }
+    };
+    let (img, stats) = stitch_map(&assets, map, &pack, region, stitch);
+    packdir::write_png(&out, &img)?;
+    println!(
+        "wrote {} ({}x{} px: {}x{} tiles of map {} '{}' from ({}, {}), {} at scale {}; {} distinct tiles, {} cells from the pack, {} from EGA art) in {:.2}s",
+        out.display(),
+        img.w,
+        img.h,
+        region.w,
+        region.h,
+        map_idx,
+        map.name,
+        region.x0,
+        region.y0,
+        source,
+        pack.scale,
+        stats.distinct,
+        stats.hd_cells,
+        stats.fallback_cells,
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
 
-    let present: BTreeMap<AssetClass, Vec<u16>> =
-        [AssetClass::Tile16, AssetClass::Tile16M].into_iter().map(|c| (c, generator.ids(c))).collect();
-    let mut cache: BTreeMap<(AssetClass, u16), Option<RgbaImage>> = BTreeMap::new();
-    let cell = 16 * scale as u32;
-    let mut img = RgbaImage::new(w as u32 * cell, h as u32 * cell);
-    for i in (0..img.rgba.len()).step_by(4) {
-        img.rgba[i + 3] = 255;
-    }
+/// The example generator's images for the tiles used in a map region.
+fn generated_tiles(
+    assets: &Keen4Assets,
+    map: &DecodedMap,
+    region: Region,
+    scale: usize,
+    opts: GenerateOptions,
+) -> Result<HdPack, String> {
+    let generator = Generator::new(assets, scale, opts)?;
+    let mut pack = HdPack::new(scale);
+    let mw = map.width as usize;
     for (class, plane) in [(AssetClass::Tile16, &map.bg_plane), (AssetClass::Tile16M, &map.fg_plane)] {
-        for ty in 0..h {
-            for tx in 0..w {
-                let t = plane[(y0 + ty) * mw + x0 + tx];
-                if class == AssetClass::Tile16M && t == 0 {
+        let present = generator.ids(class);
+        for ty in region.y0..region.y0 + region.h {
+            for tx in region.x0..region.x0 + region.w {
+                let t = plane[ty * mw + tx];
+                let r = asset_ref(class, t as usize);
+                if pack.get(r).is_some() || present.binary_search(&t).is_err() {
                     continue;
                 }
-                let tile = cache.entry((class, t)).or_insert_with(|| {
-                    if present[&class].binary_search(&t).is_ok() {
-                        generator.render_asset(class, t)
-                    } else {
-                        None
-                    }
-                });
-                if let Some(tile) = tile {
-                    img.blend_over(tile, tx as u32 * cell, ty as u32 * cell);
+                if let Some(img) = generator.render_asset(class, t) {
+                    pack.put(r, HdImage::from_straight_rgba(img.w, img.h, img.rgba));
                 }
             }
         }
     }
-    packdir::write_png(&out, &img)?;
-    println!(
-        "wrote {} ({}x{} tiles of map {} '{}' from ({x0}, {y0}), {} distinct tiles) in {:.2}s",
-        out.display(),
-        w,
-        h,
-        map_idx,
-        map.name,
-        cache.len(),
-        t0.elapsed().as_secs_f64()
-    );
-    Ok(())
+    Ok(pack)
 }

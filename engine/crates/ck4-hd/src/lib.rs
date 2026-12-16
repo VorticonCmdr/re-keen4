@@ -8,6 +8,7 @@
 
 pub mod example;
 pub mod loader;
+pub mod mapview;
 pub mod packdir;
 pub mod scenes;
 pub mod template;

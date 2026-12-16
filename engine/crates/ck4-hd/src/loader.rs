@@ -831,6 +831,23 @@ impl PackLoader {
         self.pack
     }
 
+    /// Where the pack's image for `r` came from, for messages: the single file's path, or the
+    /// sheet with its cell (column, row) and the cell's top-left pixel.
+    pub fn source_of(&self, r: AssetRef) -> Option<String> {
+        match self.source.get(&r)? {
+            Layer::Single => self.single_owner.get(&r).cloned(),
+            Layer::Sheet => {
+                let class = ref_class(r);
+                let file = self.sheet_owner.get(&class)?;
+                let (cols, _, cell) = sheet_layout(class)?;
+                let i = r.index() as u32;
+                let (c, row) = (i % cols, i / cols);
+                let px = cell * self.pack.scale as u32;
+                Some(format!("{file} cell ({c}, {row}) at px ({}, {})", c * px, row * px))
+            }
+        }
+    }
+
     /// Whether the scale is known (from `pack.json` or the first image).
     pub fn scale_known(&self) -> bool {
         self.scale_known

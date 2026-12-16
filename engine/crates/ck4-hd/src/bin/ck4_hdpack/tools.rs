@@ -5,11 +5,12 @@ use std::time::Instant;
 
 use ck4_formats::Keen4Assets;
 use ck4_hd::loader::{load_dir, Message, PackLoader, Severity};
+use ck4_hd::mapview::{rank_seams, Side};
 use ck4_hd::scenes::{build_scene, step_level, SCENES};
 use ck4_hd::template::write_template_with_margin;
 use ck4_hd::{load_game_dir, packdir, AssetClass, RgbaImage};
 use ck4_sim::hd::{
-    compose_split, render_frame_hd, HdPack, HdRenderOpts, HD_MAX_SCALE, HD_MAX_SPRITE_MARGIN, HD_MIN_SCALE,
+    compose_split, render_frame_hd, AssetRef, HdPack, HdRenderOpts, HD_MAX_SCALE, HD_MAX_SPRITE_MARGIN, HD_MIN_SCALE,
 };
 use ck4_sim::render_frame;
 
@@ -96,7 +97,13 @@ pub fn cmd_validate(args: &mut Args) -> Result<(), String> {
         args.positional.remove(0)
     };
     let game = PathBuf::from(args.required("game")?);
+    let seams = args.flag("seams");
+    let top = args.number("top")?;
     finish(args)?;
+    if top.is_some() && !seams {
+        return Err("--top needs --seams".into());
+    }
+    let top = top.unwrap_or(20);
     let assets = load_game_dir(&game)?;
     let dir = Path::new(&pack_dir);
     if !dir.is_dir() {
@@ -110,11 +117,59 @@ pub fn cmd_validate(args: &mut Args) -> Result<(), String> {
     print_coverage(&loader, &assets);
     let errors = msgs.iter().filter(|m| m.severity == Severity::Error).count();
     let warnings = msgs.iter().filter(|m| m.severity == Severity::Warning).count();
+    if seams {
+        print_seams(&loader, &assets, top);
+    }
     println!("\n{errors} errors, {warnings} warnings; loaded in {elapsed:.2}s");
     if errors > 0 {
         std::process::exit(1);
     }
     Ok(())
+}
+
+/// Seam ranking for `validate --seams`: a hint for hand-painted packs, never an error.
+fn print_seams(loader: &PackLoader, assets: &Keen4Assets, top: usize) {
+    let t0 = Instant::now();
+    let seams = rank_seams(assets, loader.pack());
+    println!(
+        "\nSEAMS: {} neighbour pairs of replaced tiles scored in {:.2}s; top {}.\n  \
+         score = mean colour step across the shared edge minus the mean step one pixel inside each tile;\n  \
+         ranked by excess = score minus the original EGA tiles' own step there (their intended edges):",
+        seams.len(),
+        t0.elapsed().as_secs_f64(),
+        top.min(seams.len())
+    );
+    for (i, s) in seams.iter().take(top).enumerate() {
+        let (ra, rb) = match s.class {
+            AssetClass::Tile16 => (AssetRef::Tile16(s.a), AssetRef::Tile16(s.b)),
+            _ => (AssetRef::Tile16M(s.a), AssetRef::Tile16M(s.b)),
+        };
+        let (rel, edges, (bx, by)) = match s.side {
+            Side::LeftRight => ("left of", "right edge / left edge", (s.x + 1, s.y)),
+            Side::TopBottom => ("above", "bottom edge / top edge", (s.x, s.y + 1)),
+        };
+        println!(
+            "  {:>2}. excess {:6.1}: score {:6.1} (across {:5.1}, inside {:5.1}), EGA {:6.1}  {} {} {rel} {} {} ({edges}), {} time{}; e.g. map {} at ({}, {})-({bx}, {by})",
+            i + 1,
+            s.excess,
+            s.score,
+            s.across,
+            s.inside,
+            s.ega_step,
+            s.class.name(),
+            s.a,
+            s.class.name(),
+            s.b,
+            s.count,
+            if s.count == 1 { "" } else { "s" },
+            s.map,
+            s.x,
+            s.y
+        );
+        let src = |r| loader.source_of(r).unwrap_or_else(|| "?".into());
+        println!("      {}: {}", s.a, src(ra));
+        println!("      {}: {}", s.b, src(rb));
+    }
 }
 
 /// The pack for `render` / `bench`: a folder, the built-in debug pack, or an empty pack.
