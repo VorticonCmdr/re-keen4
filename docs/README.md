@@ -16,6 +16,7 @@ The game files themselves live in `game/` and are not part of this repository.
 - [Matching workflow](workflow.md): compile, compare, link and verify (phases 5–7)
 - [Matching plan](matching-plan.md): actionable handoff guide for executing phases 5–7
 - [Reconstruction plan](reconstruction-plan.md): how to get to source that rebuilds the EXE byte for byte
+- [HD graphics packs](hd-graphics-packs.md): replacing the graphics of the Rust/web engine with high-resolution art
 
 ## Tools
 
