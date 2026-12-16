@@ -26,23 +26,51 @@ const COMMANDS: &[Command] = &[
         usage: "preview-map --game <dir> --map <n> --scale <2|3|4|6> --out <file.png> [--x0 <tile>] [--y0 <tile>] [--w <tiles>] [--h <tiles>] [--no-dedither]",
         run: cmd_preview_map,
     },
+    Command {
+        name: "template",
+        usage: "template --game <dir> --scale <2..6> --out <dir>",
+        run: tools::cmd_template,
+    },
+    Command {
+        name: "validate",
+        usage: "validate <pack dir> --game <dir>",
+        run: tools::cmd_validate,
+    },
+    Command {
+        name: "render",
+        usage: "render --game <dir> [--pack <dir> | --debug-pack <2..6>] [--scale <2..6>] --scene <name> --mode <ega|hd|split> [--split <0..1>] [--wide] [--fade <0..5>] [--highlight] --out <file.png>",
+        run: tools::cmd_render,
+    },
+    Command {
+        name: "bench",
+        usage: "bench --game <dir> [--pack <dir>] --scale <2..6> --frames <n> [--scene <name>] [--wide]",
+        run: tools::cmd_bench,
+    },
 ];
 
+#[path = "ck4_hdpack/tools.rs"]
+mod tools;
+
 /// Hand-rolled `--key value` / `--flag` parser.
+#[derive(Default)]
 struct Args {
     values: BTreeMap<String, String>,
     flags: Vec<String>,
+    positional: Vec<String>,
 }
 
 impl Args {
     fn parse(raw: &[String], flag_names: &[&str]) -> Result<Args, String> {
         let mut values = BTreeMap::new();
         let mut flags = Vec::new();
+        let mut positional = Vec::new();
         let mut i = 0;
         while i < raw.len() {
             let a = &raw[i];
             let Some(key) = a.strip_prefix("--") else {
-                return Err(format!("unexpected argument '{a}'"));
+                positional.push(a.clone());
+                i += 1;
+                continue;
             };
             if let Some((k, v)) = key.split_once('=') {
                 values.insert(k.to_string(), v.to_string());
@@ -55,7 +83,7 @@ impl Args {
             }
             i += 1;
         }
-        Ok(Args { values, flags })
+        Ok(Args { values, flags, positional })
     }
 
     fn flag(&self, name: &str) -> bool {
@@ -78,6 +106,9 @@ impl Args {
     }
 
     fn finish(self) -> Result<(), String> {
+        if let Some(p) = self.positional.first() {
+            return Err(format!("unexpected argument '{p}'"));
+        }
         match self.values.keys().next() {
             Some(k) => Err(format!("unknown option --{k}")),
             None => Ok(()),
@@ -110,7 +141,7 @@ fn main() {
         eprint!("{}", usage());
         std::process::exit(2);
     };
-    let result = Args::parse(&argv[1..], &["no-dedither"]).and_then(|mut a| (cmd.run)(&mut a));
+    let result = Args::parse(&argv[1..], &["no-dedither", "wide", "highlight"]).and_then(|mut a| (cmd.run)(&mut a));
     if let Err(e) = result {
         eprintln!("ck4-hdpack {}: {e}\nusage: ck4-hdpack {}", cmd.name, cmd.usage);
         std::process::exit(1);
@@ -128,7 +159,7 @@ fn cmd_example(args: &mut Args) -> Result<(), String> {
     let name = args.take("name").unwrap_or_else(|| format!("Example {scale}x"));
     let author = args.take("author").unwrap_or_else(|| "ck4-hdpack example generator".into());
     let opts = options(args);
-    std::mem::replace(args, Args { values: BTreeMap::new(), flags: Vec::new() }).finish()?;
+    std::mem::take(args).finish()?;
 
     let t0 = Instant::now();
     let assets = load_game_dir(&game)?;
@@ -163,7 +194,7 @@ fn cmd_preview_map(args: &mut Args) -> Result<(), String> {
     let w_arg = args.number("w")?;
     let h_arg = args.number("h")?;
     let opts = options(args);
-    std::mem::replace(args, Args { values: BTreeMap::new(), flags: Vec::new() }).finish()?;
+    std::mem::take(args).finish()?;
 
     let t0 = Instant::now();
     let assets = load_game_dir(&game)?;

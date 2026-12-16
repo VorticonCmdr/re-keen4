@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "wasm": "bash scripts/build-wasm.sh"
+    "wasm": "bash scripts/build-wasm.sh",
+    "hdpack": "cargo run --release --manifest-path ../engine/Cargo.toml -p ck4-hd --bin ck4-hdpack --"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

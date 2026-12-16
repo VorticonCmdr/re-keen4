@@ -1,12 +1,16 @@
 //! HD graphics pack tooling for the Keen 4 engine: the example-pack generator,
-//! the pack-folder writer and the `ck4-hdpack` command-line tool.
+//! the pack-folder writer, the pack loader and validator, template export, scripted
+//! render scenes and the `ck4-hdpack` command-line tool.
 //!
-//! This crate deliberately does not depend on `ck4-sim`; it names assets with its
-//! own [`AssetClass`] whose class indices match `ck4_sim::hd::AssetRef`
-//! (pic index = chunk - 6, picm = chunk - 121, sprite = chunk - 124).
+//! Assets are named with [`AssetClass`] whose class indices match `ck4_sim::hd::AssetRef`
+//! (pic index = chunk - 6, picm = chunk - 121, sprite = chunk - 124); the loader produces a
+//! `ck4_sim::hd::HdPack`.
 
 pub mod example;
+pub mod loader;
 pub mod packdir;
+pub mod scenes;
+pub mod template;
 
 use std::path::Path;
 

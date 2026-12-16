@@ -1353,6 +1353,7 @@ name = "ck4-hd"
 version = "0.1.0"
 dependencies = [
  "ck4-formats",
+ "ck4-sim",
  "png",
  "serde",
  "serde_json",
