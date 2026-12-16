@@ -3,19 +3,23 @@ use bevy::window::WindowPlugin;
 use ck4_audio::SAMPLE_RATE;
 use ck4_bevy::{EngineRuntime, Keen4Plugin, ENGINE};
 use ck4_formats::Keen4Assets;
+use ck4_hd::loader::load_dir;
 use ck4_sim::hd::GfxMode;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::path::PathBuf;
 
-/// `ck4-desktop [game_dir] [--hd-debug <scale>]`.
+/// `ck4-desktop [game_dir] [--hd-debug <scale>] [--hd <pack_dir>]`.
 fn main() {
     let mut game_arg: Option<PathBuf> = None;
     let mut hd_debug: Option<usize> = None;
+    let mut hd_dir: Option<PathBuf> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--hd-debug" {
             let scale = args.next().and_then(|v| v.parse().ok());
             hd_debug = Some(scale.expect("--hd-debug needs a scale 2..6"));
+        } else if arg == "--hd" {
+            hd_dir = Some(PathBuf::from(args.next().expect("--hd needs a pack folder")));
         } else {
             game_arg = Some(PathBuf::from(arg));
         }
@@ -41,6 +45,17 @@ fn main() {
         let mut rt = EngineRuntime::new(assets);
         if let Some(scale) = hd_debug {
             rt.hd_debug_pack(scale);
+            rt.set_gfx(GfxMode::Hd, rt.hd.split, false);
+        }
+        if let Some(dir) = hd_dir {
+            let (loader, messages) = load_dir(&rt.assets, &dir);
+            for m in &messages {
+                let file = if m.file.is_empty() { String::new() } else { format!(" {}:", m.file) };
+                eprintln!("[hd] {}{} {}", m.severity.name(), file, m.text);
+            }
+            let p = loader.pack();
+            eprintln!("[hd] loaded \"{}\" at {}x: {} images", p.name, p.scale, p.len());
+            rt.hd_set_loader(loader);
             rt.set_gfx(GfxMode::Hd, rt.hd.split, false);
         }
         *guard = Some(rt);

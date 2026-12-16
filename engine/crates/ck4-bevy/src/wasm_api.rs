@@ -460,3 +460,64 @@ pub fn hd_pack_unload() {
         }
     }
 }
+
+/// Runs `f` on the engine, or returns `none` when there is no engine.
+fn with_engine<T>(none: T, f: impl FnOnce(&mut crate::runtime::EngineRuntime) -> T) -> T {
+    match ENGINE.lock() {
+        Ok(mut guard) => match guard.as_mut() {
+            Some(rt) => f(rt),
+            None => none,
+        },
+        Err(_) => none,
+    }
+}
+
+const NO_ENGINE_MESSAGES: &str =
+    r#"{"messages":[{"severity":"error","code":"no-engine","file":"","text":"the game is not loaded"}]}"#;
+
+/// Starts loading a pack from the text of `pack.json` (empty when there is none), aborting any
+/// load in progress. Returns `{"messages":[{"severity","code","file","text"}]}`.
+#[wasm_bindgen]
+pub fn hd_pack_begin(manifest_json: &str) -> String {
+    with_engine(NO_ENGINE_MESSAGES.to_string(), |rt| rt.hd_pack_begin(manifest_json))
+}
+
+/// Adds or replaces one pack file (path relative to the pack root): in the pack being loaded,
+/// else as a live edit of the committed pack. Returns `{"messages":[...]}`.
+#[wasm_bindgen]
+pub fn hd_pack_put_file(path: &str, bytes: &[u8]) -> String {
+    with_engine(NO_ENGINE_MESSAGES.to_string(), |rt| rt.hd_pack_put_file(path, bytes))
+}
+
+/// Removes one pack file (same routing as `hd_pack_put_file`). Returns `{"messages":[...]}`.
+#[wasm_bindgen]
+pub fn hd_pack_remove_file(path: &str) -> String {
+    with_engine(NO_ENGINE_MESSAGES.to_string(), |rt| rt.hd_pack_remove_file(path))
+}
+
+/// Makes the pack being loaded the shown pack. Returns the report:
+/// `{"name","author","scale","coverage":{class:{"replaced","total"}},"decodedBytes","messages"}`.
+#[wasm_bindgen]
+pub fn hd_pack_commit() -> String {
+    with_engine(NO_ENGINE_MESSAGES.to_string(), |rt| rt.hd_pack_commit())
+}
+
+/// Drops the pack being loaded; the shown pack stays.
+#[wasm_bindgen]
+pub fn hd_pack_abort() {
+    with_engine((), |rt| rt.hd_pack_abort())
+}
+
+/// Report of the committed pack (shape as `hd_pack_commit`), or `null`.
+#[wasm_bindgen]
+pub fn hd_report_json() -> String {
+    with_engine("null".to_string(), |rt| rt.hd_report_json())
+}
+
+/// Assets under a canvas point in CSS pixels, top-most first:
+/// `{"items":[{"class","index","chunk","replaced","file","sheet":{"file","col","row"}|null,
+/// "localX","localY"}],"x","y"}`.
+#[wasm_bindgen]
+pub fn hd_pick_json(x: f32, y: f32) -> String {
+    with_engine(r#"{"items":[],"x":-1,"y":-1}"#.to_string(), |rt| rt.hd_pick_json(x, y))
+}

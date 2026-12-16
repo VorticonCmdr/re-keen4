@@ -6,7 +6,9 @@ use ck4_sim::{
     render_frame, AspectMode, AssistSettings, CheatFlags, DebugOverlays, Difficulty, DisplayConfig,
     GameMode, InputState, KeenSim, SoundEvent, TelemetrySnapshot, MAX_REWIND_SNAPSHOTS,
 };
-use ck4_sim::hd::{render_frame_hd, GfxMode, HdPack, HdRenderOpts};
+use ck4_hd::loader::{canonical_file, chunk_of, ref_class, Message, PackLoader, Severity};
+use ck4_hd::packdir::sheet_layout;
+use ck4_sim::hd::{pick_frame, render_frame_hd, GfxMode, HdPack, HdRenderOpts, PickItem};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -81,11 +83,53 @@ pub struct GfxRect {
     pub h: f32,
 }
 
+/// Where the committed HD pack comes from.
+pub enum PackSource {
+    None,
+    /// A pack built in code (the debug pack); not editable file by file.
+    Plain(HdPack),
+    /// A pack loaded from files; its loader keeps accepting live edits.
+    Loaded(Box<PackLoader>),
+}
+
+impl PackSource {
+    pub fn pack(&self) -> Option<&HdPack> {
+        match self {
+            PackSource::None => None,
+            PackSource::Plain(p) => Some(p),
+            PackSource::Loaded(l) => Some(l.pack()),
+        }
+    }
+
+    pub fn is_none(&self) -> bool {
+        matches!(self, PackSource::None)
+    }
+}
+
+/// The pack that is drawn: the committed one, else the one being loaded (so art shows up as
+/// its files arrive).
+fn drawn_pack<'a>(live: &'a PackSource, staging: &'a Option<PackLoader>) -> Option<&'a HdPack> {
+    live.pack().or_else(|| staging.as_ref().map(|l| l.pack()))
+}
+
+/// The loader file edits go to: the one being loaded, else the committed one.
+fn edit_target(hd: &mut HdState) -> Option<&mut PackLoader> {
+    if let Some(l) = hd.staging.as_mut() {
+        return Some(l);
+    }
+    match &mut hd.live {
+        PackSource::Loaded(l) => Some(&mut **l),
+        _ => None,
+    }
+}
+
 /// HD graphics state of the host. Lives here, not in the sim, so saves, rewind and demos never
-/// see it. (The next wave adds a `ck4_hd::loader::PackLoader` beside `pack`; a commit ends in
-/// `EngineRuntime::hd_set_pack`.)
+/// see it.
 pub struct HdState {
-    pub pack: Option<HdPack>,
+    /// Committed pack.
+    pub live: PackSource,
+    /// Pack being loaded file by file (`hd_pack_begin` .. `hd_pack_commit`).
+    pub staging: Option<PackLoader>,
     pub requested_mode: GfxMode,
     /// Divider position as a fraction of the canvas width, 0..=1.
     pub split: f32,
@@ -111,7 +155,8 @@ pub struct HdState {
 impl Default for HdState {
     fn default() -> Self {
         Self {
-            pack: None,
+            live: PackSource::None,
+            staging: None,
             requested_mode: GfxMode::Ega,
             split: 0.5,
             highlight_fallbacks: false,
@@ -130,12 +175,85 @@ impl Default for HdState {
     }
 }
 
+impl HdState {
+    /// The pack that is drawn (committed, else the one being loaded).
+    pub fn pack(&self) -> Option<&HdPack> {
+        drawn_pack(&self.live, &self.staging)
+    }
+
+    /// Whether a pack is being loaded.
+    pub fn loading(&self) -> bool {
+        self.staging.is_some()
+    }
+}
+
+#[derive(Serialize)]
+struct MessagesJson<'a> {
+    messages: &'a [Message],
+}
+
+fn messages_json(messages: &[Message]) -> String {
+    serde_json::to_string(&MessagesJson { messages }).unwrap_or_else(|_| "{\"messages\":[]}".into())
+}
+
+fn error_message(code: &str, text: &str) -> Message {
+    Message::new(Severity::Error, code, "", text)
+}
+
+#[derive(Serialize)]
+struct PickSheetJson {
+    file: String,
+    col: usize,
+    row: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PickItemJson {
+    class: &'static str,
+    index: usize,
+    chunk: usize,
+    replaced: bool,
+    file: String,
+    sheet: Option<PickSheetJson>,
+    local_x: i32,
+    local_y: i32,
+}
+
+#[derive(Serialize)]
+struct PickJson {
+    items: Vec<PickItemJson>,
+    x: i32,
+    y: i32,
+}
+
+fn pick_item_json(item: &PickItem) -> PickItemJson {
+    let r = item.asset;
+    let class = ref_class(r);
+    let sheet = sheet_layout(class).map(|(cols, _, _)| PickSheetJson {
+        file: format!("{}.png", class.name()),
+        col: r.index() % cols as usize,
+        row: r.index() / cols as usize,
+    });
+    PickItemJson {
+        class: r.class_name(),
+        index: r.index(),
+        chunk: chunk_of(r),
+        replaced: item.replaced,
+        file: canonical_file(r),
+        sheet,
+        local_x: item.local_x,
+        local_y: item.local_y,
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct GfxStateJson<'a> {
     mode: GfxMode,
     requested_mode: GfxMode,
     pack_loaded: bool,
+    loading: bool,
     pack_name: Option<&'a str>,
     scale: usize,
     frame: GfxRect,
@@ -426,9 +544,9 @@ impl EngineRuntime {
     // HD graphics
     // ---------------------------------------------------------------------------------------
 
-    /// Mode actually shown: EGA whenever no pack is loaded.
+    /// Mode actually shown: EGA whenever no pack is drawn.
     pub fn effective_mode(&self) -> GfxMode {
-        if self.hd.pack.is_some() {
+        if self.hd.pack().is_some() {
             self.hd.requested_mode
         } else {
             GfxMode::Ega
@@ -447,16 +565,35 @@ impl EngineRuntime {
         self.dirty_frame = true;
     }
 
-    /// Replaces (or with `None` unloads) the HD pack. Unloading frees the HD frame.
-    pub fn hd_set_pack(&mut self, pack: Option<HdPack>) {
-        if pack.is_none() {
+    /// Marks the frame dirty after the drawn pack changed; frees the HD frame when nothing is
+    /// drawn any more.
+    fn pack_changed(&mut self) {
+        if self.hd.pack().is_none() {
             self.hd.hd_fb = Vec::new();
             self.hd.hd_w = 0;
             self.hd.hd_h = 0;
             self.hd.scale = 0;
         }
-        self.hd.pack = pack;
         self.dirty_frame = true;
+    }
+
+    /// Replaces the committed pack with a plain one. `None` unloads everything, including a
+    /// pack that is being loaded; unloading frees the HD frame.
+    pub fn hd_set_pack(&mut self, pack: Option<HdPack>) {
+        match pack {
+            Some(p) => self.hd.live = PackSource::Plain(p),
+            None => {
+                self.hd.live = PackSource::None;
+                self.hd.staging = None;
+            }
+        }
+        self.pack_changed();
+    }
+
+    /// Makes a loaded pack the committed one (desktop `--hd`, tests).
+    pub fn hd_set_loader(&mut self, loader: PackLoader) {
+        self.hd.live = PackSource::Loaded(Box::new(loader));
+        self.pack_changed();
     }
 
     /// Loads the built-in hue-shifted debug pack (`scale` clamped to 2..=6).
@@ -469,22 +606,112 @@ impl EngineRuntime {
         self.hd_set_pack(None);
     }
 
-    /// Takes over mode, split, highlight and pack from a replaced runtime. The pack is dropped
+    /// Starts loading a pack from the text of `pack.json`, aborting any load in progress.
+    /// Returns `{"messages":[...]}`.
+    pub fn hd_pack_begin(&mut self, manifest_json: &str) -> String {
+        let (loader, msgs) = PackLoader::begin(&self.assets, manifest_json);
+        self.hd.staging = Some(loader);
+        self.pack_changed();
+        messages_json(&msgs)
+    }
+
+    /// Adds or replaces one pack file, in the pack being loaded or else (a live edit) in the
+    /// committed one. Returns `{"messages":[...]}`.
+    pub fn hd_pack_put_file(&mut self, path: &str, bytes: &[u8]) -> String {
+        let assets = &self.assets;
+        let Some(l) = edit_target(&mut self.hd) else {
+            return messages_json(&[error_message("no-pack", "no pack is loaded")]);
+        };
+        let msgs = l.put_file(assets, path, bytes);
+        self.pack_changed();
+        messages_json(&msgs)
+    }
+
+    /// Removes one pack file (same routing as `hd_pack_put_file`).
+    pub fn hd_pack_remove_file(&mut self, path: &str) -> String {
+        let assets = &self.assets;
+        let Some(l) = edit_target(&mut self.hd) else {
+            return messages_json(&[error_message("no-pack", "no pack is loaded")]);
+        };
+        let msgs = l.remove_file(assets, path);
+        self.pack_changed();
+        messages_json(&msgs)
+    }
+
+    /// Makes the pack being loaded the committed one, replacing the old pack. Returns the
+    /// report JSON, or `{"messages":[error]}` when no pack is being loaded.
+    pub fn hd_pack_commit(&mut self) -> String {
+        let Some(loader) = self.hd.staging.take() else {
+            return messages_json(&[error_message("not-loading", "no pack is being loaded")]);
+        };
+        self.hd.live = PackSource::Loaded(Box::new(loader));
+        self.pack_changed();
+        self.hd_report_json()
+    }
+
+    /// Drops the pack being loaded; the committed pack (if any) stays.
+    pub fn hd_pack_abort(&mut self) {
+        if self.hd.staging.take().is_some() {
+            self.pack_changed();
+        }
+    }
+
+    /// Report of the committed loaded pack (`PackReport` as JSON), or `null`.
+    pub fn hd_report_json(&self) -> String {
+        match &self.hd.live {
+            PackSource::Loaded(l) => serde_json::to_string(&l.report(&self.assets))
+                .unwrap_or_else(|_| "null".to_string()),
+            _ => "null".to_string(),
+        }
+    }
+
+    /// Assets under a point given in CSS pixels relative to the canvas, top-most first:
+    /// `{"items":[...],"x":lx,"y":ly}` with logical frame coordinates. Empty items outside the
+    /// picture (and `x`/`y` -1 before the plugin has reported a picture rectangle).
+    pub fn hd_pick_json(&self, x_css: f32, y_css: f32) -> String {
+        let r = self.hd.frame_rect;
+        let (lx, ly) = if r.w > 0.0 && r.h > 0.0 && x_css.is_finite() && y_css.is_finite() {
+            (
+                ((x_css - r.x) * self.last_w as f32 / r.w).floor() as i32,
+                ((y_css - r.y) * self.last_h as f32 / r.h).floor() as i32,
+            )
+        } else {
+            (-1, -1)
+        };
+        let items = pick_frame(&self.sim, &self.assets, self.hd.pack(), lx, ly)
+            .iter()
+            .map(pick_item_json)
+            .collect();
+        serde_json::to_string(&PickJson { items, x: lx, y: ly })
+            .unwrap_or_else(|_| "{\"items\":[]}".to_string())
+    }
+
+    /// Takes over mode, split, highlight and packs from a replaced runtime. A pack is dropped
     /// (with a notice) when an image no longer fits this runtime's assets.
     pub fn adopt_gfx(&mut self, old: HdState) {
         self.hd.requested_mode = old.requested_mode;
         self.hd.split = old.split;
         self.hd.highlight_fallbacks = old.highlight_fallbacks;
         self.hd.notices = old.notices;
-        let pack = old.pack.and_then(|p| match pack_fits_assets(&p, &self.assets) {
-            Ok(()) => Some(p),
-            Err(msg) => {
+        let live = match old.live.pack().map(|p| pack_fits_assets(p, &self.assets)) {
+            Some(Err(msg)) => {
+                bevy::log::warn!("{msg}");
+                self.hd.notices.push(msg);
+                PackSource::None
+            }
+            _ => old.live,
+        };
+        let staging = match old.staging.as_ref().map(|l| pack_fits_assets(l.pack(), &self.assets)) {
+            Some(Err(msg)) => {
                 bevy::log::warn!("{msg}");
                 self.hd.notices.push(msg);
                 None
             }
-        });
-        self.hd_set_pack(pack);
+            _ => old.staging,
+        };
+        self.hd.live = live;
+        self.hd.staging = staging;
+        self.pack_changed();
     }
 
     /// Picture rectangle and snapped divider in CSS px, from the plugin.
@@ -494,11 +721,12 @@ impl EngineRuntime {
     }
 
     pub fn gfx_state_json(&self) -> String {
-        let pack = self.hd.pack.as_ref();
+        let pack = self.hd.pack();
         let state = GfxStateJson {
             mode: self.effective_mode(),
             requested_mode: self.hd.requested_mode,
             pack_loaded: pack.is_some(),
+            loading: self.hd.loading(),
             pack_name: pack.map(|p| p.name.as_str()),
             scale: pack.map(|p| p.scale).unwrap_or(1),
             frame: self.hd.frame_rect,
@@ -516,7 +744,7 @@ impl EngineRuntime {
         let t0 = Instant::now();
         let mode = self.effective_mode();
         let hd = &mut self.hd;
-        match hd.pack.as_ref() {
+        match drawn_pack(&hd.live, &hd.staging) {
             Some(pack) if mode != GfxMode::Ega => {
                 let opts = HdRenderOpts {
                     highlight_fallbacks: hd.highlight_fallbacks,
@@ -1134,7 +1362,7 @@ mod tests {
         rt.set_gfx(GfxMode::Ega, 0.5, false);
         paused_step(&mut rt);
         assert_eq!(rt.last_fb, ega_before);
-        assert!(rt.hd.pack.is_some());
+        assert!(rt.hd.pack().is_some());
     }
 
     #[test]
@@ -1180,7 +1408,7 @@ mod tests {
             assert_eq!(rt.hd.requested_mode, GfxMode::Split);
             assert_eq!(rt.hd.split, 0.3);
             assert!(rt.hd.highlight_fallbacks);
-            assert_eq!(rt.hd.pack.as_ref().map(|p| p.scale), Some(4));
+            assert_eq!(rt.hd.pack().map(|p| p.scale), Some(4));
             assert_eq!(rt.effective_mode(), GfxMode::Split);
             assert!(rt.dirty_frame);
             paused_step(rt);
@@ -1200,7 +1428,7 @@ mod tests {
         {
             let guard = ENGINE.lock().unwrap();
             let rt = guard.as_ref().unwrap();
-            assert!(rt.hd.pack.is_none());
+            assert!(rt.hd.pack().is_none());
             assert_eq!(rt.effective_mode(), GfxMode::Ega);
             assert_eq!(rt.hd.requested_mode, GfxMode::Split, "settings still carried");
             assert_eq!(rt.hd.notices.len(), 1);
@@ -1706,5 +1934,233 @@ mod tests {
         rt.hot_swap_gamemaps(&maps_bytes).unwrap();
         assert_eq!(rt.mixer.config().sfx_mode, SfxMode::PcSpeaker);
         assert_eq!(rt.sim.state.sfx_device, 1);
+    }
+
+    // --- pack files ---------------------------------------------------------------------------
+
+    const TEST_MANIFEST: &str = r#"{ "format": 1, "name": "Test pack", "author": "T", "scale": 2 }"#;
+    const MAGENTA: [u8; 4] = [255, 0, 255, 255];
+    const GREEN: [u8; 4] = [0, 255, 0, 255];
+
+    fn json(s: &str) -> serde_json::Value {
+        serde_json::from_str(s).unwrap_or_else(|e| panic!("{e}: {s}"))
+    }
+
+    /// A solid 16x16 tile at scale 2, as PNG bytes.
+    fn tile_png(color: [u8; 4]) -> Vec<u8> {
+        let mut img = ck4_hd::RgbaImage::new(32, 32);
+        for px in img.rgba.as_chunks_mut::<4>().0 {
+            *px = color;
+        }
+        ck4_hd::packdir::encode_png(&img).unwrap()
+    }
+
+    /// A paused runtime in level 1, showing HD.
+    fn level_rt() -> EngineRuntime {
+        let mut rt = runtime();
+        rt.warp(1, Difficulty::Normal);
+        rt.sim.state.mode = GameMode::PlayingLevel;
+        rt.paused = true;
+        rt.set_gfx(GfxMode::Hd, 0.5, false);
+        paused_step(&mut rt);
+        rt
+    }
+
+    /// A logical point whose top-most asset is a 16x16 tile: (x, y, tile index).
+    fn find_tile16_point(rt: &EngineRuntime) -> (i32, i32, usize) {
+        for y in (4..rt.last_h as i32 - 4).step_by(7) {
+            for x in (4..rt.last_w as i32 - 4).step_by(7) {
+                let items = pick_frame(&rt.sim, &rt.assets, None, x, y);
+                if let Some(ck4_sim::hd::AssetRef::Tile16(i)) = items.first().map(|it| it.asset) {
+                    return (x, y, i as usize);
+                }
+            }
+        }
+        panic!("no 16x16 tile on screen");
+    }
+
+    fn hd_px(rt: &EngineRuntime, lx: i32, ly: i32) -> [u8; 4] {
+        assert_eq!(rt.hd.scale, 2);
+        let i = ((ly as usize * 2) * rt.hd.hd_w + lx as usize * 2) * 4;
+        rt.hd.hd_fb[i..i + 4].try_into().unwrap()
+    }
+
+    fn assert_report_shape(v: &serde_json::Value) {
+        assert!(v["name"].is_string(), "{v}");
+        assert!(v["author"].is_string(), "{v}");
+        assert!(v["scale"].is_u64(), "{v}");
+        assert!(v["decodedBytes"].is_u64(), "{v}");
+        assert!(v["messages"].is_array(), "{v}");
+        for c in ["tile16", "tile16m", "tile8", "tile8m", "sprites", "pics", "picm", "fonts"] {
+            assert!(v["coverage"][c]["replaced"].is_u64(), "coverage.{c}: {v}");
+            assert!(v["coverage"][c]["total"].as_u64().unwrap() > 0, "coverage.{c}: {v}");
+        }
+    }
+
+    #[test]
+    fn pack_files_stage_commit_and_live_edit() {
+        let mut rt = level_rt();
+        let (lx, ly, idx) = find_tile16_point(&rt);
+        let file = format!("tile16/{idx:04}.png");
+        assert_eq!(rt.hd_report_json(), "null");
+        assert!(rt.hd_pack_put_file(&file, &tile_png(MAGENTA)).contains("no pack is loaded"));
+
+        let v = json(&rt.hd_pack_begin(TEST_MANIFEST));
+        assert!(v["messages"].is_array(), "{v}");
+        assert!(rt.dirty_frame);
+        let g = json(&rt.gfx_state_json());
+        assert_eq!(g["loading"], true);
+        assert_eq!(g["packLoaded"], true);
+        assert_eq!(g["packName"], "Test pack");
+        assert_eq!(g["scale"], 2);
+        assert_eq!(rt.effective_mode(), GfxMode::Hd);
+        paused_step(&mut rt);
+        let fallback = hd_px(&rt, lx, ly);
+        assert_ne!(fallback, MAGENTA);
+
+        // Staging art shows before the commit.
+        let v = json(&rt.hd_pack_put_file(&file, &tile_png(MAGENTA)));
+        assert!(v["messages"].is_array(), "{v}");
+        assert!(rt.dirty_frame);
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), MAGENTA);
+        assert_eq!(rt.hd_report_json(), "null", "nothing committed yet");
+
+        let rep = json(&rt.hd_pack_commit());
+        assert_report_shape(&rep);
+        assert_eq!(rep["name"], "Test pack");
+        assert_eq!(rep["scale"], 2);
+        assert_eq!(rep["coverage"]["tile16"]["replaced"], 1);
+        assert_eq!(rep["decodedBytes"], 32 * 32 * 4);
+        assert_eq!(json(&rt.hd_report_json()), rep);
+        let g = json(&rt.gfx_state_json());
+        assert_eq!(g["loading"], false);
+        assert_eq!(g["packName"], "Test pack");
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), MAGENTA);
+
+        // Live edit of the committed pack, then removing the file restores the fallback.
+        json(&rt.hd_pack_put_file(&file, &tile_png(GREEN)));
+        assert!(rt.dirty_frame);
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), GREEN);
+        let v = json(&rt.hd_pack_remove_file(&file));
+        assert!(v["messages"].is_array(), "{v}");
+        assert!(rt.dirty_frame);
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), fallback);
+        assert_eq!(json(&rt.hd_report_json())["coverage"]["tile16"]["replaced"], 0);
+
+        // Commit without a load in progress is an error, not a report.
+        let v = json(&rt.hd_pack_commit());
+        assert_eq!(v["messages"][0]["severity"], "error");
+    }
+
+    #[test]
+    fn abort_keeps_the_live_pack_and_live_pack_shows_until_commit() {
+        let mut rt = level_rt();
+        let (lx, ly, idx) = find_tile16_point(&rt);
+        let file = format!("tile16/{idx:04}.png");
+        rt.hd_pack_begin(TEST_MANIFEST);
+        rt.hd_pack_put_file(&file, &tile_png(MAGENTA));
+        rt.hd_pack_commit();
+
+        rt.hd_pack_begin(r#"{ "format": 1, "name": "Second", "author": "T", "scale": 2 }"#);
+        rt.hd_pack_put_file(&file, &tile_png(GREEN));
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), MAGENTA, "the live pack stays until commit");
+        let g = json(&rt.gfx_state_json());
+        assert_eq!(g["loading"], true);
+        assert_eq!(g["packName"], "Test pack");
+
+        rt.hd_pack_abort();
+        assert!(rt.dirty_frame);
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), MAGENTA);
+        let g = json(&rt.gfx_state_json());
+        assert_eq!(g["loading"], false);
+        assert_eq!(g["packName"], "Test pack");
+        assert_eq!(json(&rt.hd_report_json())["name"], "Test pack");
+
+        // A new load committed replaces the old pack.
+        rt.hd_pack_begin(r#"{ "format": 1, "name": "Third", "author": "T", "scale": 2 }"#);
+        rt.hd_pack_put_file(&file, &tile_png(GREEN));
+        rt.hd_pack_commit();
+        paused_step(&mut rt);
+        assert_eq!(hd_px(&rt, lx, ly), GREEN);
+        assert_eq!(json(&rt.gfx_state_json())["packName"], "Third");
+
+        // Unload drops everything.
+        rt.hd_pack_begin(TEST_MANIFEST);
+        rt.hd_unload();
+        assert!(rt.hd.pack().is_none());
+        assert!(!rt.hd.loading());
+        assert_eq!(rt.hd_report_json(), "null");
+    }
+
+    #[test]
+    fn pick_json_reports_the_tile_under_a_point() {
+        let mut rt = level_rt();
+        let (lx, ly, idx) = find_tile16_point(&rt);
+        rt.hd_pack_begin(TEST_MANIFEST);
+        rt.hd_pack_put_file(&format!("tile16/{idx:04}.png"), &tile_png(MAGENTA));
+        rt.hd_pack_commit();
+        paused_step(&mut rt);
+        rt.set_gfx_layout(
+            GfxRect { x: 10.0, y: 20.0, w: rt.last_w as f32 * 2.0, h: rt.last_h as f32 * 2.0 },
+            0.0,
+        );
+        let v = json(&rt.hd_pick_json(10.0 + lx as f32 * 2.0 + 1.0, 20.0 + ly as f32 * 2.0 + 1.0));
+        assert_eq!(v["x"], lx);
+        assert_eq!(v["y"], ly);
+        let it = &v["items"][0];
+        assert_eq!(it["class"], "tile16", "{v}");
+        assert_eq!(it["index"], idx);
+        assert_eq!(it["chunk"], ck4_formats::egagraph::START_TILE16 + idx);
+        assert_eq!(it["replaced"], true);
+        assert_eq!(it["file"], format!("tile16/{idx:04}.png"));
+        assert_eq!(it["sheet"]["file"], "tile16.png");
+        assert_eq!(it["sheet"]["col"], idx % 18);
+        assert_eq!(it["sheet"]["row"], idx / 18);
+        assert!(it["localX"].as_i64().unwrap() < 16 && it["localY"].as_i64().unwrap() < 16);
+
+        // Outside the picture: no items.
+        let v = json(&rt.hd_pick_json(5.0, 5.0));
+        assert_eq!(v["items"].as_array().unwrap().len(), 0, "{v}");
+        let v = json(&rt.hd_pick_json(10.0 + rt.last_w as f32 * 2.0 + 1.0, 30.0));
+        assert_eq!(v["items"].as_array().unwrap().len(), 0, "{v}");
+    }
+
+    #[test]
+    fn install_runtime_carries_a_loaded_pack() {
+        let _lock = engine_test_lock();
+        let assets = load_assets();
+        let idx = (0..ck4_formats::egagraph::NUM_TILE16)
+            .find(|&i| ck4_hd::loader::is_present(&assets, ck4_sim::hd::AssetRef::Tile16(i as u16)))
+            .unwrap();
+        install_runtime(assets.clone()).unwrap();
+        let rep = {
+            let mut guard = ENGINE.lock().unwrap();
+            let rt = guard.as_mut().unwrap();
+            rt.hd_pack_begin(TEST_MANIFEST);
+            rt.hd_pack_put_file(&format!("tile16/{idx:04}.png"), &tile_png(MAGENTA));
+            let rep = rt.hd_pack_commit();
+            rt.hd_pack_begin(r#"{ "format": 1, "name": "Next", "author": "T", "scale": 2 }"#);
+            rep
+        };
+        install_runtime(assets).unwrap();
+        {
+            let mut guard = ENGINE.lock().unwrap();
+            let rt = guard.as_mut().unwrap();
+            assert_eq!(json(&rt.hd_report_json()), json(&rep));
+            assert!(rt.hd.loading(), "a load in progress is carried too");
+            assert!(rt.hd.notices.is_empty());
+            // Live edits keep working on the carried pack.
+            let v = json(&rt.hd_pack_commit());
+            assert_eq!(v["name"], "Next");
+            json(&rt.hd_pack_put_file(&format!("tile16/{idx:04}.png"), &tile_png(GREEN)));
+            assert_eq!(json(&rt.hd_report_json())["coverage"]["tile16"]["replaced"], 1);
+        }
+        *ENGINE.lock().unwrap() = None;
     }
 }

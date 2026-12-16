@@ -1332,6 +1332,7 @@ dependencies = [
  "bevy",
  "ck4-audio",
  "ck4-formats",
+ "ck4-hd",
  "ck4-sim",
  "cpal",
  "js-sys",
