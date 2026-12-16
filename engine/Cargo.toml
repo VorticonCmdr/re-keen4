@@ -15,3 +15,11 @@ version = "0.1.0"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# The renderer and its tests are pixel loops; unoptimised they are 20-50x slower.
+# Tests keep debug assertions and overflow checks.
+[profile.test.package.ck4-sim]
+opt-level = 3
+
+[profile.test.package.ck4-formats]
+opt-level = 3
