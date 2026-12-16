@@ -59,6 +59,25 @@ fn quiet_key(state: &ck4_sim::GameState) -> Option<(GameMode, u8)> {
     Some((mode, state.fade_level))
 }
 
+/// `a == b`, a word at a time: the `memcmp` behind slice equality goes byte by byte in wasm,
+/// which costs several ms on a 15 MB HD frame.
+fn same_bytes(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let (ac, ar) = a.as_chunks::<64>();
+    let (bc, br) = b.as_chunks::<64>();
+    ar == br
+        && ac.iter().zip(bc).all(|(x, y)| {
+            let mut diff = 0u64;
+            for k in 0..8 {
+                let w = |c: &[u8; 64]| u64::from_ne_bytes(c[k * 8..k * 8 + 8].try_into().unwrap());
+                diff |= w(x) ^ w(y);
+            }
+            diff == 0
+        })
+}
+
 /// Installs (or replaces) the global `EngineRuntime`, preserving any configured output sample
 /// rate and the graphics settings and HD pack of the runtime it replaces.
 pub fn install_runtime(assets: Keen4Assets) -> Result<(), String> {
@@ -174,8 +193,16 @@ pub struct HdState {
     pub hd_h: usize,
     /// Scale of `hd_fb` (0 before the first HD render).
     pub scale: usize,
-    /// Serial of the last rendered frame (EGA and HD alike).
+    /// Buffer the next HD render goes into, compared with `hd_fb` before it replaces it.
+    hd_spare: Vec<u8>,
+    /// Serial of the current frame (EGA and HD alike): bumped only when a render produced a
+    /// picture that differs from the current one (see `EngineRuntime::render_now`).
     pub frame_serial: u64,
+    /// The next render gets a new serial even if its pixels are unchanged (graphics settings
+    /// or pack changed).
+    force_new_frame: bool,
+    /// Renders whose picture was byte-identical to the current one (no new serial, no upload).
+    pub unchanged_renders: u64,
     pub render_ms: f32,
     pub copy_ms: f32,
     pub frame_ms: f32,
@@ -198,7 +225,10 @@ impl Default for HdState {
             hd_w: 0,
             hd_h: 0,
             scale: 0,
+            hd_spare: Vec::new(),
             frame_serial: 0,
+            force_new_frame: false,
+            unchanged_renders: 0,
             render_ms: 0.0,
             copy_ms: 0.0,
             frame_ms: 0.0,
@@ -487,6 +517,8 @@ pub struct EngineRuntime {
     pub force_song: Option<usize>,
     pub tick_acc: f32,
     pub last_fb: Vec<u8>,
+    /// Buffer the next EGA render goes into (see `render_now`).
+    ega_spare: Vec<u8>,
     pub last_w: usize,
     pub last_h: usize,
     pub fps: f32,
@@ -562,6 +594,7 @@ impl EngineRuntime {
             force_song: None,
             tick_acc: 0.0,
             last_fb,
+            ega_spare: Vec::new(),
             last_w,
             last_h,
             fps: 60.0,
@@ -591,6 +624,7 @@ impl EngineRuntime {
         self.hd.requested_mode = mode;
         self.hd.split = clean_split(split);
         self.hd.highlight_fallbacks = highlight_fallbacks;
+        self.hd.force_new_frame = true;
         self.dirty_frame = true;
     }
 
@@ -604,10 +638,12 @@ impl EngineRuntime {
     fn pack_changed(&mut self) {
         if self.hd.pack().is_none() {
             self.hd.hd_fb = Vec::new();
+            self.hd.hd_spare = Vec::new();
             self.hd.hd_w = 0;
             self.hd.hd_h = 0;
             self.hd.scale = 0;
         }
+        self.hd.force_new_frame = true;
         self.dirty_frame = true;
     }
 
@@ -768,43 +804,67 @@ impl EngineRuntime {
             render_ms: self.hd.render_ms,
             copy_ms: self.hd.copy_ms,
             frame_ms: self.hd.frame_ms,
-            hd_bytes: pack.map(|p| p.decoded_bytes()).unwrap_or(0) + self.hd.hd_fb.len(),
+            hd_bytes: pack.map(|p| p.decoded_bytes()).unwrap_or(0)
+                + self.hd.hd_fb.len()
+                + self.hd.hd_spare.len(),
         };
         serde_json::to_string(&state).unwrap_or_else(|_| "{}".to_string())
     }
 
     /// Renders the current frame: EGA only, or EGA plus HD when HD is shown.
+    ///
+    /// The new picture is rendered into spare buffers and replaces the current one (with a new
+    /// `frame_serial`, which makes the plugin upload it) only when its bytes or size differ, or
+    /// the graphics settings or pack changed. A byte-identical render keeps the current buffers
+    /// and serial, so the GPU textures, which hold exactly those bytes, need no upload.
     fn render_now(&mut self) {
         let t0 = Instant::now();
         let mode = self.effective_mode();
         let hd = &mut self.hd;
-        match drawn_pack(&hd.live, &hd.staging) {
+        let mut ega = std::mem::take(&mut self.ega_spare);
+        let changed = match drawn_pack(&hd.live, &hd.staging) {
             Some(pack) if mode != GfxMode::Ega => {
                 let opts = HdRenderOpts {
                     highlight_fallbacks: hd.highlight_fallbacks,
                 };
-                let info = render_frame_hd(
-                    &self.sim,
-                    &self.assets,
-                    pack,
-                    &opts,
-                    &mut self.last_fb,
-                    &mut hd.hd_fb,
-                );
-                self.last_w = info.w;
-                self.last_h = info.h;
-                hd.scale = info.scale;
-                hd.hd_w = info.w * info.scale;
-                hd.hd_h = info.h * info.scale;
+                let mut hd_new = std::mem::take(&mut hd.hd_spare);
+                let info = render_frame_hd(&self.sim, &self.assets, pack, &opts, &mut ega, &mut hd_new);
+                let (hd_w, hd_h) = (info.w * info.scale, info.h * info.scale);
+                let changed = (info.w, info.h, hd_w, hd_h) != (self.last_w, self.last_h, hd.hd_w, hd.hd_h)
+                    || !same_bytes(&ega, &self.last_fb)
+                    || !same_bytes(&hd_new, &hd.hd_fb);
+                if changed {
+                    self.last_w = info.w;
+                    self.last_h = info.h;
+                    hd.scale = info.scale;
+                    hd.hd_w = hd_w;
+                    hd.hd_h = hd_h;
+                    std::mem::swap(&mut hd.hd_fb, &mut hd_new);
+                }
+                hd.hd_spare = hd_new;
+                changed
             }
             _ => {
-                let (w, h) = render_frame(&self.sim, &self.assets, &mut self.last_fb);
-                self.last_w = w;
-                self.last_h = h;
+                let (w, h) = render_frame(&self.sim, &self.assets, &mut ega);
+                let changed = (w, h) != (self.last_w, self.last_h) || !same_bytes(&ega, &self.last_fb);
+                if changed {
+                    self.last_w = w;
+                    self.last_h = h;
+                }
+                changed
             }
+        };
+        if changed {
+            std::mem::swap(&mut self.last_fb, &mut ega);
+        }
+        self.ega_spare = ega;
+        if changed || hd.force_new_frame {
+            hd.frame_serial = next_frame_serial();
+            hd.force_new_frame = false;
+        } else {
+            hd.unchanged_renders += 1;
         }
         hd.render_ms = t0.elapsed().as_secs_f32() * 1000.0;
-        hd.frame_serial = next_frame_serial();
         self.dirty_frame = false;
     }
 
@@ -1416,6 +1476,166 @@ mod tests {
         assert!(q >= 50 && c >= 50, "demo HD: quiet {q}, changed {c}");
     }
 
+    /// Runs `frames` host frames of about one tic each. After every frame the buffers the
+    /// plugin uploads from must equal a from-scratch render of the current state, so a frame
+    /// that kept its serial (no upload) shows exactly what a full render would. Returns
+    /// (renders that kept the serial, frames with a new serial).
+    fn walk_uploads(rt: &mut EngineRuntime, frames: usize, input: impl Fn(usize) -> InputState) -> (u64, usize) {
+        let (mut kept, mut uploads) = (0, 0);
+        for i in 0..frames {
+            let serial = rt.hd.frame_serial;
+            let unchanged = rt.hd.unchanged_renders;
+            rt.step_and_render(1.0 / 70.0, input(i), false);
+            kept += rt.hd.unchanged_renders - unchanged;
+            if rt.hd.frame_serial != serial {
+                uploads += 1;
+            }
+            let opts = HdRenderOpts {
+                highlight_fallbacks: rt.hd.highlight_fallbacks,
+            };
+            let (mut ega, mut hd) = (Vec::new(), Vec::new());
+            match rt.hd.pack() {
+                Some(p) if rt.effective_mode() != GfxMode::Ega => {
+                    let info = render_frame_hd(&rt.sim, &rt.assets, p, &opts, &mut ega, &mut hd);
+                    assert_eq!((info.w * info.scale, info.h * info.scale), (rt.hd.hd_w, rt.hd.hd_h));
+                    assert!(hd == rt.hd.hd_fb, "frame {i}: HD buffer is stale ({:?})", rt.sim.state.mode);
+                }
+                _ => {
+                    render_frame(&rt.sim, &rt.assets, &mut ega);
+                }
+            }
+            assert!(ega == rt.last_fb, "frame {i}: EGA buffer is stale ({:?})", rt.sim.state.mode);
+        }
+        (kept, uploads)
+    }
+
+    fn press(f: impl Fn(&mut InputState)) -> impl Fn(usize) -> InputState {
+        move |i| {
+            let mut inp = InputState::default();
+            if i < 3 {
+                f(&mut inp);
+            }
+            inp
+        }
+    }
+
+    #[test]
+    fn same_bytes_matches_slice_equality() {
+        let a: Vec<u8> = (0..1000u32).map(|i| (i * 7) as u8).collect();
+        assert!(same_bytes(&a, &a.clone()));
+        assert!(!same_bytes(&a, &a[..999]));
+        for i in [0, 63, 64, 500, 959, 960, 999] {
+            let mut b = a.clone();
+            b[i] ^= 1;
+            assert!(!same_bytes(&a, &b), "byte {i}");
+        }
+    }
+
+    #[test]
+    fn unchanged_frames_skip_the_upload() {
+        let idle = |_| InputState::default();
+        let in_level = |rt: &mut EngineRuntime| {
+            walk_uploads(rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::PlayingLevel), "{:?}", rt.sim.state.mode);
+        };
+        for mode in [GfxMode::Hd, GfxMode::Ega] {
+            let mut rt = runtime();
+            if mode != GfxMode::Ega {
+                rt.hd_debug_pack(2);
+            }
+            rt.set_gfx(mode, 0.5, false);
+            rt.warp(1, Difficulty::Normal);
+            in_level(&mut rt);
+
+            // Status screen: slides in, then stands still.
+            walk_uploads(&mut rt, 3, press(|i| i.status = true));
+            let (kept, up) = walk_uploads(&mut rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::StatusScreen { .. }), "{:?}", rt.sim.state.mode);
+            assert!(kept >= 200 && up >= 1, "{mode:?} status: kept {kept}, uploads {up}");
+            walk_uploads(&mut rt, 200, press(|i| i.start_confirm = true));
+            in_level(&mut rt);
+
+            // Control panel (cursor blinks).
+            walk_uploads(&mut rt, 3, press(|i| i.escape = true));
+            let (kept, up) = walk_uploads(&mut rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::ControlPanel { .. }), "{:?}", rt.sim.state.mode);
+            assert!(kept >= 200 && up >= 1, "{mode:?} control panel: kept {kept}, uploads {up}");
+            rt.warp(1, Difficulty::Normal);
+            in_level(&mut rt);
+
+            // Help.
+            rt.sim.open_help_viewer(&rt.assets, None);
+            rt.dirty_frame = true;
+            let (kept, up) = walk_uploads(&mut rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::HelpViewer { .. }), "{:?}", rt.sim.state.mode);
+            assert!(kept >= 200 && up >= 1, "{mode:?} help: kept {kept}, uploads {up}");
+
+            // Dialog.
+            rt.warp(1, Difficulty::Normal);
+            in_level(&mut rt);
+            rt.sim.state.mode = GameMode::NpcDialog {
+                pages: vec![ck4_sim::DialogPage {
+                    speaker: ck4_sim::DialogSpeaker::CouncilElder,
+                    header: None,
+                    body: "Thank you for\nrescuing me!".to_string(),
+                    extra_pic: None,
+                    wait_tics: 30,
+                }],
+                page_idx: 0,
+                lock_ticks: 0,
+                outcome: ck4_sim::DialogOutcome::ResumeLevel,
+                music: None,
+            };
+            rt.dirty_frame = true;
+            let (kept, up) = walk_uploads(&mut rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::NpcDialog { .. }), "{:?}", rt.sim.state.mode);
+            assert!(kept >= 200 && up >= 1, "{mode:?} dialog: kept {kept}, uploads {up}");
+
+            // High scores.
+            rt.sim.open_high_scores(&rt.assets);
+            rt.dirty_frame = true;
+            let (kept, up) = walk_uploads(&mut rt, 300, idle);
+            assert!(matches!(rt.sim.state.mode, GameMode::HighScores { .. }), "{:?}", rt.sim.state.mode);
+            assert!(kept >= 100 && up >= 1, "{mode:?} high scores: kept {kept}, uploads {up}");
+        }
+    }
+
+    #[test]
+    fn gfx_and_pack_changes_upload_even_with_unchanged_pixels() {
+        let mut rt = runtime();
+        rt.warp(1, Difficulty::Normal);
+        rt.set_gfx(GfxMode::Hd, 0.5, false);
+        rt.hd_pack_begin(TEST_MANIFEST);
+        rt.hd_pack_commit();
+        walk_uploads(&mut rt, 300, |_| InputState::default());
+        walk_uploads(&mut rt, 3, press(|i| i.status = true));
+        walk_uploads(&mut rt, 300, |_| InputState::default());
+        assert!(matches!(rt.sim.state.mode, GameMode::StatusScreen { .. }), "{:?}", rt.sim.state.mode);
+        // Static now: a frame keeps its serial.
+        let (kept, up) = walk_uploads(&mut rt, 10, |_| InputState::default());
+        assert!(kept == 10 && up == 0, "kept {kept}, uploads {up}");
+
+        let changes: [(&str, &mut dyn FnMut(&mut EngineRuntime)); 6] = [
+            // Tile 0 (blank, not drawn on the status screen): a new frame all the same.
+            ("live edit", &mut |rt| {
+                rt.hd_pack_put_file("tile16/0000.png", &tile_png(MAGENTA));
+            }),
+            ("mode split", &mut |rt| rt.set_gfx(GfxMode::Split, 0.5, false)),
+            ("mode hd", &mut |rt| rt.set_gfx(GfxMode::Hd, 0.5, false)),
+            ("highlight on", &mut |rt| rt.set_gfx(GfxMode::Hd, 0.5, true)),
+            ("highlight off", &mut |rt| rt.set_gfx(GfxMode::Hd, 0.5, false)),
+            ("unload", &mut |rt| rt.hd_unload()),
+        ];
+        for (name, f) in changes {
+            f(&mut rt);
+            let (_, up) = walk_uploads(&mut rt, 1, |_| InputState::default());
+            assert_eq!(up, 1, "{name}: no upload");
+            let (kept, up) = walk_uploads(&mut rt, 5, |_| InputState::default());
+            assert!(kept == 5 && up == 0, "{name} then static: kept {kept}, uploads {up}");
+        }
+        assert_eq!(rt.effective_mode(), GfxMode::Ega);
+    }
+
     #[test]
     fn set_gfx_while_paused_rerenders_with_new_serial() {
         let mut rt = runtime();
@@ -1437,12 +1657,18 @@ mod tests {
         let s1 = rt.hd.frame_serial;
         assert!(s1 > s0);
 
+        // Moving the divider re-renders, but the pictures are unchanged: no new serial (the
+        // plugin lays the divider out every frame).
+        rt.set_gfx_split(0.7);
+        assert!(rt.dirty_frame);
+        paused_step(&mut rt);
+        assert_eq!(rt.hd.frame_serial, s1);
+
         for f in [
-            &mut |rt: &mut EngineRuntime| rt.set_gfx_split(0.7),
             &mut |rt: &mut EngineRuntime| rt.hd_debug_pack(2),
             &mut |rt: &mut EngineRuntime| rt.hd_unload(),
             &mut |rt: &mut EngineRuntime| rt.hd_set_pack(None),
-        ] as [&mut dyn FnMut(&mut EngineRuntime); 4]
+        ] as [&mut dyn FnMut(&mut EngineRuntime); 3]
         {
             let before = rt.hd.frame_serial;
             f(&mut rt);
