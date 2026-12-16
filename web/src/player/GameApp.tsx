@@ -6,8 +6,11 @@ import {
   applyDebug,
   applyDisplaySettings,
   applyKeyBindings,
+  getGfxState,
   getTelemetry,
   grantCheatItems,
+  hdDebugPack,
+  hdSupported,
   hasVaultFilesInIdb,
   hotSwapGamemaps,
   initEngineAndStart,
@@ -21,6 +24,7 @@ import {
   returnToWorldMap,
   saveStateWithThumbnail,
   saveVaultFilesToIdb,
+  setGfx as setEngineGfx,
   setKeyboardCapture,
   setPlayback,
   setVirtualInputMask,
@@ -37,6 +41,17 @@ import { DisplayAudioModal } from './DisplayAudioModal';
 import { FileVaultOverlay, type LoadedFileSet } from './FileVaultOverlay';
 import { LevelWarpModal } from './LevelWarpModal';
 import { SaveStateDrawer } from './SaveStateDrawer';
+import { SplitHandle } from './SplitHandle';
+import {
+  GFX_MODE_LABEL,
+  nextModeForToggle,
+  readGfxLs,
+  toggleSplit,
+  writeGfxLs,
+  type GfxMode,
+  type GfxSettings,
+  type GfxState,
+} from './gfx';
 import { TopControlBar, type ShortcutHints } from './TopControlBar';
 import { TouchControls } from './TouchControls';
 import {
@@ -324,6 +339,18 @@ export function GameApp() {
 
   const [hudExpanded, setHudExpanded] = useState(false);
 
+  // HD graphics: requested settings (persisted), engine state (polled while it matters).
+  const [gfx, setGfxSettings] = useState<GfxSettings>(readGfxLs);
+  const gfxRef = useRef(gfx);
+  const lastNonSplitModeRef = useRef<GfxMode>(gfx.mode === 'split' ? 'hd' : gfx.mode);
+  const [gfxState, setGfxState] = useState<GfxState | null>(null);
+  const gfxStateRef = useRef<GfxState | null>(null);
+  const gfxStateJsonRef = useRef('');
+  const [hdAvailable, setHdAvailable] = useState(false);
+  const hdAvailableRef = useRef(false);
+  /** True while an HD pack load is in progress: keeps the graphics state poll running. */
+  const hdPackBusyRef = useRef(false);
+
   const [saveDrawerOpen, setSaveDrawerOpen] = useState(false);
   const [warpModalOpen, setWarpModalOpen] = useState(false);
   const [displayAudioOpen, setDisplayAudioOpen] = useState(false);
@@ -373,6 +400,100 @@ export function GameApp() {
     },
     [showToast],
   );
+
+  // ----- HD graphics -------------------------------------------------------
+
+  /** Reads the engine's graphics state; re-renders only when it changed. */
+  const pullGfxState = useCallback(() => {
+    const st = getGfxState();
+    const json = st ? JSON.stringify(st) : '';
+    if (json === gfxStateJsonRef.current) return;
+    gfxStateJsonRef.current = json;
+    gfxStateRef.current = st;
+    setGfxState(st);
+  }, []);
+
+  /** One state read once the engine has rendered with the latest settings. */
+  const refreshGfxStateSoon = useCallback(() => {
+    void nextFrames(2).then(() => {
+      if (engineRunningRef.current) pullGfxState();
+    });
+  }, [pullGfxState]);
+
+  /** Sends graphics settings to the engine (no-op when unsupported or not running). */
+  const applyGfx = useCallback((s: GfxSettings) => {
+    if (!engineRunningRef.current) return;
+    try {
+      setEngineGfx({ mode: s.mode, split: s.split, highlightFallbacks: s.highlightFallbacks });
+    } catch (err) {
+      console.warn('Graphics settings failed:', err);
+    }
+  }, []);
+
+  /** Merges, persists and applies graphics settings. */
+  const updateGfx = useCallback(
+    (patch: Partial<GfxSettings>) => {
+      const next = { ...gfxRef.current, ...patch };
+      if (next.mode !== 'split') lastNonSplitModeRef.current = next.mode;
+      gfxRef.current = next;
+      setGfxSettings(next);
+      writeGfxLs(next);
+      applyGfx(next);
+      refreshGfxStateSoon();
+    },
+    [applyGfx, refreshGfxStateSoon],
+  );
+
+  /** Switches the requested mode and says so in the toast. */
+  const setGfxMode = useCallback(
+    (mode: GfxMode) => {
+      if (!hdAvailableRef.current) {
+        showToast('HD graphics are not available in this engine build');
+        return;
+      }
+      updateGfx({ mode });
+      const noPack = mode !== 'ega' && !gfxStateRef.current?.packLoaded;
+      showToast(`Graphics: ${GFX_MODE_LABEL[mode]}${noPack ? ' (no HD pack loaded: showing EGA)' : ''}`);
+    },
+    [updateGfx, showToast],
+  );
+
+  /** Split handle: live updates go to the engine only; the final value is persisted. */
+  const handleSplitChange = useCallback(
+    (split: number, final: boolean) => {
+      if (final) {
+        updateGfx({ split });
+      } else {
+        gfxRef.current = { ...gfxRef.current, split };
+        applyGfx(gfxRef.current);
+      }
+    },
+    [updateGfx, applyGfx],
+  );
+
+  /** Marks an HD pack load as running (the state poll runs meanwhile) or finished. */
+  const setHdPackBusy = useCallback(
+    (busy: boolean) => {
+      hdPackBusyRef.current = busy;
+      if (!busy) refreshGfxStateSoon();
+    },
+    [refreshGfxStateSoon],
+  );
+
+  /** Temporary toolbar action: the engine's built-in debug pack at 4x. */
+  const handleHdDebugPack = useCallback(() => {
+    if (!engineRunningRef.current) return;
+    setHdPackBusy(true);
+    let ok = false;
+    try {
+      ok = hdDebugPack(4);
+    } catch (err) {
+      console.warn('Debug pack failed:', err);
+    }
+    if (ok && gfxRef.current.mode === 'ega') updateGfx({ mode: 'hd' });
+    showToast(ok ? 'Debug pack 4x loaded' : 'Could not load the debug pack');
+    void nextFrames(2).then(() => setHdPackBusy(false));
+  }, [setHdPackBusy, updateGfx, showToast]);
 
   // Auto-detect local Vite workspace assets. Anything that is not real game data
   // (e.g. the SPA fallback index.html of a production build) counts as unavailable.
@@ -493,7 +614,12 @@ export function GameApp() {
         runEngine('Applying assist settings', () => applyAssist(assist), true),
         runEngine('Applying cheats', () => applyCheats(cheats), true),
         runEngine('Applying debug overlays', () => applyDebug(debug), true),
+        runEngine('Applying graphics settings', async () => applyGfx(gfxRef.current), true),
       ]);
+      const hdOk = hdSupported();
+      hdAvailableRef.current = hdOk;
+      setHdAvailable(hdOk);
+      refreshGfxStateSoon();
       showToast(
         applied.every(Boolean)
           ? 'Engine booted — Press Space or Enter to begin!'
@@ -532,9 +658,10 @@ export function GameApp() {
       } catch {
         // Ignore transient lock frames
       }
+      if (gfxRef.current.mode === 'split' || hdPackBusyRef.current) pullGfxState();
     }, 66);
     return () => window.clearInterval(id);
-  }, [engineRunning]);
+  }, [engineRunning, pullGfxState]);
 
   // GameApp is the single owner of keyboard capture.
   const captureWanted = engineRunning && !anyModalOpen && !rebindListening;
@@ -793,7 +920,8 @@ export function GameApp() {
     };
   });
 
-  // F5 Quick Save, F9 Quick Load, F3 Cheats, F11 Fullscreen (reserved, never bindable);
+  // F2 EGA/HD (Shift+F2 split), F5 Quick Save, F9 Quick Load, F3 Cheats, F11 Fullscreen
+  // (reserved, never bindable);
   // pause binding (+ P), "." frame step, L Level Warp, M Mute only when not bound to a game action.
   useEffect(() => {
     if (!engineRunning) return;
@@ -829,6 +957,12 @@ export function GameApp() {
         else if (code === 'F9') handleLoadSlot(0);
         else if (code === 'F3') setCheatsOpen((o) => !o);
         else if (code === 'F11') toggleFullscreen();
+        else if (code === 'F2') {
+          const cur = gfxRef.current.mode;
+          setGfxMode(
+            e.shiftKey ? toggleSplit(cur, lastNonSplitModeRef.current) : nextModeForToggle(cur),
+          );
+        }
         return;
       }
 
@@ -886,6 +1020,7 @@ export function GameApp() {
     togglePause,
     stepFrame,
     toggleMute,
+    setGfxMode,
   ]);
 
   // Tooltip hints that tell the truth about which shortcuts are active.
@@ -995,6 +1130,14 @@ export function GameApp() {
           onOpenPaddleWar={refocusAfter(() => void runEngine('Open Paddle War', openPaddleWar))}
           onOpenHighScores={refocusAfter(() => void runEngine('Open high scores', openHighScores))}
           onPlayIntro={refocusAfter(() => void runEngine('Play intro sequence', playIntroSequence))}
+          gfxMode={gfx.mode}
+          hdSupported={hdAvailable}
+          hdPackLoaded={gfxState?.packLoaded ?? false}
+          onSetGfxMode={(m) => {
+            setGfxMode(m);
+            focusCanvas();
+          }}
+          onHdDebugPack={refocusAfter(handleHdDebugPack)}
         />
       )}
 
@@ -1020,6 +1163,21 @@ export function GameApp() {
             }}
             className="w-full h-full block outline-none pixelated"
           />
+
+          {/* EGA/HD split grip; the engine draws the divider line itself */}
+          {engineRunning &&
+            hdAvailable &&
+            gfx.mode === 'split' &&
+            (gfxState?.mode ?? 'split') === 'split' && (
+              <SplitHandle
+                state={gfxState}
+                split={gfx.split}
+                logicalWidth={telemetry?.frameWidth ?? null}
+                touchControls={touchEnabled}
+                onSplitChange={handleSplitChange}
+                onFocusCanvas={focusCanvas}
+              />
+            )}
 
           {/* Optional CRT Scanlines & Vignette */}
           {display.crtScanlines && (

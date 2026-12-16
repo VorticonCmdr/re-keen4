@@ -10,11 +10,21 @@ import type {
   TelemetrySnapshot,
 } from './types';
 import { webAudioStreamer } from './audioBridge';
+import {
+  parseGfxState,
+  parseHdResult,
+  type GfxConfig,
+  type GfxState,
+  type HdReport,
+  type HdResult,
+} from './gfx';
 
 type WasmModule = typeof import('../wasm-pkg/ck4_bevy');
 
 let wasmModPromise: Promise<WasmModule> | null = null;
 let wasmInitialized = false;
+/** The initialised module, for synchronous feature checks (null until loaded). */
+let loadedMod: WasmModule | null = null;
 
 async function ensureWasm(): Promise<WasmModule> {
   if (!wasmModPromise) {
@@ -24,6 +34,7 @@ async function ensureWasm(): Promise<WasmModule> {
         await mod.default();
         wasmInitialized = true;
       }
+      loadedMod = mod;
       return mod;
     })();
   }
@@ -424,4 +435,102 @@ export async function saveStateWithThumbnail(): Promise<{
 export async function loadStateJson(json: string): Promise<void> {
   const mod = await ensureWasm();
   mod.load_state_json(json);
+}
+
+// ---------------------------------------------------------------------------
+// HD graphics. These exports are newer than the checked-in typings, so they are
+// looked up by name on the loaded module; every wrapper is a no-op (or returns
+// null) when the build lacks them or the engine is not loaded yet.
+// ---------------------------------------------------------------------------
+
+type AnyFn = (...args: unknown[]) => unknown;
+
+function hdExport(name: string): AnyFn | null {
+  const fn = loadedMod ? (loadedMod as unknown as Record<string, unknown>)[name] : undefined;
+  return typeof fn === 'function' ? (fn as AnyFn) : null;
+}
+
+function callString(name: string, ...args: unknown[]): string | null {
+  const fn = hdExport(name);
+  if (!fn) return null;
+  const out = fn(...args);
+  return typeof out === 'string' ? out : null;
+}
+
+/** True once the engine is loaded and its build has the HD graphics exports. */
+export function hdSupported(): boolean {
+  return hdExport('set_gfx_json') !== null;
+}
+
+/** Sends mode, split and fallback highlighting. Returns false when unsupported. */
+export function setGfx(cfg: GfxConfig): boolean {
+  const fn = hdExport('set_gfx_json');
+  if (!fn) return false;
+  fn(
+    JSON.stringify({
+      mode: cfg.mode,
+      split: Math.min(1, Math.max(0, cfg.split)),
+      highlightFallbacks: cfg.highlightFallbacks,
+    }),
+  );
+  return true;
+}
+
+/** Current graphics state (effective mode, picture rectangle, divider), or null. */
+export function getGfxState(): GfxState | null {
+  try {
+    return parseGfxState(callString('get_gfx_state_json'));
+  } catch {
+    return null; // e.g. the engine is busy for a frame
+  }
+}
+
+/** Loads the built-in hue-shifted debug pack at `scale` (2..6). Returns false when unsupported. */
+export function hdDebugPack(scale: number): boolean {
+  const fn = hdExport('hd_debug_pack');
+  if (!fn) return false;
+  fn(scale);
+  return true;
+}
+
+/** Starts a pack transaction from the pack.json text. Null when unsupported. */
+export function hdPackBegin(manifestJson: string): HdResult | null {
+  const out = callString('hd_pack_begin', manifestJson);
+  return out === null ? null : parseHdResult(out);
+}
+
+/** Adds or replaces one pack file (path relative to the pack root). Null when unsupported. */
+export function hdPackPutFile(path: string, bytes: Uint8Array): HdResult | null {
+  const out = callString('hd_pack_put_file', path, bytes);
+  return out === null ? null : parseHdResult(out);
+}
+
+/** Removes one pack file. Null when unsupported. */
+export function hdPackRemoveFile(path: string): HdResult | null {
+  const out = callString('hd_pack_remove_file', path);
+  return out === null ? null : parseHdResult(out);
+}
+
+/** Makes the pending pack live. Null when unsupported. */
+export function hdPackCommit(): HdResult | null {
+  const out = callString('hd_pack_commit');
+  return out === null ? null : parseHdResult(out);
+}
+
+/** Drops the pending transaction; the live pack stays. */
+export function hdPackAbort(): void {
+  hdExport('hd_pack_abort')?.();
+}
+
+/** Unloads the live pack (the engine then shows EGA). */
+export function hdPackUnload(): void {
+  hdExport('hd_pack_unload')?.();
+}
+
+/** Report on the live pack (coverage, messages). Null when unsupported or none loaded. */
+export function hdReport(): HdReport | null {
+  const out = callString('hd_report_json');
+  if (out === null) return null;
+  const r = parseHdResult(out);
+  return typeof r.name === 'string' && r.coverage ? (r as HdReport) : null;
 }

@@ -267,8 +267,9 @@ export const ControlsModal: React.FC<ControlsModalProps> = ({
           </div>
 
           <div className="rounded-lg border border-white/8 bg-black/30 px-3.5 py-2.5 text-[11px] text-slate-400">
-            F3, F5, F9 and F11 are reserved for player shortcuts. P, L, M and . only act as
-            shortcuts while they are not bound to a game action.
+            F2 (EGA / HD; Shift+F2 split view), F3, F5, F9 and F11 are reserved for player
+            shortcuts. P, L, M and . only act as shortcuts while they are not bound to a game
+            action.
           </div>
 
           <div className="rounded-lg border border-white/8 bg-black/30 px-3.5 py-2.5 text-[11px] text-slate-400">

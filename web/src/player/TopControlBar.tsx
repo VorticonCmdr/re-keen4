@@ -24,6 +24,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { TelemetrySnapshot } from './types';
+import { GFX_MODES, GFX_MODE_LABEL, cycleMode, type GfxMode } from './gfx';
 
 /** Shortcut labels for tooltips; null when the shortcut is inactive (key bound to a game action). */
 export interface ShortcutHints {
@@ -37,6 +38,75 @@ export interface ShortcutHints {
 function withHint(text: string, hint: string | null): string {
   return hint ? `${text} (${hint})` : text;
 }
+
+const GFX_MODE_TITLE: Record<GfxMode, string> = {
+  ega: 'Original EGA graphics (F2 toggles EGA / HD)',
+  hd: 'HD pack graphics (F2 toggles EGA / HD)',
+  split: 'Split view: EGA left, HD right (Shift+F2)',
+};
+
+function gfxTitle(mode: GfxMode, supported: boolean, packLoaded: boolean): string {
+  if (!supported) return 'HD graphics are not available in this engine build';
+  const t = GFX_MODE_TITLE[mode];
+  return mode !== 'ega' && !packLoaded ? `${t}. No HD pack loaded: shows EGA until one is.` : t;
+}
+
+interface GfxControlProps {
+  mode: GfxMode;
+  supported: boolean;
+  packLoaded: boolean;
+  onSetMode: (mode: GfxMode) => void;
+}
+
+/** Segmented EGA | HD | Split switch for the expanded toolbar. */
+const GfxSegmented: React.FC<GfxControlProps> = ({ mode, supported, packLoaded, onSetMode }) => (
+  <div
+    role="group"
+    aria-label="Graphics"
+    title={supported ? undefined : gfxTitle(mode, false, packLoaded)}
+    className={`flex items-center bg-black/40 border border-white/10 rounded-lg p-0.5 text-[11px] font-mono ${
+      supported ? '' : 'opacity-50'
+    }`}
+  >
+    {GFX_MODES.map((m) => {
+      const active = m === mode;
+      return (
+        <button
+          key={m}
+          type="button"
+          disabled={!supported}
+          aria-pressed={active}
+          onClick={() => onSetMode(m)}
+          title={supported ? gfxTitle(m, true, packLoaded) : undefined}
+          className={`px-2 py-1 rounded-md transition ${
+            supported ? 'cursor-pointer' : 'cursor-not-allowed'
+          } ${active ? 'bg-[#55FFFF]/20 text-[#55FFFF]' : 'text-slate-300 hover:bg-white/10'}`}
+        >
+          {GFX_MODE_LABEL[m]}
+        </button>
+      );
+    })}
+  </div>
+);
+
+/** Single cycling button for the slim strip (EGA -> HD -> Split). */
+const GfxCycleButton: React.FC<GfxControlProps> = ({ mode, supported, packLoaded, onSetMode }) => (
+  <button
+    type="button"
+    disabled={!supported}
+    aria-label={`Graphics: ${GFX_MODE_LABEL[mode]}. Switch to ${GFX_MODE_LABEL[cycleMode(mode)]}`}
+    onClick={() => onSetMode(cycleMode(mode))}
+    title={`${gfxTitle(mode, supported, packLoaded)}. Click: ${GFX_MODE_LABEL[cycleMode(mode)]}`}
+    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
+      supported
+        ? `cursor-pointer hover:bg-white/10 ${mode === 'ega' ? 'text-slate-300' : 'text-[#55FFFF]'}`
+        : 'cursor-not-allowed opacity-50 text-slate-500'
+    }`}
+  >
+    {GFX_MODE_LABEL[mode].toUpperCase()}
+    {supported && mode !== 'ega' && !packLoaded ? '*' : ''}
+  </button>
+);
 
 interface TopControlBarProps {
   visible: boolean;
@@ -67,6 +137,15 @@ interface TopControlBarProps {
   onOpenPaddleWar: () => void;
   onOpenHighScores: () => void;
   onPlayIntro: () => void;
+  /** Requested graphics mode (the engine shows EGA while no pack is loaded). */
+  gfxMode: GfxMode;
+  /** The engine build has the HD exports. */
+  hdSupported: boolean;
+  /** An HD pack is live in the engine. */
+  hdPackLoaded: boolean;
+  onSetGfxMode: (mode: GfxMode) => void;
+  /** Temporary: load the engine's built-in debug pack at 4x. */
+  onHdDebugPack: () => void;
 }
 
 const GEM_COLORS = ['#FF5555', '#FFFF55', '#5555FF', '#55FF55'] as const;
@@ -100,7 +179,18 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   onOpenPaddleWar,
   onOpenHighScores,
   onPlayIntro,
+  gfxMode,
+  hdSupported,
+  hdPackLoaded,
+  onSetGfxMode,
+  onHdDebugPack,
 }) => {
+  const gfxProps: GfxControlProps = {
+    mode: gfxMode,
+    supported: hdSupported,
+    packLoaded: hdPackLoaded,
+    onSetMode: onSetGfxMode,
+  };
   const rewindPct =
     telemetry && telemetry.rewindMax > 0
       ? Math.round((telemetry.rewindDepth / telemetry.rewindMax) * 100)
@@ -172,6 +262,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                 {telemetry.ammo}A
               </span>
             )}
+            <GfxCycleButton {...gfxProps} />
             <button
               type="button"
               onClick={onTogglePause}
@@ -384,6 +475,26 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                 {telemetry?.speed ?? 1}x
               </button>
             </div>
+
+            <GfxSegmented {...gfxProps} />
+            {hdSupported && !hdPackLoaded && (
+              <div className="hidden sm:flex items-center gap-1">
+                <span
+                  className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-slate-400"
+                  title="HD and Split show the original EGA graphics until an HD pack is loaded"
+                >
+                  No HD pack
+                </span>
+                <button
+                  type="button"
+                  onClick={onHdDebugPack}
+                  title="Load the built-in debug pack (hue-shifted, gridded tiles and sprites) at 4x"
+                  className="px-1.5 py-0.5 rounded bg-[#FF55FF]/10 hover:bg-[#FF55FF]/20 border border-[#FF55FF]/30 text-[10px] font-mono text-[#FF55FF] transition cursor-pointer"
+                >
+                  Debug pack 4x
+                </button>
+              </div>
+            )}
 
             <div className="hidden sm:flex items-center bg-black/40 border border-white/10 rounded-lg p-0.5 text-[11px] font-mono">
               <button

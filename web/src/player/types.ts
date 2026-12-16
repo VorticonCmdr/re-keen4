@@ -188,7 +188,13 @@ export const SUPPORTED_KEY_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Keys owned by fixed UI shortcuts; they can never be bound to an action. */
-export const RESERVED_UI_CODES: ReadonlySet<string> = new Set(['F3', 'F5', 'F9', 'F11']);
+export const RESERVED_UI_CODES: ReadonlySet<string> = new Set([
+  'F2',
+  'F3',
+  'F5',
+  'F9',
+  'F11',
+]);
 
 const PRETTY_CODES: Record<string, string> = {
   ArrowLeft: 'Arrow Left',
