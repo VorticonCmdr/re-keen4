@@ -12,9 +12,11 @@ import type {
 import { webAudioStreamer } from './audioBridge';
 import {
   parseGfxState,
+  parseHdPick,
   parseHdResult,
   type GfxConfig,
   type GfxState,
+  type HdPick,
   type HdReport,
   type HdResult,
 } from './gfx';
@@ -533,4 +535,26 @@ export function hdReport(): HdReport | null {
   if (out === null) return null;
   const r = parseHdResult(out);
   return typeof r.name === 'string' && r.coverage ? (r as HdReport) : null;
+}
+
+/** True once the engine is loaded and its build can load pack files (hd_pack_*). */
+export function hdPackSupported(): boolean {
+  return hdExport('hd_pack_begin') !== null && hdExport('hd_pack_commit') !== null;
+}
+
+/** True once the engine is loaded and its build can answer inspect picks. */
+export function hdPickSupported(): boolean {
+  return hdExport('hd_pick_json') !== null;
+}
+
+/**
+ * Assets under a point of the picture, top-most first. `x` and `y` are CSS px
+ * relative to the canvas. Null when unsupported or the engine answers nonsense.
+ */
+export function hdPick(x: number, y: number): HdPick | null {
+  try {
+    return parseHdPick(callString('hd_pick_json', x, y));
+  } catch {
+    return null;
+  }
 }

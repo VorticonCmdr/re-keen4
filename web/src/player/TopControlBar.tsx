@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Bug,
+  Check,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -9,6 +10,7 @@ import {
   Gamepad,
   Gamepad2,
   HelpCircle,
+  Layers,
   LayoutList,
   Maximize2,
   Minimize2,
@@ -108,6 +110,169 @@ const GfxCycleButton: React.FC<GfxControlProps> = ({ mode, supported, packLoaded
   </button>
 );
 
+/** What the pack chip shows. */
+export interface PackChipInfo {
+  status: 'none' | 'loading' | 'loaded';
+  /** Pack name when loading or loaded. */
+  name: string | null;
+  scale: number;
+  /** Load progress, 0..100. */
+  percent: number;
+}
+
+export interface PackMenuEntry {
+  name: string;
+  current: boolean;
+}
+
+interface PackChipProps {
+  info: PackChipInfo;
+  packs: PackMenuEntry[];
+  dockOpen: boolean;
+  compact?: boolean;
+  onToggleDock: () => void;
+  onSelectPack: (name: string) => void;
+  onDebugPack: () => void;
+}
+
+const RING_R = 5.5;
+const RING_C = 2 * Math.PI * RING_R;
+
+const ProgressRing: React.FC<{ percent: number }> = ({ percent }) => (
+  <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 -rotate-90 shrink-0" aria-hidden>
+    <circle cx="7" cy="7" r={RING_R} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
+    <circle
+      cx="7"
+      cy="7"
+      r={RING_R}
+      fill="none"
+      stroke="#55FFFF"
+      strokeWidth="2"
+      strokeDasharray={RING_C}
+      strokeDashoffset={RING_C * (1 - Math.min(100, Math.max(0, percent)) / 100)}
+    />
+  </svg>
+);
+
+function chipLabel(info: PackChipInfo): string {
+  if (info.status === 'loading') return `${info.name ?? 'Pack'} ${info.percent}%`;
+  if (info.status === 'loaded') return `${info.name ?? 'HD pack'}${info.scale ? ` ${info.scale}x` : ''}`;
+  return 'No HD pack';
+}
+
+/**
+ * HD pack chip: the label opens or closes the graphics dock; the arrow opens a
+ * menu of the packs found plus the debug pack. Lives inside the toolbar header,
+ * so the header's focus guard keeps the game focused.
+ */
+const PackChip: React.FC<PackChipProps> = ({
+  info,
+  packs,
+  dockOpen,
+  compact = false,
+  onToggleDock,
+  onSelectPack,
+  onDebugPack,
+}) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [menuOpen]);
+
+  const label = chipLabel(info);
+  const tone =
+    info.status === 'loaded'
+      ? 'text-[#55FFFF] border-[#55FFFF]/30 bg-[#55FFFF]/10'
+      : 'text-slate-300 border-white/10 bg-white/5';
+  const title =
+    (info.status === 'none'
+      ? 'HD and Split show the original EGA graphics until an HD pack is loaded. '
+      : '') + `${dockOpen ? 'Close' : 'Open'} the HD graphics panel`;
+
+  return (
+    <div ref={rootRef} className="relative flex items-center shrink-0">
+      <button
+        type="button"
+        onClick={onToggleDock}
+        aria-pressed={dockOpen}
+        title={title}
+        className={`inline-flex items-center gap-1 border font-mono transition cursor-pointer hover:bg-white/10 ${tone} ${
+          compact
+            ? 'px-1.5 py-0.5 rounded text-[10px]'
+            : 'px-1.5 py-0.5 rounded-l text-[10px] border-r-0'
+        }`}
+      >
+        {info.status === 'loading' ? (
+          <ProgressRing percent={info.percent} />
+        ) : (
+          <Layers className="w-3 h-3 shrink-0" />
+        )}
+        <span className={`truncate ${compact ? 'max-w-[110px]' : 'max-w-[150px]'}`}>{label}</span>
+      </button>
+      {!compact && (
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          title="Choose an HD pack"
+          className={`px-1 py-0.5 rounded-r border font-mono text-[10px] transition cursor-pointer hover:bg-white/10 ${tone}`}
+        >
+          <ChevronDown className="w-3 h-3" />
+        </button>
+      )}
+      {menuOpen && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-1 z-40 min-w-[200px] max-h-[60vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0E131D] shadow-xl py-1 text-[11px] font-mono"
+        >
+          {packs.length === 0 ? (
+            <div className="px-3 py-1.5 text-slate-500">No packs in build/hdpacks/</div>
+          ) : (
+            packs.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                role="menuitemradio"
+                aria-checked={p.current}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSelectPack(p.name);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-1 text-left text-slate-200 hover:bg-white/10 cursor-pointer"
+              >
+                <span className="w-3 shrink-0">{p.current && <Check className="w-3 h-3 text-[#55FFFF]" />}</span>
+                <span className="truncate">{p.name}</span>
+              </button>
+            ))
+          )}
+          <div className="my-1 border-t border-white/10" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              onDebugPack();
+            }}
+            title="Built-in debug pack (hue-shifted, gridded tiles and sprites) at 4x"
+            className="w-full flex items-center gap-2 px-3 py-1 text-left text-[#FF55FF] hover:bg-white/10 cursor-pointer"
+          >
+            <span className="w-3 shrink-0" />
+            Debug pack 4x
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface TopControlBarProps {
   visible: boolean;
   expanded: boolean;
@@ -144,8 +309,13 @@ interface TopControlBarProps {
   /** An HD pack is live in the engine. */
   hdPackLoaded: boolean;
   onSetGfxMode: (mode: GfxMode) => void;
-  /** Temporary: load the engine's built-in debug pack at 4x. */
+  /** Loads the engine's built-in debug pack at 4x (dev aid). */
   onHdDebugPack: () => void;
+  packChip: PackChipInfo;
+  packMenu: PackMenuEntry[];
+  dockOpen: boolean;
+  onToggleDock: () => void;
+  onSelectPack: (name: string) => void;
 }
 
 const GEM_COLORS = ['#FF5555', '#FFFF55', '#5555FF', '#55FF55'] as const;
@@ -184,6 +354,11 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   hdPackLoaded,
   onSetGfxMode,
   onHdDebugPack,
+  packChip,
+  packMenu,
+  dockOpen,
+  onToggleDock,
+  onSelectPack,
 }) => {
   const gfxProps: GfxControlProps = {
     mode: gfxMode,
@@ -260,6 +435,19 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
               <span className="hidden sm:inline text-[10px] text-slate-500 mr-1">
                 {telemetry.score.toLocaleString()} pts · {Math.max(0, telemetry.lives)}L ·{' '}
                 {telemetry.ammo}A
+              </span>
+            )}
+            {hdSupported && (
+              <span className="hidden sm:flex">
+                <PackChip
+                  compact
+                  info={packChip}
+                  packs={packMenu}
+                  dockOpen={dockOpen}
+                  onToggleDock={onToggleDock}
+                  onSelectPack={onSelectPack}
+                  onDebugPack={onHdDebugPack}
+                />
               </span>
             )}
             <GfxCycleButton {...gfxProps} />
@@ -477,23 +665,15 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
             </div>
 
             <GfxSegmented {...gfxProps} />
-            {hdSupported && !hdPackLoaded && (
-              <div className="hidden sm:flex items-center gap-1">
-                <span
-                  className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-slate-400"
-                  title="HD and Split show the original EGA graphics until an HD pack is loaded"
-                >
-                  No HD pack
-                </span>
-                <button
-                  type="button"
-                  onClick={onHdDebugPack}
-                  title="Load the built-in debug pack (hue-shifted, gridded tiles and sprites) at 4x"
-                  className="px-1.5 py-0.5 rounded bg-[#FF55FF]/10 hover:bg-[#FF55FF]/20 border border-[#FF55FF]/30 text-[10px] font-mono text-[#FF55FF] transition cursor-pointer"
-                >
-                  Debug pack 4x
-                </button>
-              </div>
+            {hdSupported && (
+              <PackChip
+                info={packChip}
+                packs={packMenu}
+                dockOpen={dockOpen}
+                onToggleDock={onToggleDock}
+                onSelectPack={onSelectPack}
+                onDebugPack={onHdDebugPack}
+              />
             )}
 
             <div className="hidden sm:flex items-center bg-black/40 border border-white/10 rounded-lg p-0.5 text-[11px] font-mono">

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   applyAssist,
   applyAudioSettings,
@@ -10,6 +17,8 @@ import {
   getTelemetry,
   grantCheatItems,
   hdDebugPack,
+  hdPick,
+  hdPickSupported,
   hdSupported,
   hasVaultFilesInIdb,
   hotSwapGamemaps,
@@ -39,12 +48,14 @@ import { CheatDebugDrawer } from './CheatDebugDrawer';
 import { ControlsModal } from './ControlsModal';
 import { DisplayAudioModal } from './DisplayAudioModal';
 import { FileVaultOverlay, type LoadedFileSet } from './FileVaultOverlay';
+import { GraphicsDock, type PickState } from './GraphicsDock';
 import { LevelWarpModal } from './LevelWarpModal';
 import { SaveStateDrawer } from './SaveStateDrawer';
 import { SplitHandle } from './SplitHandle';
 import {
   GFX_MODE_LABEL,
   nextModeForToggle,
+  percentOf,
   readGfxLs,
   toggleSplit,
   writeGfxLs,
@@ -52,8 +63,14 @@ import {
   type GfxSettings,
   type GfxState,
 } from './gfx';
-import { TopControlBar, type ShortcutHints } from './TopControlBar';
+import {
+  TopControlBar,
+  type PackChipInfo,
+  type PackMenuEntry,
+  type ShortcutHints,
+} from './TopControlBar';
 import { TouchControls } from './TouchControls';
+import { useGraphicsPack } from './useGraphicsPack';
 import {
   CLASSIC_BINDINGS,
   DEFAULT_ASSIST_SETTINGS,
@@ -350,6 +367,10 @@ export function GameApp() {
   const hdAvailableRef = useRef(false);
   /** True while an HD pack load is in progress: keeps the graphics state poll running. */
   const hdPackBusyRef = useRef(false);
+  const [pickAvailable, setPickAvailable] = useState(false);
+  /** Inspect mode: clicks on the game list the assets under the cursor (not persisted). */
+  const [inspect, setInspect] = useState(false);
+  const [pick, setPick] = useState<PickState | null>(null);
 
   const [saveDrawerOpen, setSaveDrawerOpen] = useState(false);
   const [warpModalOpen, setWarpModalOpen] = useState(false);
@@ -480,9 +501,23 @@ export function GameApp() {
     [refreshGfxStateSoon],
   );
 
-  /** Temporary toolbar action: the engine's built-in debug pack at 4x. */
+  const getGfx = useCallback(() => gfxRef.current, []);
+  const graphicsPack = useGraphicsPack({
+    engineRunning,
+    hdAvailable,
+    getGfx,
+    updateGfx,
+    setHdPackBusy,
+    refreshGfxStateSoon,
+    showToast,
+  });
+  const { unload: unloadPack, refreshReport: refreshPackReport, refreshList: refreshPackList } =
+    graphicsPack;
+
+  /** Dev aid: the engine's built-in debug pack at 4x (replaces any loaded pack). */
   const handleHdDebugPack = useCallback(() => {
     if (!engineRunningRef.current) return;
+    unloadPack();
     setHdPackBusy(true);
     let ok = false;
     try {
@@ -492,8 +527,41 @@ export function GameApp() {
     }
     if (ok && gfxRef.current.mode === 'ega') updateGfx({ mode: 'hd' });
     showToast(ok ? 'Debug pack 4x loaded' : 'Could not load the debug pack');
-    void nextFrames(2).then(() => setHdPackBusy(false));
-  }, [setHdPackBusy, updateGfx, showToast]);
+    void nextFrames(2).then(() => {
+      setHdPackBusy(false);
+      refreshPackReport();
+    });
+  }, [unloadPack, setHdPackBusy, updateGfx, showToast, refreshPackReport]);
+
+  const toggleDock = useCallback(() => {
+    const open = !gfxRef.current.dockOpen;
+    updateGfx({ dockOpen: open });
+    if (!open) {
+      setInspect(false);
+      setPick(null);
+    }
+  }, [updateGfx]);
+
+  // Look for new packs whenever the dock opens.
+  useEffect(() => {
+    if (engineRunning && gfx.dockOpen) void refreshPackList();
+  }, [engineRunning, gfx.dockOpen, refreshPackList]);
+
+  /** Inspect click: CSS px relative to the canvas go to the engine; focus stays on the game. */
+  const handleInspectPointer = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const canvas = document.getElementById(CANVAS_ID);
+      if (!canvas) return;
+      const c = canvas.getBoundingClientRect();
+      const o = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - c.left;
+      const y = e.clientY - c.top;
+      setPick({ x, y, markerX: e.clientX - o.left, markerY: e.clientY - o.top, result: hdPick(x, y) });
+      focusCanvas();
+    },
+    [],
+  );
 
   // Auto-detect local Vite workspace assets. Anything that is not real game data
   // (e.g. the SPA fallback index.html of a production build) counts as unavailable.
@@ -619,6 +687,7 @@ export function GameApp() {
       const hdOk = hdSupported();
       hdAvailableRef.current = hdOk;
       setHdAvailable(hdOk);
+      setPickAvailable(hdPickSupported());
       refreshGfxStateSoon();
       showToast(
         applied.every(Boolean)
@@ -658,7 +727,9 @@ export function GameApp() {
       } catch {
         // Ignore transient lock frames
       }
-      if (gfxRef.current.mode === 'split' || hdPackBusyRef.current) pullGfxState();
+      if (gfxRef.current.mode === 'split' || gfxRef.current.dockOpen || hdPackBusyRef.current) {
+        pullGfxState();
+      }
     }, 66);
     return () => window.clearInterval(id);
   }, [engineRunning, pullGfxState]);
@@ -1058,6 +1129,36 @@ export function GameApp() {
     [runEngine],
   );
 
+  // HD pack chip in the toolbar.
+  const { progress: packProgress, loaded: packLoaded, report: packReport, packs: devPacks } =
+    graphicsPack;
+  const packChip = useMemo<PackChipInfo>(() => {
+    if (packProgress) {
+      return {
+        status: 'loading',
+        name: packProgress.pack,
+        scale: 0,
+        percent: percentOf(packProgress.done, packProgress.total),
+      };
+    }
+    if (packLoaded) {
+      return {
+        status: 'loaded',
+        name: packReport?.name || packLoaded.name,
+        scale: packLoaded.scale || gfxState?.scale || 0,
+        percent: 100,
+      };
+    }
+    if (gfxState?.packLoaded) {
+      return { status: 'loaded', name: gfxState.packName, scale: gfxState.scale, percent: 100 };
+    }
+    return { status: 'none', name: null, scale: 0, percent: 0 };
+  }, [packProgress, packLoaded, packReport, gfxState]);
+  const packMenu = useMemo<PackMenuEntry[]>(
+    () => devPacks.map((p) => ({ name: p.name, current: packLoaded?.name === p.name })),
+    [devPacks, packLoaded],
+  );
+
   /** Toolbar actions that do not open a dialog hand focus back to the game. */
   const refocusAfter = (fn: () => void) => () => {
     fn();
@@ -1138,61 +1239,109 @@ export function GameApp() {
             focusCanvas();
           }}
           onHdDebugPack={refocusAfter(handleHdDebugPack)}
+          packChip={packChip}
+          packMenu={packMenu}
+          dockOpen={gfx.dockOpen}
+          onToggleDock={refocusAfter(toggleDock)}
+          onSelectPack={(name) => {
+            void graphicsPack.loadPack(name);
+            focusCanvas();
+          }}
         />
       )}
 
-      {/* Game Stage Frame filling remaining space below the bar */}
-      <div
-        className={`relative flex-1 min-h-0 w-full flex items-center justify-center p-1 sm:p-2 transition-all ${
-          display.crtBezel ? 'sm:p-4' : ''
-        }`}
-      >
+      {/* Stage and the docked HD panel (right on wide screens, a bottom sheet below 768 px) */}
+      <div className="relative flex-1 min-h-0 w-full flex flex-col md:flex-row">
+        {/* Game Stage Frame filling remaining space below the bar */}
         <div
-          className={`relative w-full h-full max-w-[1440px] max-h-[900px] overflow-hidden flex items-center justify-center ${
-            display.crtBezel
-              ? 'rounded-2xl border border-white/12 bg-black shadow-[0_0_80px_rgba(0,0,0,0.9),inset_0_0_40px_rgba(0,0,0,0.6)]'
-              : 'bg-black'
+          className={`relative flex-1 min-h-0 min-w-0 flex items-center justify-center p-1 sm:p-2 transition-all ${
+            display.crtBezel ? 'sm:p-4' : ''
           }`}
         >
-          <canvas
-            id={CANVAS_ID}
-            tabIndex={0}
-            onClick={() => {
-              webAudioStreamer.resumeIfNeeded();
-              focusCanvas();
-            }}
-            className="w-full h-full block outline-none pixelated"
-          />
+          <div
+            className={`relative w-full h-full max-w-[1440px] max-h-[900px] overflow-hidden flex items-center justify-center ${
+              display.crtBezel
+                ? 'rounded-2xl border border-white/12 bg-black shadow-[0_0_80px_rgba(0,0,0,0.9),inset_0_0_40px_rgba(0,0,0,0.6)]'
+                : 'bg-black'
+            }`}
+          >
+            <canvas
+              id={CANVAS_ID}
+              tabIndex={0}
+              onClick={() => {
+                webAudioStreamer.resumeIfNeeded();
+                focusCanvas();
+              }}
+              className="w-full h-full block outline-none pixelated"
+            />
 
-          {/* EGA/HD split grip; the engine draws the divider line itself */}
-          {engineRunning &&
-            hdAvailable &&
-            gfx.mode === 'split' &&
-            (gfxState?.mode ?? 'split') === 'split' && (
-              <SplitHandle
-                state={gfxState}
-                split={gfx.split}
-                logicalWidth={telemetry?.frameWidth ?? null}
-                touchControls={touchEnabled}
-                onSplitChange={handleSplitChange}
-                onFocusCanvas={focusCanvas}
-              />
+            {/* EGA/HD split grip; the engine draws the divider line itself */}
+            {engineRunning &&
+              hdAvailable &&
+              gfx.mode === 'split' &&
+              (gfxState?.mode ?? 'split') === 'split' && (
+                <SplitHandle
+                  state={gfxState}
+                  split={gfx.split}
+                  logicalWidth={telemetry?.frameWidth ?? null}
+                  touchControls={touchEnabled}
+                  onSplitChange={handleSplitChange}
+                  onFocusCanvas={focusCanvas}
+                />
+              )}
+
+            {/* Inspect: clicks go to the pick, keys still go to the game */}
+            {engineRunning && inspect && (
+              <div
+                className="absolute inset-0 z-20 cursor-crosshair"
+                onPointerDown={handleInspectPointer}
+                title="Inspect: click to list the assets under the cursor"
+              >
+                {pick && (
+                  <span
+                    className="absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full border-2 border-[#FF55FF] shadow-[0_0_6px_#FF55FF] pointer-events-none"
+                    style={{ left: pick.markerX, top: pick.markerY }}
+                  />
+                )}
+              </div>
             )}
 
-          {/* Optional CRT Scanlines & Vignette */}
-          {display.crtScanlines && (
-            <div className="crt-scanlines absolute inset-0 pointer-events-none opacity-80" />
-          )}
-          {display.crtBezel && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle at center, transparent 68%, rgba(0,0,0,0.48) 100%)',
-              }}
-            />
-          )}
+            {/* Optional CRT Scanlines & Vignette */}
+            {display.crtScanlines && (
+              <div className="crt-scanlines absolute inset-0 pointer-events-none opacity-80" />
+            )}
+            {display.crtBezel && (
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(circle at center, transparent 68%, rgba(0,0,0,0.48) 100%)',
+                }}
+              />
+            )}
+          </div>
         </div>
+
+        {engineRunning && gfx.dockOpen && (
+          <GraphicsDock
+            pack={graphicsPack}
+            hdAvailable={hdAvailable}
+            gfxState={gfxState}
+            highlightFallbacks={gfx.highlightFallbacks}
+            onHighlightFallbacks={(on) => updateGfx({ highlightFallbacks: on })}
+            inspect={inspect}
+            pickSupported={pickAvailable}
+            onToggleInspect={() => {
+              setInspect((v) => !v);
+              setPick(null);
+            }}
+            pick={pick}
+            onLoadDebugPack={handleHdDebugPack}
+            onClose={toggleDock}
+            onFocusCanvas={focusCanvas}
+            onToast={showToast}
+          />
+        )}
       </div>
 
       {/* Subtle status toast */}
