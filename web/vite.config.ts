@@ -100,7 +100,10 @@ function keen4AssetsPlugin(): Plugin {
 // HD packs (dev server only): /@keen4-hdpack/
 // ---------------------------------------------------------------------------
 
-const HDPACK_ROOT = path.resolve(__dirname, '../build/hdpacks');
+const HDPACK_ROOTS = [
+  path.resolve(__dirname, '../hdpacks'),
+  path.resolve(__dirname, '../build/hdpacks'),
+];
 const HDPACK_EVENT = 'ck4:hd-changed';
 
 type HdPackFile = { path: string; size: number; mtimeMs: number };
@@ -187,24 +190,28 @@ function walkHdPack(dir: string, rel: string, out: HdPackFile[], abs: Map<string
 function buildHdPackIndex(): HdPackIndex {
   const packs: HdPackListing[] = [];
   const files = new Map<string, string>();
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(HDPACK_ROOT, { withFileTypes: true });
-  } catch {
-    return { packs, files };
-  }
-  for (const e of entries) {
-    if (!e.isDirectory() || hdIgnoredName(e.name)) continue;
-    const dir = path.join(HDPACK_ROOT, e.name);
-    const list: HdPackFile[] = [];
-    const abs = new Map<string, string>();
-    walkHdPack(dir, '', list, abs);
-    const manifest = hdManifestPlace(list);
-    if (!manifest) continue;
-    list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-    const mtimeMs = list.reduce((m, f) => Math.max(m, f.mtimeMs), 0);
-    packs.push({ name: e.name, mtimeMs, files: list, manifest });
-    for (const [rel, full] of abs) files.set(`${e.name}/${rel}`, full);
+  const seen = new Set<string>();
+  for (const root of HDPACK_ROOTS) {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(root, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const e of entries) {
+      if (!e.isDirectory() || hdIgnoredName(e.name) || seen.has(e.name)) continue;
+      const dir = path.join(root, e.name);
+      const list: HdPackFile[] = [];
+      const abs = new Map<string, string>();
+      walkHdPack(dir, '', list, abs);
+      const manifest = hdManifestPlace(list);
+      if (!manifest) continue;
+      seen.add(e.name);
+      list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      const mtimeMs = list.reduce((m, f) => Math.max(m, f.mtimeMs), 0);
+      packs.push({ name: e.name, mtimeMs, files: list, manifest });
+      for (const [rel, full] of abs) files.set(`${e.name}/${rel}`, full);
+    }
   }
   packs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return { packs, files };
@@ -275,25 +282,34 @@ function hdPackPlugin(): Plugin {
       };
       server.middlewares.use('/@keen4-hdpack', middleware);
 
-      // Live reload. The root lies outside the Vite root and may not exist
+      // Live reload. The roots lie outside the Vite root and may not exist
       // yet. chokidar 3 does not notice a watched path that is created later,
       // so until it exists, check every 2 s and attach the watch then.
-      if (fs.existsSync(HDPACK_ROOT)) {
-        server.watcher.add(HDPACK_ROOT);
-      } else {
-        const poll = setInterval(() => {
-          if (!fs.existsSync(HDPACK_ROOT)) return;
-          clearInterval(poll);
-          index = buildHdPackIndex();
-          server.watcher.add(HDPACK_ROOT);
-        }, 2000);
-        poll.unref();
-        server.httpServer?.once('close', () => clearInterval(poll));
+      for (const root of HDPACK_ROOTS) {
+        if (fs.existsSync(root)) {
+          server.watcher.add(root);
+        } else {
+          const poll = setInterval(() => {
+            if (!fs.existsSync(root)) return;
+            clearInterval(poll);
+            index = buildHdPackIndex();
+            server.watcher.add(root);
+          }, 2000);
+          poll.unref();
+          server.httpServer?.once('close', () => clearInterval(poll));
+        }
       }
+      const relativeToPackRoot = (target: string): string | null => {
+        for (const root of HDPACK_ROOTS) {
+          const rel = path.relative(root, target);
+          if (!rel.startsWith('..') && !path.isAbsolute(rel)) return rel;
+        }
+        return null;
+      };
       const pending = new Map<string, ReturnType<typeof setTimeout>>();
       const onFsEvent = (kind: 'change' | 'add' | 'unlink', file: string) => {
-        const rel = path.relative(HDPACK_ROOT, file);
-        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return;
+        const rel = relativeToPackRoot(file);
+        if (!rel) return;
         const parts = rel.split(path.sep);
         if (parts.length < 2 || parts.some(hdIgnoredName)) return;
         if (!hdServedFile(parts[parts.length - 1])) return;
@@ -317,8 +333,7 @@ function hdPackPlugin(): Plugin {
       server.watcher.on('unlink', (f) => onFsEvent('unlink', f));
       // A removed or added folder changes which packs exist.
       const onDir = (dir: string) => {
-        const rel = path.relative(HDPACK_ROOT, dir);
-        if (rel.startsWith('..') || path.isAbsolute(rel)) return;
+        if (relativeToPackRoot(dir) === null) return;
         index = buildHdPackIndex();
       };
       server.watcher.on('addDir', onDir);
