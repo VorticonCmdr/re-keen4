@@ -2,6 +2,7 @@ pub mod actors_mod10;
 pub mod actors_mod11;
 pub mod actors_mod12;
 pub mod attract;
+pub mod hd;
 pub mod keen;
 pub mod obj;
 pub mod physics;
