@@ -11,16 +11,25 @@ export interface GfxSettings {
   split: number;
   highlightFallbacks: boolean;
   selectedPack: string | null;
+  /**
+   * Where `selectedPack` came from: the dev server, or a pack the user picked
+   * (kept in IndexedDB). Decides which one loads after launch when both exist.
+   */
+  packSource: GfxPackSource | null;
   seenFirstPack: boolean;
   /** The graphics dock (pack panel) is open. */
   dockOpen: boolean;
 }
+
+export type GfxPackSource = 'dev' | 'folder-handle' | 'files' | 'zip';
+export const GFX_PACK_SOURCES: readonly GfxPackSource[] = ['dev', 'folder-handle', 'files', 'zip'];
 
 export const DEFAULT_GFX_SETTINGS: GfxSettings = {
   mode: 'ega',
   split: 0.5,
   highlightFallbacks: false,
   selectedPack: null,
+  packSource: null,
   seenFirstPack: false,
   dockOpen: false,
 };
@@ -128,6 +137,10 @@ export function sanitizeGfxSettings(raw: unknown): GfxSettings {
       typeof o.highlightFallbacks === 'boolean' ? o.highlightFallbacks : d.highlightFallbacks,
     selectedPack:
       typeof o.selectedPack === 'string' && o.selectedPack.length > 0 ? o.selectedPack : null,
+    packSource:
+      typeof o.packSource === 'string' && (GFX_PACK_SOURCES as readonly string[]).includes(o.packSource)
+        ? (o.packSource as GfxPackSource)
+        : null,
     seenFirstPack: typeof o.seenFirstPack === 'boolean' ? o.seenFirstPack : d.seenFirstPack,
     dockOpen: typeof o.dockOpen === 'boolean' ? o.dockOpen : d.dockOpen,
   };

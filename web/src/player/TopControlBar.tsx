@@ -3,9 +3,11 @@ import {
   Bookmark,
   Bug,
   Check,
+  FileArchive,
   ChevronDown,
   ChevronUp,
   Compass,
+  FolderOpen,
   FolderSync,
   Gamepad,
   Gamepad2,
@@ -125,9 +127,20 @@ export interface PackMenuEntry {
   current: boolean;
 }
 
+/** Other pack sources, offered in the chip menu. */
+export interface PackChipActions {
+  /** Opens a folder (picker or webkitdirectory input); null where the browser has neither. */
+  onOpenFolder: (() => void) | null;
+  onOpenZip: () => void;
+  /** A remembered folder that needs a click to be read again. */
+  reconnectName: string | null;
+  onReconnect: () => void;
+}
+
 interface PackChipProps {
   info: PackChipInfo;
   packs: PackMenuEntry[];
+  actions: PackChipActions;
   dockOpen: boolean;
   compact?: boolean;
   onToggleDock: () => void;
@@ -176,6 +189,7 @@ const PackChip: React.FC<PackChipProps> = ({
   onToggleDock,
   onSelectPack,
   onDebugPack,
+  actions,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,11 +245,51 @@ const PackChip: React.FC<PackChipProps> = ({
           <ChevronDown className="w-3 h-3" />
         </button>
       )}
+      {actions.reconnectName && (
+        <button
+          type="button"
+          onClick={actions.onReconnect}
+          title={`Allow reading the HD pack folder ${actions.reconnectName} again`}
+          className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#FFFF55]/40 bg-[#FFFF55]/10 text-[#FFFF55] font-mono text-[10px] cursor-pointer hover:bg-[#FFFF55]/20"
+        >
+          <FolderOpen className="w-3 h-3 shrink-0" />
+          <span className="truncate max-w-[140px]">Reconnect folder {actions.reconnectName}</span>
+        </button>
+      )}
       {menuOpen && (
         <div
           role="menu"
           className="absolute right-0 top-full mt-1 z-40 min-w-[200px] max-h-[60vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0E131D] shadow-xl py-1 text-[11px] font-mono"
         >
+          {actions.onOpenFolder && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                actions.onOpenFolder?.();
+              }}
+              title="Load an HD pack folder from your disk"
+              className="w-full flex items-center gap-2 px-3 py-1 text-left text-slate-200 hover:bg-white/10 cursor-pointer"
+            >
+              <FolderOpen className="w-3 h-3 shrink-0" />
+              Open folder…
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              actions.onOpenZip();
+            }}
+            title="Load an HD pack from a .zip file"
+            className="w-full flex items-center gap-2 px-3 py-1 text-left text-slate-200 hover:bg-white/10 cursor-pointer"
+          >
+            <FileArchive className="w-3 h-3 shrink-0" />
+            Open .zip…
+          </button>
+          <div className="my-1 border-t border-white/10" />
           {packs.length === 0 ? (
             <div className="px-3 py-1.5 text-slate-500">No packs in build/hdpacks/</div>
           ) : (
@@ -322,6 +376,7 @@ interface TopControlBarProps {
   dockOpen: boolean;
   onToggleDock: () => void;
   onSelectPack: (name: string) => void;
+  packActions: PackChipActions;
 }
 
 const GEM_COLORS = ['#FF5555', '#FFFF55', '#5555FF', '#55FF55'] as const;
@@ -365,6 +420,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   dockOpen,
   onToggleDock,
   onSelectPack,
+  packActions,
 }) => {
   const gfxProps: GfxControlProps = {
     mode: gfxMode,
@@ -453,6 +509,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                   onToggleDock={onToggleDock}
                   onSelectPack={onSelectPack}
                   onDebugPack={onHdDebugPack}
+                  actions={packActions}
                 />
               </span>
             )}
@@ -679,6 +736,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                 onToggleDock={onToggleDock}
                 onSelectPack={onSelectPack}
                 onDebugPack={onHdDebugPack}
+                actions={packActions}
               />
             )}
 

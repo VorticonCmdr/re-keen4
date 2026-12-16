@@ -72,7 +72,8 @@ npm run dev
 Open <http://localhost:5173/game.html> and launch. The player loads the pack you used
 last, or, if there is none, the most recently changed folder in `build/hdpacks/`. To pick
 another one, use the pack chip in the toolbar (the arrow opens a list) or the **Packs**
-list in the graphics panel.
+list in the graphics panel. Without the dev server, open the pack folder or a zip of it
+from the same places, or drop it on the game (see [loading a pack](#loading-a-pack)).
 
 Now paint. Each time you save a PNG inside `build/hdpacks/my-pack/`, the running game
 picks up that one file within a fraction of a second, in every open browser tab. The
@@ -125,9 +126,12 @@ to the original.
 
 ## Pack format
 
-A pack is a folder. For the dev server it is a folder directly inside `build/hdpacks/`
-that contains a `pack.json`; the folder name is how the player knows the pack. Every
-other file is optional.
+A pack is a folder, or a zip of one. For the dev server it is a folder directly inside
+`build/hdpacks/`; the folder name is how the player knows the pack. Every file is
+optional, `pack.json` included: the player finds `pack.json` at the top of the folder or
+up to two folders down and treats that folder as the pack; without one, it takes the
+folder that holds the sheets or asset folders and the engine infers the scale (the panel
+says "no pack.json: scale inferred"). See [loading a pack](#loading-a-pack).
 
 ```text
 my-pack/
@@ -154,7 +158,7 @@ my-pack/
 | `name` | no | Shown in the player. The template writes `"My HD pack"` |
 | `author` | no | Shown in the player |
 | `palette` | no | 16 colours as `"#rrggbb"`, in EGA colour order (see below) |
-| `spriteMargin` | no | Not available yet. Any value other than 0 gives a warning and is ignored |
+| `spriteMargin` | no | Whole number of original pixels from 0 to 16 (default 0): room around every sprite for outlines, glow or shadow, see [sprite margin](#sprite-margin). Another value is an error and sprites load with margin 0 |
 
 Other keys produce a warning and are ignored.
 
@@ -242,6 +246,23 @@ should have.
 
 All scales from 2 to 6 work for hand-made packs. The example generator makes 2x, 3x, 4x
 and 6x only.
+
+### Sprite margin
+
+With `"spriteMargin": M` (1 to 16 original pixels) in `pack.json`, a sprite file may be
+either its plain size or padded by M original pixels on every side: `(w + 2M) × (h + 2M)`
+times the scale. A padded sprite is drawn M pixels up and left of its original box, so
+the original box stays exactly where it was, and the border is clipped only by the edge
+of the screen. Paint outlines, glow or shadow into the border and keep it transparent
+where nothing should show. Both sizes can be mixed in one pack. A padded sprite whose
+centre still equals the original and whose border is fully transparent counts as not
+replaced.
+
+`npm run hdpack -- template ... --sprite-margin M` writes `"spriteMargin": M` and exports
+every sprite padded with a transparent border. Changing `spriteMargin` while the game
+runs makes the player load the whole pack again.
+
+Hitboxes do not change: a glow in the margin is only paint.
 
 ### Fonts
 
@@ -333,7 +354,9 @@ The panel groups messages by code; `validate` prints them by severity. The codes
 | `translucent` | warning | See-through pixels in an opaque class; drawn over black |
 | `extra-cells` | warning | Painted cells after the last tile of a sheet |
 | `interlaced` | warning | Interlaced sheet; save without interlacing to load with less memory |
-| `unknown-file`, `manifest-key`, `sprite-margin` | warning | A file or key the format does not know; ignored |
+| `sprite-margin` | error | `spriteMargin` is not a whole number from 0 to 16; sprites load with margin 0 |
+| `unknown-file`, `manifest-key` | warning | A file or key the format does not know; ignored |
+| `manifest-sprite-margin` | warning | `spriteMargin` changed after sprites were loaded at the old size; reload the pack |
 | `missing-asset` | warning | That number has no art in the game data and is never drawn |
 | `untouched` | info | How many cells of a sheet equal the original and are ignored |
 | `scale-inferred` | info | No scale in `pack.json`; taken from the first image |
@@ -474,8 +497,8 @@ does not take the keyboard away from it.
 
 | Section | Content |
 |---|---|
-| Packs | The folders found in `build/hdpacks/`, with file count and last change. Click one to load it. **Refresh** looks again. **Debug pack 4x** loads a built-in pack with recoloured, gridded tiles and sprites |
-| Loaded pack | Name, author, scale. **Reload** reads the pack from disk again; **Unload** goes back to EGA |
+| Packs | **Open folder…** and **Open .zip…** (see [loading a pack](#loading-a-pack)). Below them the folders the dev server finds in `build/hdpacks/`, with file count and last change; click one to load it. **Refresh** looks again. **Debug pack 4x** loads a built-in pack with recoloured, gridded tiles and sprites |
+| Loaded pack | Name, author, scale, and where the pack came from ("folder, live reload on", "zip", "dev server"). **Reload** reads the pack again; **Unload** goes back to EGA and forgets a remembered folder or zip |
 | Coverage | Replaced / total per class |
 | Performance | Memory for the decoded art and the HD frame; render, copy and frame times |
 | Live reload | The last file change and its result |
@@ -484,6 +507,38 @@ does not take the keyboard away from it.
 
 If a pack load crashes or hangs the page, the next launch does not load it
 automatically; the panel says so, and you can still load it by hand.
+
+### Loading a pack
+
+The dev server is one way to load a pack. The others work in a production build and in
+every browser:
+
+| How | Where | Live reload |
+|---|---|---|
+| **Open folder…** (panel, or the arrow next to the pack chip) | Chrome and Edge open the system folder picker. Other browsers that can upload folders open a folder upload dialog instead; the button is hidden where neither exists | With the folder picker: yes. With a folder upload: no, the files are copied |
+| **Open .zip…** | Every browser | No |
+| Drag and drop a folder or a `.zip` onto the game while it runs | Every browser. In Chrome and Edge a dropped folder gets live reload like the folder picker | As above |
+
+- A zip may contain the pack folder itself, as the macOS Finder's "Compress" makes it
+  (`__MACOSX/` and `._` files are ignored). Stored and deflated entries are read;
+  zip64 archives, encrypted entries and other compression methods are refused with a
+  message. Limits: 6000 entries, 64 MB per file unpacked, 512 MB in all.
+- Dropping single PNG files does nothing but say "drop the pack folder or a zip, not
+  single images". Dropping anything on the page while the game runs never navigates away.
+- **Live reload from a folder** works by polling: `pack.json` and the sheets are checked
+  every second, the other files 32 per second in turn (only while the tab is visible,
+  and once more at once when you come back to it); added and removed files are noticed
+  within a second. A file counts as changed once its size and date stay the same for
+  two checks in a row, so a file still being saved is not read half-way. In a large pack
+  a change to a single sprite can therefore take several seconds to show; the dev server
+  is faster.
+- **The last pack you opened is remembered** in the browser (IndexedDB): a zip as it is,
+  an uploaded folder as a copy, a picked folder as a reference to the folder. After a
+  reload it loads again by itself. A referenced folder may need your permission again:
+  clicking Launch asks for it, and a **Reconnect folder** chip in the toolbar does the
+  same later. If the folder was moved or deleted, the panel offers to forget it.
+  **Unload** forgets the remembered pack.
+- If a remembered pack and dev-server packs both exist, the one you used last loads.
 
 ### Desktop build
 
@@ -502,12 +557,13 @@ in the browser. `--hd-debug <2..6>` loads the debug pack instead.
 - **Not replaceable:** font 2 (the story crawl font) and pictures 98..102, which only
   appear in the computed intro effects. The intro (the zooming logo and the story crawl)
   is drawn from EGA art and scaled up. When the intro dissolves into the title screen,
-  the title picture switches from EGA to HD at the end.
-- **Sizes are fixed.** Sprites cannot extend beyond their original box (no outlines or
-  glow outside it yet), glyphs keep their widths, tiles their cells.
-- **Loading:** only folders in `build/hdpacks/` through the dev server (`npm run dev`).
-  A production build (`npm run build`) has no packs. Loading a zip, choosing a folder or
-  dropping files on the page is not available yet.
+  the pixels it reveals come from your HD title picture (`pics/103.png`), so the title
+  does not pop from EGA to HD at the end.
+- **Sizes are fixed,** except for the optional [sprite margin](#sprite-margin): glyphs
+  keep their widths, tiles their cells, and sprites their box plus at most 16 original
+  pixels of margin on each side.
+- **Live reload** needs the dev server or a folder opened with the folder picker
+  (Chrome, Edge). Zips and uploaded folders load once; open them again after a change.
 - **Memory:** the example 4x pack takes about 97 MB decoded; a full 6x pack takes about
   2.25 times as much and needs a desktop-class machine. The panel shows the figure.
 - A 6x picture on a normal-density screen is shown smaller than it was drawn and may

@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Copy,
   Crosshair,
+  FileArchive,
+  FolderOpen,
   Layers,
   RefreshCw,
   Trash2,
@@ -54,6 +56,9 @@ interface GraphicsDockProps {
   onToggleInspect: () => void;
   pick: PickState | null;
   onLoadDebugPack: () => void;
+  /** Opens a pack folder; null where the browser cannot pick folders. */
+  onOpenFolder: (() => void) | null;
+  onOpenZip: () => void;
   onClose: () => void;
   onFocusCanvas: () => void;
   onToast: (msg: string) => void;
@@ -72,6 +77,22 @@ const TIME_CLASS: Record<TimeLevel, string> = {
   bad: 'text-[#FF5555]',
   none: 'text-slate-500',
 };
+
+/** "folder, live reload on" / "zip" / "dev server". */
+function sourceText(kind: string, live: boolean): string {
+  switch (kind) {
+    case 'dev':
+      return live ? 'dev server, live reload on' : 'dev server';
+    case 'folder-handle':
+      return live ? 'folder, live reload on' : 'folder';
+    case 'files':
+      return 'folder (copied, no live reload)';
+    case 'zip':
+      return 'zip';
+    default:
+      return kind;
+  }
+}
 
 const CHANGE_CLASS = { ok: 'text-[#55FF55]', warning: 'text-[#FFFF55]', error: 'text-[#FF5555]' };
 
@@ -125,6 +146,8 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
   onToggleInspect,
   pick,
   onLoadDebugPack,
+  onOpenFolder,
+  onOpenZip,
   onClose,
   onFocusCanvas,
   onToast,
@@ -219,6 +242,28 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
           </p>
         )}
 
+        {pack.storedFolder && (
+          <div className="mx-3 my-2 px-2 py-1.5 rounded bg-[#FFFF55]/10 border border-[#FFFF55]/30 text-[#FFFF55]">
+            <p>
+              {pack.storedFolder.state === 'missing'
+                ? `Folder ${pack.storedFolder.name} was not found (moved, renamed or deleted).`
+                : `Folder ${pack.storedFolder.name} needs your permission to be read again.`}
+            </p>
+            <div className="mt-1 flex gap-1.5">
+              {pack.storedFolder.state === 'prompt' && (
+                <button type="button" onClick={act(pack.reconnectFolder)} className={smallBtn}>
+                  <FolderOpen className="w-3 h-3" />
+                  Reconnect folder
+                </button>
+              )}
+              <button type="button" onClick={act(pack.forgetStored)} className={smallBtn}>
+                <Trash2 className="w-3 h-3" />
+                Forget the folder
+              </button>
+            </div>
+          </div>
+        )}
+
         {progress && (
           <Section title="Loading">
             <div className="flex justify-between text-slate-200">
@@ -251,10 +296,35 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
             </button>
           }
         >
+          <div className="flex flex-wrap gap-1.5 mb-1.5">
+            {onOpenFolder && (
+              <button
+                type="button"
+                disabled={!pack.canLoad}
+                onClick={act(onOpenFolder)}
+                title="Load an HD pack folder from your disk"
+                className={smallBtn}
+              >
+                <FolderOpen className="w-3 h-3" />
+                Open folder…
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!pack.canLoad}
+              onClick={act(onOpenZip)}
+              title="Load an HD pack from a .zip file"
+              className={smallBtn}
+            >
+              <FileArchive className="w-3 h-3" />
+              Open .zip…
+            </button>
+          </div>
+          <p className="mb-1.5 text-[10px] text-slate-500">You can also drop a pack folder or .zip on the game.</p>
           {pack.packs.length === 0 ? (
             <p className="text-slate-500">
-              No packs found. With the dev server, packs are the folders in build/hdpacks/ (make one
-              with npm run hdpack -- template).
+              No dev-server packs. With the dev server, packs are the folders in build/hdpacks/ (make
+              one with npm run hdpack -- template).
             </p>
           ) : (
             <ul className="flex flex-col gap-0.5">
@@ -272,7 +342,12 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
                       }`}
                     >
                       <span className="w-3 shrink-0">{current && <Check className="w-3 h-3" />}</span>
-                      <span className="flex-1 truncate">{p.name}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate">{p.name}</span>
+                        {p.manifest === 'none' && (
+                          <span className="block text-[10px] text-[#FFFF55]">no pack.json: scale inferred</span>
+                        )}
+                      </span>
                       <span className="text-[10px] text-slate-500 shrink-0">
                         {p.files.length} files · {timeAgo(p.mtimeMs)}
                       </span>
@@ -327,7 +402,18 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
               <dt className="text-slate-500">Author</dt>
               <dd className="truncate">{report?.author || '–'}</dd>
               <dt className="text-slate-500">Scale</dt>
-              <dd>{scale ? `${scale}x` : '–'}</dd>
+              <dd>
+                {scale ? `${scale}x` : '–'}
+                {loaded?.inferred && <span className="text-[#FFFF55]"> (no pack.json: inferred)</span>}
+              </dd>
+              {loaded && (
+                <>
+                  <dt className="text-slate-500">Source</dt>
+                  <dd data-testid="hd-pack-source" className="truncate">
+                    {sourceText(loaded.kind, loaded.live)}
+                  </dd>
+                </>
+              )}
             </dl>
           ) : (
             <p className="text-slate-500">No HD pack loaded: HD and Split show EGA.</p>
@@ -397,7 +483,11 @@ export const GraphicsDock: React.FC<GraphicsDockProps> = ({
             </p>
           ) : (
             <p className="text-slate-500">
-              {loaded ? 'Save a file of the pack to see it here.' : 'Works for packs from the dev server.'}
+              {loaded?.live
+                ? 'Save a file of the pack to see it here.'
+                : loaded
+                  ? 'Not for this source: open the folder (Chrome, Edge) or use the dev server.'
+                  : 'Works for folders opened with Open folder… (Chrome, Edge) and dev-server packs.'}
             </p>
           )}
         </Section>

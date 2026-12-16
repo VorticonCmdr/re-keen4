@@ -104,7 +104,43 @@ const HDPACK_ROOT = path.resolve(__dirname, '../build/hdpacks');
 const HDPACK_EVENT = 'ck4:hd-changed';
 
 type HdPackFile = { path: string; size: number; mtimeMs: number };
-type HdPackListing = { name: string; mtimeMs: number; files: HdPackFile[] };
+/** Where pack.json is: top of the folder, one folder down, or nowhere (layout recognised, scale inferred). */
+type HdManifestPlace = 'root' | 'nested' | 'none';
+type HdPackListing = { name: string; mtimeMs: number; files: HdPackFile[]; manifest: HdManifestPlace };
+
+/** Tile class names and the aliases the engine accepts (also as sheet names). */
+const HD_TILE_NAMES = ['tile16', 'tiles16', 'tile16s', 'tile16m', 'tiles16m', 'tile16ms', 'tile8', 'tiles8', 'tile8s', 'tile8m', 'tiles8m', 'tile8ms'];
+const HD_SHEETS = new Set(HD_TILE_NAMES.map((n) => `${n}.png`));
+const HD_ASSET_DIRS = new Set([
+  ...HD_TILE_NAMES,
+  ...['sprites', 'sprite', 'pics', 'pic', 'pictures', 'picture', 'picm', 'picms', 'fonts', 'font'],
+]);
+
+/**
+ * Whether a folder under build/hdpacks is a pack: pack.json at its top or one
+ * folder down, or else a recognisable layout (a sheet or a PNG in an asset
+ * folder, at the top or one folder down). Null: not a pack, not listed.
+ */
+function hdManifestPlace(files: readonly HdPackFile[]): HdManifestPlace | null {
+  let nested = false;
+  let layout = false;
+  for (const f of files) {
+    const parts = f.path.split('/');
+    const base = parts[parts.length - 1].toLowerCase();
+    if (parts.length === 1 && base === 'pack.json') return 'root';
+    if (parts.length === 2 && base === 'pack.json') nested = true;
+    if (parts.length <= 2 && HD_SHEETS.has(base)) layout = true;
+    if (
+      parts.length >= 2 &&
+      parts.length <= 3 &&
+      HD_ASSET_DIRS.has(parts[parts.length - 2].toLowerCase()) &&
+      base.endsWith('.png')
+    ) {
+      layout = true;
+    }
+  }
+  return nested ? 'nested' : layout ? 'none' : null;
+}
 
 /** A directory entry name that never belongs to a pack. */
 function hdIgnoredName(name: string): boolean {
@@ -160,19 +196,14 @@ function buildHdPackIndex(): HdPackIndex {
   for (const e of entries) {
     if (!e.isDirectory() || hdIgnoredName(e.name)) continue;
     const dir = path.join(HDPACK_ROOT, e.name);
-    let manifest: fs.Stats;
-    try {
-      manifest = fs.lstatSync(path.join(dir, 'pack.json'));
-    } catch {
-      continue;
-    }
-    if (!manifest.isFile()) continue;
     const list: HdPackFile[] = [];
     const abs = new Map<string, string>();
     walkHdPack(dir, '', list, abs);
+    const manifest = hdManifestPlace(list);
+    if (!manifest) continue;
     list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const mtimeMs = list.reduce((m, f) => Math.max(m, f.mtimeMs), 0);
-    packs.push({ name: e.name, mtimeMs, files: list });
+    packs.push({ name: e.name, mtimeMs, files: list, manifest });
     for (const [rel, full] of abs) files.set(`${e.name}/${rel}`, full);
   }
   packs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

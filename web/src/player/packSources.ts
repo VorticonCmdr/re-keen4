@@ -9,9 +9,38 @@
  */
 
 export type PackFile = { path: string; size: number; mtimeMs: number };
-export type PackListing = { name: string; mtimeMs: number; files: PackFile[] };
+/**
+ * Where the dev server found pack.json: at the top of the folder, one folder
+ * down, or nowhere (a recognisable layout; the engine infers the scale).
+ */
+export type PackManifestPlace = 'root' | 'nested' | 'none';
+export type PackListing = {
+  name: string;
+  mtimeMs: number;
+  files: PackFile[];
+  /** Dev-server listings only; absent from older servers (means 'root'). */
+  manifest?: PackManifestPlace;
+};
 export type PackChangeKind = 'change' | 'add' | 'unlink';
 export type PackChangeEvent = { pack: string; path: string; kind: PackChangeKind };
+
+/** Where a pack comes from. */
+export type PackSourceKind = 'dev' | 'folder-handle' | 'files' | 'zip';
+
+/**
+ * One pack, wherever it lives. Paths are the source's own ('/'-separated,
+ * relative to what the user picked, a wrapping folder included); detectPackRoot
+ * finds the pack inside them.
+ */
+export interface PackSource {
+  kind: PackSourceKind;
+  /** Shown to the user: folder or zip name, or the dev pack's folder name. */
+  name: string;
+  list(): Promise<PackFile[]>;
+  read(path: string, signal?: AbortSignal): Promise<Uint8Array>;
+  /** Live reload: reports changed, added and removed files; returns an unsubscribe. */
+  watch?(cb: (changes: { path: string; kind: PackChangeKind }[]) => void): () => void;
+}
 
 /** The receiving end of a pack load (the wasm hd_pack_* exports, wrapped). */
 export interface PackSink {
@@ -36,9 +65,26 @@ export type LoadPackOptions = {
 const ENDPOINT = '/@keen4-hdpack/';
 const HD_CHANGED_EVENT = 'ck4:hd-changed';
 
+/** Asset folder names and their aliases, as the engine accepts them, by canonical name. */
+const PACK_DIR_ALIASES: Record<string, string> = {
+  tile16: 'tile16', tiles16: 'tile16', tile16s: 'tile16',
+  tile16m: 'tile16m', tiles16m: 'tile16m', tile16ms: 'tile16m',
+  tile8: 'tile8', tiles8: 'tile8', tile8s: 'tile8',
+  tile8m: 'tile8m', tiles8m: 'tile8m', tile8ms: 'tile8m',
+  sprites: 'sprites', sprite: 'sprites',
+  pics: 'pics', pic: 'pics', pictures: 'pics', picture: 'pics',
+  picm: 'picm', picms: 'picm',
+  fonts: 'fonts', font: 'fonts',
+};
 /** Top-level names a pack may contain; anything else first is a wrapping pack-root folder. */
-const PACK_DIRS = new Set(['tile16', 'tile16m', 'tile8', 'tile8m', 'sprites', 'pics', 'picm', 'fonts']);
-const PACK_ROOT_FILES = new Set(['pack.json', 'tile16.png', 'tile16m.png', 'tile8.png', 'tile8m.png']);
+const PACK_DIRS = new Set(Object.keys(PACK_DIR_ALIASES));
+/** pack.json and the sheets (tile class names and aliases, .png). */
+const PACK_ROOT_FILES = new Set([
+  'pack.json',
+  ...Object.entries(PACK_DIR_ALIASES)
+    .filter(([, c]) => c.startsWith('tile'))
+    .map(([a]) => `${a}.png`),
+]);
 
 function isPackFile(v: unknown): v is PackFile {
   if (!v || typeof v !== 'object') return false;
@@ -53,7 +99,8 @@ function isPackListing(v: unknown): v is PackListing {
     typeof p.name === 'string' &&
     typeof p.mtimeMs === 'number' &&
     Array.isArray(p.files) &&
-    p.files.every(isPackFile)
+    p.files.every(isPackFile) &&
+    (p.manifest === undefined || p.manifest === 'root' || p.manifest === 'nested' || p.manifest === 'none')
   );
 }
 
@@ -126,7 +173,7 @@ function loadPriority(normalised: string): number {
   if (normalised === 'pack.json') return 0;
   const slash = normalised.indexOf('/');
   if (slash < 0) return 2; // a sheet at the pack root
-  const dir = normalised.slice(0, slash);
+  const dir = PACK_DIR_ALIASES[normalised.slice(0, slash)] ?? '';
   switch (dir) {
     case 'fonts':
       return 1;
@@ -297,4 +344,142 @@ export async function loadPackInto(
     if (signal?.aborted) throw abortError();
     throw e;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Root detection, shared by every source
+// ---------------------------------------------------------------------------
+
+/** Deepest folder level searched for pack.json (0 = the top of what was picked). */
+const MAX_ROOT_DEPTH = 2;
+
+export interface PackRoot {
+  /** Folder holding the pack, '' for the top; no trailing slash. */
+  root: string;
+  /** pack.json sits in `root`. False: the engine infers the scale. */
+  hasManifest: boolean;
+  /** Something that looks like a pack was found (pack.json, a sheet or an asset folder). */
+  recognised: boolean;
+}
+
+function ignoredPart(p: string): boolean {
+  return p.startsWith('.') || p.startsWith('_') || p === '__MACOSX';
+}
+
+function shallowest(roots: Iterable<string>): string | null {
+  let best: string | null = null;
+  let bestDepth = Infinity;
+  for (const r of roots) {
+    const d = r === '' ? 0 : r.split('/').length;
+    if (d < bestDepth || (d === bestDepth && best !== null && r < best)) {
+      best = r;
+      bestDepth = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * Finds the pack inside a picked folder or zip: the shallowest folder (depth
+ * 0..2) holding pack.json, else the shallowest holding a sheet or an asset
+ * folder, else the top. Skips __MACOSX/, dotfiles and "_" names, so a zip made
+ * by the macOS Finder (everything wrapped in one folder, plus __MACOSX/ and ._
+ * files) is re-rooted at its folder.
+ */
+export function detectPackRoot(paths: Iterable<string>): PackRoot {
+  const manifests = new Set<string>();
+  const layouts = new Set<string>();
+  for (const raw of paths) {
+    const parts = raw.replace(/\\/g, '/').split('/').filter((p) => p !== '' && p !== '.');
+    if (parts.length === 0 || parts.some((p) => p === '..' || ignoredPart(p))) continue;
+    const dirs = parts.slice(0, -1);
+    const base = parts[parts.length - 1].toLowerCase();
+    if (dirs.length <= MAX_ROOT_DEPTH) {
+      if (base === 'pack.json') manifests.add(dirs.join('/'));
+      else if (PACK_ROOT_FILES.has(base)) layouts.add(dirs.join('/'));
+    }
+    if (
+      dirs.length >= 1 &&
+      dirs.length <= MAX_ROOT_DEPTH + 1 &&
+      PACK_DIRS.has(dirs[dirs.length - 1].toLowerCase()) &&
+      base.endsWith('.png')
+    ) {
+      layouts.add(dirs.slice(0, -1).join('/'));
+    }
+  }
+  const m = shallowest(manifests);
+  if (m !== null) return { root: m, hasManifest: true, recognised: true };
+  const l = shallowest(layouts);
+  if (l !== null) return { root: l, hasManifest: false, recognised: true };
+  return { root: '', hasManifest: false, recognised: false };
+}
+
+/**
+ * The part of a source path inside the pack root, or null when the file lies
+ * outside the root or is not a file a pack uses (only pack.json, sheets at the
+ * root and files in the asset folders count; anything else would otherwise be
+ * mistaken for a wrapping folder by normalisePackPath).
+ */
+export function packRelativePath(root: string, path: string): string | null {
+  const clean = path.replace(/\\/g, '/').replace(/^\/+/, '');
+  let rel: string;
+  if (root === '') rel = clean;
+  else if (clean.startsWith(`${root}/`)) rel = clean.slice(root.length + 1);
+  else return null;
+  const parts = rel.split('/');
+  if (parts.length > 1 && !PACK_DIRS.has(parts[0].toLowerCase())) return null;
+  return normalisePackPath(rel) === null ? null : rel;
+}
+
+/** A source's files as a listing relative to its pack root. */
+export function rerootListing(name: string, files: readonly PackFile[], root: string): PackListing {
+  const out: PackFile[] = [];
+  for (const f of files) {
+    const rel = packRelativePath(root, f.path);
+    if (rel !== null) out.push({ path: rel, size: f.size, mtimeMs: f.mtimeMs });
+  }
+  return { name, mtimeMs: out.reduce((m, f) => Math.max(m, f.mtimeMs), 0), files: out };
+}
+
+/** Joins a pack root and a path relative to it back into a source path. */
+export function sourcePath(root: string, rel: string): string {
+  return root === '' ? rel : `${root}/${rel}`;
+}
+
+// ---------------------------------------------------------------------------
+// Dev-server source
+// ---------------------------------------------------------------------------
+
+/** A pack from build/hdpacks/<name>/ served by the dev server. */
+export function devPackSource(name: string): PackSource {
+  return {
+    kind: 'dev',
+    name,
+    async list() {
+      const hit = (await listDevPacks()).find((p) => p.name === name);
+      if (!hit) throw new Error(`Pack ${name} is no longer in build/hdpacks`);
+      return hit.files;
+    },
+    read: (path, signal) => fetchDevPackFile(name, path, signal),
+    watch(cb) {
+      return onDevPackChanged((e) => {
+        if (e.pack === name) cb([{ path: e.path, kind: e.kind }]);
+      });
+    },
+  };
+}
+
+/** A source over files already in memory (picked with webkitdirectory or dropped). */
+export function fileListSource(name: string, files: readonly { path: string; file: Blob; mtimeMs: number }[]): PackSource {
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  return {
+    kind: 'files',
+    name,
+    list: async () => files.map((f) => ({ path: f.path, size: f.file.size, mtimeMs: f.mtimeMs })),
+    async read(path) {
+      const f = byPath.get(path);
+      if (!f) throw new Error(`${path} is not in the picked folder`);
+      return new Uint8Array(await f.file.arrayBuffer());
+    },
+  };
 }

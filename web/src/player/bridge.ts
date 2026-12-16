@@ -206,6 +206,43 @@ export async function hasVaultFilesInIdb(): Promise<boolean> {
   }
 }
 
+/**
+ * Reads keys from the vault store (out-of-line keys). Missing keys are
+ * undefined. Rejects when IndexedDB is unavailable.
+ */
+export async function vaultGetMany(keys: readonly string[]): Promise<unknown[]> {
+  return withVaultDb(
+    (db) =>
+      new Promise<unknown[]>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const reqs = keys.map((k) => store.get(k));
+        tx.oncomplete = () => resolve(reqs.map((r) => r.result as unknown));
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB read failed'));
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB read aborted'));
+      }),
+  );
+}
+
+/**
+ * One readwrite transaction on the vault store: deletes first, then puts in
+ * the order given (so a "written last" record lands last). Rejects on failure.
+ */
+export async function vaultWrite(puts: readonly [string, unknown][], deletes: readonly string[] = []): Promise<void> {
+  return withVaultDb(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        for (const k of deletes) store.delete(k);
+        for (const [k, v] of puts) store.put(v, k);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write aborted'));
+      }),
+  );
+}
+
 /** winit on wasm32 throws this on purpose to unwind out of the event-loop start. */
 const WINIT_CONTROL_FLOW_MARKER = 'Using exceptions for control flow';
 
@@ -573,5 +610,6 @@ if (import.meta.env.DEV) {
     openStatusScreen,
     openHelpScreens,
     setPlayback,
+    vaultGetMany,
   };
 }

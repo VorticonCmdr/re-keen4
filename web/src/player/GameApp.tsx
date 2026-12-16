@@ -64,7 +64,18 @@ import {
   type GfxState,
 } from './gfx';
 import {
+  collectDroppedItems,
+  filesFromDirectoryEntry,
+  hasDirectoryPicker,
+  hasWebkitDirectory,
+  itemsFromInputFiles,
+  pickDirectory,
+  routeDrop,
+  type DroppedItem,
+} from './packFolder';
+import {
   TopControlBar,
+  type PackChipActions,
   type PackChipInfo,
   type PackMenuEntry,
   type ShortcutHints,
@@ -308,6 +319,10 @@ type DialogId = 'cheats' | 'controls' | 'displayAudio' | 'warp' | 'save';
 export function GameApp() {
   const stageRef = useRef<HTMLDivElement>(null);
   const hotSwapInputRef = useRef<HTMLInputElement>(null);
+  const packZipInputRef = useRef<HTMLInputElement>(null);
+  const packFolderInputRef = useRef<HTMLInputElement>(null);
+  /** A file is being dragged over the page while the game runs. */
+  const [packDropActive, setPackDropActive] = useState(false);
 
   const [workspaceAvailable, setWorkspaceAvailable] = useState(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(true);
@@ -545,6 +560,125 @@ export function GameApp() {
     }
   }, [updateGfx]);
 
+  // ----- HD pack sources: pickers and drag-and-drop ---------------------------
+
+  const { openZip, openFolderHandle, openFolderFiles } = graphicsPack;
+
+  /** After a picker or a drop the window and then the game get the keyboard back. */
+  const refocusGame = useCallback(() => {
+    window.focus();
+    focusCanvas();
+  }, []);
+
+  const canOpenFolder = useMemo(() => hasDirectoryPicker() || hasWebkitDirectory(), []);
+
+  /** Must run inside a click handler: the picker needs the user activation. */
+  const handleOpenFolder = useCallback(() => {
+    if (!hasDirectoryPicker()) {
+      packFolderInputRef.current?.click();
+      return;
+    }
+    pickDirectory().then(
+      (handle) => {
+        refocusGame();
+        if (handle) void openFolderHandle(handle);
+      },
+      (err: unknown) => {
+        // E.g. a SecurityError inside a cross-origin frame: use the file input instead.
+        console.warn('Directory picker failed:', err);
+        if (hasWebkitDirectory()) packFolderInputRef.current?.click();
+        else showToast(`Could not open the folder: ${errMsg(err)}`);
+      },
+    );
+  }, [openFolderHandle, refocusGame, showToast]);
+
+  const handleOpenZip = useCallback(() => packZipInputRef.current?.click(), []);
+
+  // Dev-only: browser automation cannot drive the directory picker, but it can
+  // hand over any directory handle (e.g. one from the origin-private file system).
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const hook = (window as unknown as { __ck4?: Record<string, unknown> }).__ck4;
+    if (hook) hook.openPackFolderHandle = openFolderHandle;
+  }, [openFolderHandle]);
+
+  const handlePackDrop = useCallback(
+    async (items: DroppedItem[]) => {
+      const route = await routeDrop(items);
+      switch (route.kind) {
+        case 'zip':
+          await openZip(route.file);
+          break;
+        case 'folder-handle':
+          await openFolderHandle(route.handle);
+          break;
+        case 'entry': {
+          const files = await filesFromDirectoryEntry(route.entry);
+          await openFolderFiles(route.entry.name, files);
+          break;
+        }
+        case 'images':
+          showToast('Drop the pack folder or a zip, not single images');
+          break;
+        default:
+          showToast('Drop an HD pack folder or a .zip here to load it');
+      }
+    },
+    [openZip, openFolderHandle, openFolderFiles, showToast],
+  );
+  const handlePackDropRef = useRef(handlePackDrop);
+  handlePackDropRef.current = handlePackDrop;
+
+  // While the game runs, a file dropped anywhere on the page must not navigate
+  // away (and lose the session): it is routed to the HD pack loader instead.
+  // Before launch the file overlay handles its own drops.
+  useEffect(() => {
+    if (!engineRunning) return;
+    let depth = 0;
+    const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    const onEnter = (e: DragEvent) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault();
+      depth++;
+      setPackDropActive(true);
+    };
+    const onOver = (e: DragEvent) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      setPackDropActive(true);
+    };
+    const onLeave = (e: DragEvent) => {
+      if (!isFileDrag(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setPackDropActive(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setPackDropActive(false);
+      if (!e.dataTransfer || !isFileDrag(e)) return;
+      // Every item is captured now: DataTransfer is emptied after the event returns.
+      const items = collectDroppedItems(e.dataTransfer);
+      refocusGame();
+      void handlePackDropRef
+        .current(items)
+        .catch((err: unknown) => showToast(`Could not load the dropped pack: ${errMsg(err)}`))
+        .finally(refocusGame);
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+      setPackDropActive(false);
+    };
+  }, [engineRunning, refocusGame, showToast]);
+
   // Look for new packs whenever the dock opens.
   useEffect(() => {
     if (engineRunning && gfx.dockOpen) void refreshPackList();
@@ -664,6 +798,8 @@ export function GameApp() {
 
   const handleLaunch = async () => {
     if (!readyFiles || launching) return;
+    // Before any await: asking for a remembered pack folder needs this click.
+    graphicsPack.requestStoredPermission();
     setLaunching(true);
     setLaunchError(null);
     try {
@@ -1162,6 +1298,20 @@ export function GameApp() {
     [devPacks, packLoaded],
   );
 
+  const { storedFolder, reconnectFolder } = graphicsPack;
+  const packActions = useMemo<PackChipActions>(
+    () => ({
+      onOpenFolder: canOpenFolder ? handleOpenFolder : null,
+      onOpenZip: handleOpenZip,
+      reconnectName: storedFolder?.state === 'prompt' ? storedFolder.name : null,
+      onReconnect: () => {
+        reconnectFolder();
+        focusCanvas();
+      },
+    }),
+    [canOpenFolder, handleOpenFolder, handleOpenZip, storedFolder, reconnectFolder],
+  );
+
   /** Toolbar actions that do not open a dialog hand focus back to the game. */
   const refocusAfter = (fn: () => void) => () => {
     fn();
@@ -1192,6 +1342,39 @@ export function GameApp() {
           } catch (err) {
             showToast(`Failed to load ${f.name}: ${errMsg(err)}`);
           }
+        }}
+      />
+
+      {/* Hidden inputs for HD packs: a .zip, or a folder (webkitdirectory) */}
+      <input
+        ref={packZipInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        className="hidden"
+        data-testid="hd-pack-zip-input"
+        onChange={(e) => {
+          const input = e.target;
+          const f = input.files?.[0];
+          input.value = '';
+          refocusGame();
+          if (f) void openZip(f).finally(refocusGame);
+        }}
+      />
+      <input
+        ref={(el) => {
+          packFolderInputRef.current = el;
+          if (el) el.webkitdirectory = true;
+        }}
+        type="file"
+        multiple
+        className="hidden"
+        data-testid="hd-pack-folder-input"
+        onChange={(e) => {
+          const input = e.target;
+          const picked = input.files ? itemsFromInputFiles(input.files) : null;
+          input.value = '';
+          refocusGame();
+          if (picked) void openFolderFiles(picked.name, picked.items).finally(refocusGame);
         }}
       />
 
@@ -1253,6 +1436,7 @@ export function GameApp() {
             void graphicsPack.loadPack(name);
             focusCanvas();
           }}
+          packActions={packActions}
         />
       )}
 
@@ -1312,6 +1496,18 @@ export function GameApp() {
               </div>
             )}
 
+            {/* Drop target for HD packs while a file is dragged over the page */}
+            {engineRunning && packDropActive && (
+              <div
+                data-testid="hd-pack-drop-highlight"
+                className="absolute inset-0 z-30 pointer-events-none flex items-center justify-center border-4 border-dashed border-[#55FFFF] bg-[#55FFFF]/10"
+              >
+                <span className="px-3 py-1.5 rounded-full bg-[#111622]/95 border border-[#55FFFF]/40 text-xs font-mono text-[#55FFFF]">
+                  Drop an HD pack folder or .zip
+                </span>
+              </div>
+            )}
+
             {/* Optional CRT Scanlines & Vignette */}
             {display.crtScanlines && (
               <div className="crt-scanlines absolute inset-0 pointer-events-none opacity-80" />
@@ -1343,6 +1539,8 @@ export function GameApp() {
             }}
             pick={pick}
             onLoadDebugPack={() => handleHdDebugPack(4)}
+            onOpenFolder={canOpenFolder ? handleOpenFolder : null}
+            onOpenZip={handleOpenZip}
             onClose={toggleDock}
             onFocusCanvas={focusCanvas}
             onToast={showToast}
