@@ -1,3 +1,4 @@
+use bevy::platform::time::Instant;
 use bevy::prelude::KeyCode;
 use ck4_audio::{AudioConfig, AudioConfigPatch, AudioMixer, SfxMode};
 use ck4_formats::Keen4Assets;
@@ -5,28 +6,152 @@ use ck4_sim::{
     render_frame, AspectMode, AssistSettings, CheatFlags, DebugOverlays, Difficulty, DisplayConfig,
     GameMode, InputState, KeenSim, SoundEvent, TelemetrySnapshot, MAX_REWIND_SNAPSHOTS,
 };
+use ck4_sim::hd::{render_frame_hd, GfxMode, HdPack, HdRenderOpts};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub static ENGINE: Mutex<Option<EngineRuntime>> = Mutex::new(None);
 static LAST_AUDIO_SAMPLE_RATE: AtomicU32 = AtomicU32::new(ck4_audio::SAMPLE_RATE);
+/// Process-wide frame counter: every rendered frame gets a fresh serial, also across
+/// `install_runtime`, so the plugin's upload gate never mistakes a new runtime's frame for
+/// one it already uploaded.
+static FRAME_SERIAL: AtomicU64 = AtomicU64::new(0);
 
-/// Installs (or replaces) the global `EngineRuntime`, preserving any configured output sample rate.
+fn next_frame_serial() -> u64 {
+    FRAME_SERIAL.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+/// Installs (or replaces) the global `EngineRuntime`, preserving any configured output sample
+/// rate and the graphics settings and HD pack of the runtime it replaces.
 pub fn install_runtime(assets: Keen4Assets) -> Result<(), String> {
     let mut guard = ENGINE
         .lock()
         .map_err(|_| "Engine mutex poisoned".to_string())?;
-    let target_rate = guard
+    let old = guard.take();
+    let target_rate = old
         .as_ref()
         .map(|rt| rt.mixer.sample_rate())
         .unwrap_or_else(|| LAST_AUDIO_SAMPLE_RATE.load(Ordering::Relaxed));
     LAST_AUDIO_SAMPLE_RATE.store(target_rate, Ordering::Relaxed);
     let mut rt = EngineRuntime::new(assets);
     rt.mixer.set_sample_rate(target_rate);
+    if let Some(old) = old {
+        rt.adopt_gfx(old.hd);
+    }
     *guard = Some(rt);
     Ok(())
+}
+
+/// Checks that every image of `pack` has exactly the size `assets` expects for it.
+pub fn pack_fits_assets(pack: &HdPack, assets: &Keen4Assets) -> Result<(), String> {
+    for r in pack.refs() {
+        if pack.image_for(assets, r).is_none() {
+            let got = pack.get(r).map(|i| (i.w, i.h)).unwrap_or((0, 0));
+            return Err(match pack.expected_size(assets, r) {
+                Some((w, h)) => format!(
+                    "HD pack \"{}\" dropped: {} {} is {}x{}, the loaded game data needs {}x{}",
+                    pack.name,
+                    r.class_name(),
+                    r.index(),
+                    got.0,
+                    got.1,
+                    w,
+                    h
+                ),
+                None => format!(
+                    "HD pack \"{}\" dropped: {} {} does not exist in the loaded game data",
+                    pack.name,
+                    r.class_name(),
+                    r.index()
+                ),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// A rectangle in CSS pixels relative to the canvas.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct GfxRect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// HD graphics state of the host. Lives here, not in the sim, so saves, rewind and demos never
+/// see it. (The next wave adds a `ck4_hd::loader::PackLoader` beside `pack`; a commit ends in
+/// `EngineRuntime::hd_set_pack`.)
+pub struct HdState {
+    pub pack: Option<HdPack>,
+    pub requested_mode: GfxMode,
+    /// Divider position as a fraction of the canvas width, 0..=1.
+    pub split: f32,
+    pub highlight_fallbacks: bool,
+    /// HD frame, `hd_w x hd_h` RGBA. Only valid when the last render was an HD render.
+    pub hd_fb: Vec<u8>,
+    pub hd_w: usize,
+    pub hd_h: usize,
+    /// Scale of `hd_fb` (0 before the first HD render).
+    pub scale: usize,
+    /// Serial of the last rendered frame (EGA and HD alike).
+    pub frame_serial: u64,
+    pub render_ms: f32,
+    pub copy_ms: f32,
+    pub frame_ms: f32,
+    /// Picture rectangle and snapped divider, written back by the plugin each frame.
+    pub frame_rect: GfxRect,
+    pub divider_x: f32,
+    /// Human-readable notices (e.g. a pack dropped on re-init), newest last.
+    pub notices: Vec<String>,
+}
+
+impl Default for HdState {
+    fn default() -> Self {
+        Self {
+            pack: None,
+            requested_mode: GfxMode::Ega,
+            split: 0.5,
+            highlight_fallbacks: false,
+            hd_fb: Vec::new(),
+            hd_w: 0,
+            hd_h: 0,
+            scale: 0,
+            frame_serial: 0,
+            render_ms: 0.0,
+            copy_ms: 0.0,
+            frame_ms: 0.0,
+            frame_rect: GfxRect::default(),
+            divider_x: 0.0,
+            notices: Vec::new(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GfxStateJson<'a> {
+    mode: GfxMode,
+    requested_mode: GfxMode,
+    pack_loaded: bool,
+    pack_name: Option<&'a str>,
+    scale: usize,
+    frame: GfxRect,
+    divider_x: f32,
+    render_ms: f32,
+    copy_ms: f32,
+    frame_ms: f32,
+    hd_bytes: usize,
+}
+
+fn clean_split(f: f32) -> f32 {
+    if f.is_finite() {
+        f.clamp(0.0, 1.0)
+    } else {
+        0.5
+    }
 }
 
 /// Sets the audio mixer output rate globally and remembers it across `init_engine` reloads.
@@ -218,6 +343,7 @@ pub struct EngineRuntime {
     pub pending_typed_chars: VecDeque<char>,
     pub pending_any_key: bool,
     pub pending_input_latch: InputState,
+    pub hd: HdState,
 }
 
 fn merge_input_latch(dst: &mut InputState, src: &InputState) {
@@ -264,6 +390,10 @@ impl EngineRuntime {
         let mut last_fb = Vec::new();
         let (last_w, last_h) = render_frame(&sim, &assets, &mut last_fb);
         sim.sound_queue.clear();
+        let hd = HdState {
+            frame_serial: next_frame_serial(),
+            ..HdState::default()
+        };
 
         Self {
             assets,
@@ -288,7 +418,132 @@ impl EngineRuntime {
             pending_typed_chars: VecDeque::new(),
             pending_any_key: false,
             pending_input_latch: InputState::default(),
+            hd,
         }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // HD graphics
+    // ---------------------------------------------------------------------------------------
+
+    /// Mode actually shown: EGA whenever no pack is loaded.
+    pub fn effective_mode(&self) -> GfxMode {
+        if self.hd.pack.is_some() {
+            self.hd.requested_mode
+        } else {
+            GfxMode::Ega
+        }
+    }
+
+    pub fn set_gfx(&mut self, mode: GfxMode, split: f32, highlight_fallbacks: bool) {
+        self.hd.requested_mode = mode;
+        self.hd.split = clean_split(split);
+        self.hd.highlight_fallbacks = highlight_fallbacks;
+        self.dirty_frame = true;
+    }
+
+    pub fn set_gfx_split(&mut self, split: f32) {
+        self.hd.split = clean_split(split);
+        self.dirty_frame = true;
+    }
+
+    /// Replaces (or with `None` unloads) the HD pack. Unloading frees the HD frame.
+    pub fn hd_set_pack(&mut self, pack: Option<HdPack>) {
+        if pack.is_none() {
+            self.hd.hd_fb = Vec::new();
+            self.hd.hd_w = 0;
+            self.hd.hd_h = 0;
+            self.hd.scale = 0;
+        }
+        self.hd.pack = pack;
+        self.dirty_frame = true;
+    }
+
+    /// Loads the built-in hue-shifted debug pack (`scale` clamped to 2..=6).
+    pub fn hd_debug_pack(&mut self, scale: usize) {
+        let pack = HdPack::debug_tint(&self.assets, scale);
+        self.hd_set_pack(Some(pack));
+    }
+
+    pub fn hd_unload(&mut self) {
+        self.hd_set_pack(None);
+    }
+
+    /// Takes over mode, split, highlight and pack from a replaced runtime. The pack is dropped
+    /// (with a notice) when an image no longer fits this runtime's assets.
+    pub fn adopt_gfx(&mut self, old: HdState) {
+        self.hd.requested_mode = old.requested_mode;
+        self.hd.split = old.split;
+        self.hd.highlight_fallbacks = old.highlight_fallbacks;
+        self.hd.notices = old.notices;
+        let pack = old.pack.and_then(|p| match pack_fits_assets(&p, &self.assets) {
+            Ok(()) => Some(p),
+            Err(msg) => {
+                bevy::log::warn!("{msg}");
+                self.hd.notices.push(msg);
+                None
+            }
+        });
+        self.hd_set_pack(pack);
+    }
+
+    /// Picture rectangle and snapped divider in CSS px, from the plugin.
+    pub fn set_gfx_layout(&mut self, frame: GfxRect, divider_x: f32) {
+        self.hd.frame_rect = frame;
+        self.hd.divider_x = divider_x;
+    }
+
+    pub fn gfx_state_json(&self) -> String {
+        let pack = self.hd.pack.as_ref();
+        let state = GfxStateJson {
+            mode: self.effective_mode(),
+            requested_mode: self.hd.requested_mode,
+            pack_loaded: pack.is_some(),
+            pack_name: pack.map(|p| p.name.as_str()),
+            scale: pack.map(|p| p.scale).unwrap_or(1),
+            frame: self.hd.frame_rect,
+            divider_x: self.hd.divider_x,
+            render_ms: self.hd.render_ms,
+            copy_ms: self.hd.copy_ms,
+            frame_ms: self.hd.frame_ms,
+            hd_bytes: pack.map(|p| p.decoded_bytes()).unwrap_or(0) + self.hd.hd_fb.len(),
+        };
+        serde_json::to_string(&state).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Renders the current frame: EGA only, or EGA plus HD when HD is shown.
+    fn render_now(&mut self) {
+        let t0 = Instant::now();
+        let mode = self.effective_mode();
+        let hd = &mut self.hd;
+        match hd.pack.as_ref() {
+            Some(pack) if mode != GfxMode::Ega => {
+                let opts = HdRenderOpts {
+                    highlight_fallbacks: hd.highlight_fallbacks,
+                };
+                let info = render_frame_hd(
+                    &self.sim,
+                    &self.assets,
+                    pack,
+                    &opts,
+                    &mut self.last_fb,
+                    &mut hd.hd_fb,
+                );
+                self.last_w = info.w;
+                self.last_h = info.h;
+                hd.scale = info.scale;
+                hd.hd_w = info.w * info.scale;
+                hd.hd_h = info.h * info.scale;
+            }
+            _ => {
+                let (w, h) = render_frame(&self.sim, &self.assets, &mut self.last_fb);
+                self.last_w = w;
+                self.last_h = h;
+            }
+        }
+        hd.render_ms = t0.elapsed().as_secs_f32() * 1000.0;
+        hd.frame_serial = next_frame_serial();
+        self.dirty_frame = false;
     }
 
     pub fn set_virtual_input(&mut self, mask: u16) {
@@ -432,10 +687,7 @@ impl EngineRuntime {
         }
 
         if self.dirty_frame {
-            let (w, h) = render_frame(&self.sim, &self.assets, &mut self.last_fb);
-            self.last_w = w;
-            self.last_h = h;
-            self.dirty_frame = false;
+            self.render_now();
         }
     }
 
@@ -755,17 +1007,207 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    fn runtime() -> EngineRuntime {
+    /// Serialises tests that touch the global `ENGINE`.
+    static ENGINE_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn engine_test_lock() -> std::sync::MutexGuard<'static, ()> {
+        ENGINE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn load_assets() -> Keen4Assets {
         let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
         let read = |n: &str| std::fs::read(game_dir.join(n)).unwrap();
-        let assets = Keen4Assets::from_bytes(
+        Keen4Assets::from_bytes(
             &read("KEEN4.EXE"),
             &read("EGAGRAPH.CK4"),
             &read("GAMEMAPS.CK4"),
             &read("AUDIO.CK4"),
         )
-        .unwrap();
-        EngineRuntime::new(assets)
+        .unwrap()
+    }
+
+    fn runtime() -> EngineRuntime {
+        EngineRuntime::new(load_assets())
+    }
+
+    fn paused_step(rt: &mut EngineRuntime) {
+        rt.step_and_render(0.02, InputState::default(), false);
+    }
+
+    #[test]
+    fn set_gfx_while_paused_rerenders_with_new_serial() {
+        let mut rt = runtime();
+        rt.paused = true;
+        paused_step(&mut rt);
+        let s0 = rt.hd.frame_serial;
+        assert!(s0 > 0);
+        // Paused and nothing changed: no re-render.
+        paused_step(&mut rt);
+        assert_eq!(rt.hd.frame_serial, s0);
+
+        rt.set_gfx(GfxMode::Split, 0.25, true);
+        assert!(rt.dirty_frame);
+        assert_eq!(rt.hd.requested_mode, GfxMode::Split);
+        assert_eq!(rt.hd.split, 0.25);
+        assert!(rt.hd.highlight_fallbacks);
+        paused_step(&mut rt);
+        assert!(!rt.dirty_frame);
+        let s1 = rt.hd.frame_serial;
+        assert!(s1 > s0);
+
+        for f in [
+            &mut |rt: &mut EngineRuntime| rt.set_gfx_split(0.7),
+            &mut |rt: &mut EngineRuntime| rt.hd_debug_pack(2),
+            &mut |rt: &mut EngineRuntime| rt.hd_unload(),
+            &mut |rt: &mut EngineRuntime| rt.hd_set_pack(None),
+        ] as [&mut dyn FnMut(&mut EngineRuntime); 4]
+        {
+            let before = rt.hd.frame_serial;
+            f(&mut rt);
+            assert!(rt.dirty_frame);
+            paused_step(&mut rt);
+            assert!(rt.hd.frame_serial > before);
+        }
+        // Split is clamped; NaN falls back to the middle.
+        rt.set_gfx_split(3.0);
+        assert_eq!(rt.hd.split, 1.0);
+        rt.set_gfx_split(f32::NAN);
+        assert_eq!(rt.hd.split, 0.5);
+    }
+
+    #[test]
+    fn hd_without_pack_is_effectively_ega() {
+        let mut rt = runtime();
+        rt.set_gfx(GfxMode::Hd, 0.5, false);
+        assert_eq!(rt.effective_mode(), GfxMode::Ega);
+        paused_step(&mut rt);
+        assert!(rt.hd.hd_fb.is_empty());
+        assert_eq!(rt.last_fb.len(), rt.last_w * rt.last_h * 4);
+        let v: serde_json::Value = serde_json::from_str(&rt.gfx_state_json()).unwrap();
+        assert_eq!(v["mode"], "ega");
+        assert_eq!(v["requestedMode"], "hd");
+        assert_eq!(v["packLoaded"], false);
+        assert!(v["packName"].is_null());
+        assert_eq!(v["scale"], 1);
+        for k in ["frame", "dividerX", "renderMs", "copyMs", "frameMs", "hdBytes"] {
+            assert!(!v[k].is_null(), "{k}");
+        }
+        for k in ["x", "y", "w", "h"] {
+            assert!(v["frame"][k].is_number(), "frame.{k}");
+        }
+    }
+
+    #[test]
+    fn debug_pack_renders_hd_and_keeps_ega_1x() {
+        let mut rt = runtime();
+        rt.paused = true;
+        paused_step(&mut rt);
+        let ega_before = rt.last_fb.clone();
+        let (w, h) = (rt.last_w, rt.last_h);
+
+        rt.hd_debug_pack(3);
+        rt.set_gfx(GfxMode::Hd, 0.5, false);
+        assert_eq!(rt.effective_mode(), GfxMode::Hd);
+        paused_step(&mut rt);
+        assert_eq!((rt.last_w, rt.last_h), (w, h));
+        assert_eq!(rt.last_fb.len(), w * h * 4, "last_fb must stay the 1x EGA frame");
+        assert_eq!(rt.last_fb, ega_before, "HD rendering must not change the EGA frame");
+        assert_eq!(rt.hd.scale, 3);
+        assert_eq!((rt.hd.hd_w, rt.hd.hd_h), (w * 3, h * 3));
+        assert_eq!(rt.hd.hd_fb.len(), w * 3 * h * 3 * 4);
+
+        let v: serde_json::Value = serde_json::from_str(&rt.gfx_state_json()).unwrap();
+        assert_eq!(v["mode"], "hd");
+        assert_eq!(v["packLoaded"], true);
+        assert_eq!(v["packName"], "Debug tint 3x");
+        assert_eq!(v["scale"], 3);
+        assert!(v["hdBytes"].as_u64().unwrap() as usize >= rt.hd.hd_fb.len());
+
+        // Every scale gives (w*S, h*S).
+        for s in [2usize, 6] {
+            rt.hd_debug_pack(s);
+            paused_step(&mut rt);
+            assert_eq!(rt.hd.hd_fb.len(), w * s * h * s * 4, "scale {s}");
+        }
+
+        // Back to EGA mode with the pack kept: plain EGA render, pack stays.
+        rt.set_gfx(GfxMode::Ega, 0.5, false);
+        paused_step(&mut rt);
+        assert_eq!(rt.last_fb, ega_before);
+        assert!(rt.hd.pack.is_some());
+    }
+
+    #[test]
+    fn unload_returns_to_ega() {
+        let mut rt = runtime();
+        rt.hd_debug_pack(2);
+        rt.set_gfx(GfxMode::Split, 0.4, false);
+        paused_step(&mut rt);
+        assert_eq!(rt.effective_mode(), GfxMode::Split);
+        assert!(!rt.hd.hd_fb.is_empty());
+
+        rt.hd_unload();
+        assert_eq!(rt.effective_mode(), GfxMode::Ega);
+        assert_eq!(rt.hd.requested_mode, GfxMode::Split, "the request survives unload");
+        assert!(rt.hd.hd_fb.is_empty());
+        let before = rt.hd.frame_serial;
+        paused_step(&mut rt);
+        assert!(rt.hd.frame_serial > before);
+        assert!(rt.hd.hd_fb.is_empty());
+        let v: serde_json::Value = serde_json::from_str(&rt.gfx_state_json()).unwrap();
+        assert_eq!(v["mode"], "ega");
+        assert_eq!(v["packLoaded"], false);
+        assert_eq!(v["hdBytes"], 0);
+    }
+
+    #[test]
+    fn install_runtime_carries_gfx_settings_and_pack() {
+        let _lock = engine_test_lock();
+        let assets = load_assets();
+        install_runtime(assets.clone()).unwrap();
+        let serial_a = {
+            let mut guard = ENGINE.lock().unwrap();
+            let rt = guard.as_mut().unwrap();
+            rt.hd_debug_pack(4);
+            rt.set_gfx(GfxMode::Split, 0.3, true);
+            rt.hd.frame_serial
+        };
+        install_runtime(assets.clone()).unwrap();
+        {
+            let mut guard = ENGINE.lock().unwrap();
+            let rt = guard.as_mut().unwrap();
+            assert!(rt.hd.frame_serial > serial_a, "the new runtime's frame has a new serial");
+            assert_eq!(rt.hd.requested_mode, GfxMode::Split);
+            assert_eq!(rt.hd.split, 0.3);
+            assert!(rt.hd.highlight_fallbacks);
+            assert_eq!(rt.hd.pack.as_ref().map(|p| p.scale), Some(4));
+            assert_eq!(rt.effective_mode(), GfxMode::Split);
+            assert!(rt.dirty_frame);
+            paused_step(rt);
+            assert_eq!(rt.hd.hd_fb.len(), rt.last_w * 4 * rt.last_h * 4 * 4);
+            assert!(rt.hd.notices.is_empty());
+
+            // A pack whose image no longer fits the assets is dropped with a notice.
+            let mut bad = HdPack::new(2);
+            bad.name = "bad".into();
+            bad.put(
+                ck4_sim::hd::AssetRef::Tile16(0),
+                ck4_sim::hd::HdImage::from_straight_rgba(4, 4, vec![255; 64]),
+            );
+            rt.hd_set_pack(Some(bad));
+        }
+        install_runtime(assets).unwrap();
+        {
+            let guard = ENGINE.lock().unwrap();
+            let rt = guard.as_ref().unwrap();
+            assert!(rt.hd.pack.is_none());
+            assert_eq!(rt.effective_mode(), GfxMode::Ega);
+            assert_eq!(rt.hd.requested_mode, GfxMode::Split, "settings still carried");
+            assert_eq!(rt.hd.notices.len(), 1);
+            assert!(rt.hd.notices[0].contains("bad"), "{}", rt.hd.notices[0]);
+            assert!(rt.hd.notices[0].contains("32x32"), "{}", rt.hd.notices[0]);
+        }
+        *ENGINE.lock().unwrap() = None;
     }
 
     /// Renders some audio so the music position moves away from the song start.
@@ -846,6 +1288,7 @@ mod tests {
 
     #[test]
     fn reinitializing_engine_preserves_audio_sample_rate() {
+        let _lock = engine_test_lock();
         let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
         let read = |n: &str| std::fs::read(game_dir.join(n)).unwrap();
         let assets1 = Keen4Assets::from_bytes(

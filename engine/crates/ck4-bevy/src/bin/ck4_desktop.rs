@@ -3,13 +3,24 @@ use bevy::window::WindowPlugin;
 use ck4_audio::SAMPLE_RATE;
 use ck4_bevy::{EngineRuntime, Keen4Plugin, ENGINE};
 use ck4_formats::Keen4Assets;
+use ck4_sim::hd::GfxMode;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::path::PathBuf;
 
+/// `ck4-desktop [game_dir] [--hd-debug <scale>]`.
 fn main() {
-    let game_dir = std::env::args()
-        .nth(1)
-        .map(PathBuf::from)
+    let mut game_arg: Option<PathBuf> = None;
+    let mut hd_debug: Option<usize> = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--hd-debug" {
+            let scale = args.next().and_then(|v| v.parse().ok());
+            hd_debug = Some(scale.expect("--hd-debug needs a scale 2..6"));
+        } else {
+            game_arg = Some(PathBuf::from(arg));
+        }
+    }
+    let game_dir = game_arg
         .unwrap_or_else(|| {
             let local = PathBuf::from("game");
             if local.exists() {
@@ -27,7 +38,12 @@ fn main() {
     let assets = Keen4Assets::from_bytes(&exe, &ega, &maps, &audio).expect("Failed to parse Keen 4 assets");
     {
         let mut guard = ENGINE.lock().expect("lock ENGINE");
-        *guard = Some(EngineRuntime::new(assets));
+        let mut rt = EngineRuntime::new(assets);
+        if let Some(scale) = hd_debug {
+            rt.hd_debug_pack(scale);
+            rt.set_gfx(GfxMode::Hd, rt.hd.split, false);
+        }
+        *guard = Some(rt);
     }
 
     // Optional native cpal stereo OPL3 audio stream
@@ -43,7 +59,7 @@ fn main() {
             ..default()
         }))
         .add_plugins(Keen4Plugin)
-        .add_systems(Update, desktop_hotkeys)
+        .add_systems(Update, (desktop_hotkeys, gfx_hotkeys))
         .run();
 }
 
@@ -70,6 +86,36 @@ fn desktop_hotkeys(keys: Res<ButtonInput<KeyCode>>) {
             rt.dirty_frame = true;
         }
     }
+}
+
+/// F2 flips EGA/HD (from split it goes to HD); Shift+F2 enters split or leaves it back to the
+/// last non-split mode. Same rules as the web player.
+fn gfx_hotkeys(keys: Res<ButtonInput<KeyCode>>, mut previous: Local<Option<GfxMode>>) {
+    if !keys.just_pressed(KeyCode::F2) {
+        return;
+    }
+    let Ok(mut guard) = ENGINE.lock() else {
+        return;
+    };
+    let Some(rt) = guard.as_mut() else {
+        return;
+    };
+    let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    let mode = rt.hd.requested_mode;
+    let next = if shift {
+        if mode != GfxMode::Split {
+            *previous = Some(mode);
+            GfxMode::Split
+        } else {
+            previous.unwrap_or(GfxMode::Hd)
+        }
+    } else if mode == GfxMode::Hd {
+        GfxMode::Ega
+    } else {
+        GfxMode::Hd
+    };
+    let (split, highlight) = (rt.hd.split, rt.hd.highlight_fallbacks);
+    rt.set_gfx(next, split, highlight);
 }
 
 fn start_native_audio() -> Option<cpal::Stream> {

@@ -6,7 +6,8 @@ use bevy::prelude::*;
 use bevy::window::WindowPlugin;
 use ck4_formats::{Keen4Assets, OFFICIAL_SONG_NAMES};
 use ck4_sim::{AssistSettings, CheatFlags, DebugOverlays, Difficulty, DisplayConfig};
-use serde::Serialize;
+use ck4_sim::hd::GfxMode;
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use wasm_bindgen::prelude::*;
 
@@ -386,4 +387,76 @@ pub fn capture_thumbnail_rgba() -> Vec<u8> {
     out.extend_from_slice(&h.to_le_bytes());
     out.extend_from_slice(&rt.last_fb);
     out
+}
+
+// ---------------------------------------------------------------------------------------------
+// HD graphics
+// ---------------------------------------------------------------------------------------------
+
+/// Payload of `set_gfx_json`; a missing field keeps its current value.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GfxConfigJson {
+    mode: Option<GfxMode>,
+    /// Divider position as a fraction of the canvas width, 0..=1.
+    split: Option<f32>,
+    highlight_fallbacks: Option<bool>,
+}
+
+/// `{"mode":"ega"|"hd"|"split","split":0..1,"highlightFallbacks":bool}`.
+#[wasm_bindgen]
+pub fn set_gfx_json(json: &str) -> Result<(), JsValue> {
+    let cfg: GfxConfigJson =
+        serde_json::from_str(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            let mode = cfg.mode.unwrap_or(rt.hd.requested_mode);
+            let split = cfg.split.unwrap_or(rt.hd.split);
+            let highlight = cfg.highlight_fallbacks.unwrap_or(rt.hd.highlight_fallbacks);
+            rt.set_gfx(mode, split, highlight);
+        }
+    }
+    Ok(())
+}
+
+/// Moves the split divider (fraction of the canvas width, 0..=1).
+#[wasm_bindgen]
+pub fn set_gfx_split(split: f32) {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.set_gfx_split(split);
+        }
+    }
+}
+
+/// Effective and requested mode, pack, picture rectangle, snapped divider and timings.
+#[wasm_bindgen]
+pub fn get_gfx_state_json() -> String {
+    let Ok(guard) = ENGINE.lock() else {
+        return "{}".to_string();
+    };
+    match guard.as_ref() {
+        Some(rt) => rt.gfx_state_json(),
+        None => "{}".to_string(),
+    }
+}
+
+/// Loads the built-in hue-shifted debug pack at `scale` (clamped to 2..=6).
+#[wasm_bindgen]
+pub fn hd_debug_pack(scale: u32) {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.hd_debug_pack(scale as usize);
+        }
+    }
+}
+
+/// Unloads the HD pack; the picture goes back to EGA.
+#[wasm_bindgen]
+pub fn hd_pack_unload() {
+    if let Ok(mut guard) = ENGINE.lock() {
+        if let Some(rt) = guard.as_mut() {
+            rt.hd_unload();
+        }
+    }
 }
