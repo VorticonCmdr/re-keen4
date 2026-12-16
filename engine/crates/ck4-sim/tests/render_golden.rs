@@ -1006,6 +1006,12 @@ fn cases_high_scores(r: &mut Rec, a: &Keen4Assets) {
     }
     s.display.widescreen = false;
 
+    // The table over a normal level (not map 19, score box enabled, no demo): the world behind
+    // the table is drawn without the HUD.
+    let mut s = played_level(a, 1, 260);
+    s.state.mode = high_scores(None, 0, None);
+    r.both("highscores/over-level", &mut s, a);
+
     // The real entry path: a new score inserted by the sim, then typed into.
     let mut s = new_sim(a);
     with_ctx(&mut s, a, |ctx, st| {
@@ -1710,6 +1716,29 @@ fn cases_camera(r: &mut Rec, a: &Keen4Assets) {
         r.shot(&format!("world/blocks/forced/{label}/debug-all"), &s, a);
     }
 
+    // Hit-box outlines that cross the whole frame through a narrow band: one horizontal line
+    // through the band's rows (cut by the left / right masks at columns 0 and w-1) and one
+    // vertical line through its columns (cut by the top / bottom row masks).
+    {
+        let mut s = fork(a, &base);
+        s.state.scroll_blocks_x = vec![ctx - 5, ctx + 6];
+        s.state.scroll_blocks_y = vec![cty - 4, cty + 4];
+        s.debug.actor_hitboxes = true;
+        assert!(s.state.objs.len() >= 3, "expected at least three object slots");
+        s.state.objs[0].next = Some(2);
+        s.state.objs[2].next = None;
+        for (idx, left, top) in [(0usize, ctx * 16 - 600, cty * 16 + 3), (2, ctx * 16 - 3, cty * 16 - 600)] {
+            let o = &mut s.state.objs[idx];
+            o.used = true;
+            o.active = 1;
+            o.left = left << 4;
+            o.top = top << 4;
+            o.right = (left + 1200) << 4;
+            o.bottom = (top + 1200) << 4;
+        }
+        r.both("world/blocks/forced/narrow-both/hitbox-cross", &mut s, a);
+    }
+
     // Tiny maps (<= 4 tiles in a dimension) take the unbanded path, like map 19.
     for (label, w, h) in [("4x4", 4u16, 4u16), ("4xfull", 4, 0), ("fullx3", 0, 3)] {
         let mut s = fork(a, &base);
@@ -2099,6 +2128,31 @@ fn cases_hud_and_overlays(r: &mut Rec, a: &Keen4Assets) {
             },
         ),
     ];
+    // Hit boxes with a forced object chain 0 -> 1 -> 2: slot 1 (the score object) is skipped,
+    // slot 2 is drawn, and Keen's box is thinner than the 4-pixel minimum in both directions.
+    {
+        let mut s = fork(a, &level);
+        s.debug.actor_hitboxes = true;
+        assert!(s.state.objs.len() >= 3, "expected at least three object slots");
+        let (l, t) = (s.state.objs[0].left, s.state.objs[0].top);
+        s.state.objs[0].right = l + 0x10;
+        s.state.objs[0].bottom = t + 0x20;
+        s.state.objs[0].next = Some(1);
+        s.state.objs[1].next = Some(2);
+        s.state.objs[2].next = None;
+        for (idx, dx) in [(1usize, -0x300), (2, 0x300)] {
+            let o = &mut s.state.objs[idx];
+            o.used = true;
+            o.active = 1;
+            o.shapenum = 0;
+            o.left = l + dx;
+            o.top = t - 0x100;
+            o.right = l + dx + 0x180;
+            o.bottom = t + 0x100;
+        }
+        r.both("debug/actor_hitboxes/forced-chain", &mut s, a);
+    }
+
     let map19 = level_sim(a, 19);
     let level7 = played_level(a, 7, 40);
     for (fname, dbg) in flags {
@@ -2632,7 +2686,7 @@ fn cases_matrices(r: &mut Rec, a: &Keen4Assets, variants: &[(&str, &Keen4Assets)
     }
 
     // Modified asset sets rendered against the same sim states: injected OR-mask pixels, missing
-    // pictures / sprites (fallback drawing), and no fonts at all.
+    // pictures / sprites (fallback drawing), no fonts at all, and the "quirk" set.
     for (vname, va) in variants {
         for (cat, s) in reps.iter_mut() {
             for f in [3u8, 1, 2] {
@@ -2753,6 +2807,126 @@ fn bare_assets() -> Keen4Assets {
     a
 }
 
+/// Makes call-site parameters observable that retail data hides:
+/// * unmasked 8x8 / 16x16 tiles get `TRANSPARENT` and OR-flagged pixels, so a tile blit with the
+///   wrong `masked` flag differs;
+/// * the two status-screen side pictures become tall and wide enough to overlap each other and
+///   to reach both clip bounds and both scroll thresholds;
+/// * the three terminator / crawl palettes get 16 distinct registers (retail ones repeat);
+/// * every foreground tile gets a north-wall value `id % 19`, so the collision overlay meets
+///   every wall class including 16 and 17;
+/// * help article 0 erases parts of a full-screen picture with `^B` boxes;
+/// * the help-menu cursor picture is wide enough to reach under the menu picture, so their
+///   draw order shows.
+fn quirk_assets() -> Keen4Assets {
+    use ck4_formats::egagraph::{START_PICM, START_PICS};
+    use ck4_formats::IndexedBitmap;
+    let mut a = load_assets();
+    let ega = std::sync::Arc::get_mut(&mut a.ega).expect("fresh assets are uniquely owned");
+    let holes = |pixels: &mut [u8], stride: usize| {
+        for (i, c) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % stride, i / stride);
+            if (x + y) % 5 == 0 {
+                *c = TRANSPARENT;
+            } else if (x + 2 * y) % 7 == 3 {
+                *c |= MASK_OR_FLAG;
+            }
+        }
+    };
+    for t in ega.tile8.iter_mut() {
+        holes(t, 8);
+    }
+    for t in ega.tile16.iter_mut() {
+        holes(t, 16);
+    }
+    for chunk in [0x7ausize, 0x7b] {
+        let (w, h) = (0x70usize, 0x110usize);
+        let pixels = (0..w * h)
+            .map(|i| {
+                let (x, y) = (i % w, i / w);
+                if (x / 4 + y / 4) % 3 == 0 {
+                    TRANSPARENT
+                } else {
+                    ((x / 8 + y / 8 + chunk) % 16) as u8
+                }
+            })
+            .collect();
+        ega.picms[chunk - START_PICM] = Some(IndexedBitmap {
+            width: w as u16,
+            height: h as u16,
+            pixels,
+        });
+    }
+    {
+        let (w, h) = (0x50usize, 0x18usize);
+        ega.pics[0x2d - START_PICS] = Some(IndexedBitmap {
+            width: w as u16,
+            height: h as u16,
+            pixels: (0..w * h).map(|i| ((i % w + i / w) % 16) as u8).collect(),
+        });
+    }
+    ega.help_texts[0] = b"^P\n^G 10 0 109\n^B 60 88 40 24\n^B 130 200 33 17\n^L 64 92\nbox\n^E".to_vec();
+
+    let exe = std::sync::Arc::get_mut(&mut a.exe).expect("fresh assets are uniquely owned");
+    let distinct: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f];
+    for i in 0..16 {
+        exe.terminator_pal1[i] = distinct[i];
+        exe.terminator_pal2[i] = distinct[15 - i];
+        exe.terminator_pal3[i] = distinct[(i + 3) % 16];
+    }
+
+    for (id, n) in a.maps.tile_info.north_wall.iter_mut().enumerate() {
+        *n = (id % 19) as u8;
+    }
+    a
+}
+
+/// Cases that only make sense with [`quirk_assets`]; the sim states come from the retail data.
+fn cases_quirks(r: &mut Rec, a: &Keen4Assets, q: &Keen4Assets) {
+    let level = played_level(a, 1, 260);
+
+    // Status-screen side pictures around both scroll thresholds and against both clip bounds.
+    for scroll_y in [-0x61, -0x60, -0x5f, -0x11, -0x10, -0x0f, 0, 0x20] {
+        let mut s = fork(a, &level);
+        inventory(&mut s.state, 1);
+        s.state.mode = status(scroll_y, false);
+        r.both(&format!("quirks/status/scroll_y={scroll_y}"), &mut s, q);
+    }
+
+    // Council icons in the high-score table (unmasked 8x8 tiles).
+    let mut s = new_sim(a);
+    s.open_high_scores(a);
+    s.state.fade_level = 3;
+    for (slot, e) in s.state.high_scores.iter_mut().enumerate() {
+        e.completed = slot as u16 + 1;
+    }
+    s.state.mode = high_scores(None, 0, None);
+    r.both("quirks/highscores/council-icons", &mut s, q);
+
+    // Collision overlay over every north-wall class.
+    let mut s = fork(a, &level);
+    s.debug.collision_grid = true;
+    r.both("quirks/debug/collision_grid", &mut s, q);
+
+    // `^B` boxes over a picture.
+    let mut s = new_sim(a);
+    s.state.fade_level = 3;
+    s.state.mode = help(Some(0), 0, 0, 0, false);
+    r.both("quirks/help/boxes-over-picture", &mut s, q);
+
+    // Crawl text colour with a 16-colour palette, at a scroll position with text on screen.
+    let mut s = new_sim(a);
+    s.state.fade_level = 3;
+    for acc in [400, 1600] {
+        s.state.mode = GameMode::StarWarsCrawl {
+            scroll_acc: acc,
+            max_rows: 10000,
+            cycle_step: 2,
+        };
+        r.both(&format!("quirks/starwars/acc={acc}"), &mut s, q);
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The test
 // ---------------------------------------------------------------------------------------------
@@ -2766,6 +2940,7 @@ fn render_golden() {
     let missing = missing_assets();
     let bare = bare_assets();
     let synthetic_help = synthetic_help_assets();
+    let quirks = quirk_assets();
     let t_load = t0.elapsed();
 
     let mut r = Rec::new();
@@ -2802,9 +2977,10 @@ fn render_golden() {
         cases_matrices(
             r,
             &a,
-            &[("ormask", &or_assets), ("missing", &missing), ("bare", &bare)],
+            &[("ormask", &or_assets), ("missing", &missing), ("bare", &bare), ("quirks", &quirks)],
         )
     });
+    section("quirks", &mut r, &mut |r| cases_quirks(r, &a, &quirks));
 
     eprintln!("[golden] asset loading {:?}", t_load);
     for (name, d, n) in &timings {
