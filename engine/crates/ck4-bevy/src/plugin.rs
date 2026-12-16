@@ -3,8 +3,15 @@ use bevy::image::ImageSampler;
 use bevy::input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy::platform::time::Instant;
 use bevy::prelude::*;
-use bevy::render::render_asset::RenderAssetUsages;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use bevy::asset::weak_handle;
+use bevy::render::render_asset::{RenderAssetUsages, RenderAssets};
+use bevy::render::render_resource::{
+    Extent3d, Origin3d, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
+    TextureDimension, TextureFormat, TextureId,
+};
+use bevy::render::renderer::RenderQueue;
+use bevy::render::texture::GpuImage;
+use bevy::render::{Render, RenderApp, RenderSet};
 use bevy::sprite::Anchor;
 use ck4_sim::hd::GfxMode;
 use ck4_sim::{AspectMode, InputState, WIDE_H, WIDE_W};
@@ -18,12 +25,15 @@ const DIVIDER_WIDTH: f32 = 2.0;
 const Z_HD: f32 = 0.1;
 const Z_DIVIDER: f32 = 0.2;
 
+/// The HD frame's image. Its main-world asset holds no pixels and is replaced only when the
+/// frame size changes; `write_hd_texture` writes each new frame straight into its texture.
+const HD_IMAGE: Handle<Image> = weak_handle!("6b0c3f1e-6a52-4d5e-9a63-4f2d8c0e7a11");
+
 #[derive(Resource)]
 struct ScreenTarget {
     handle: Handle<Image>,
     width: usize,
     height: usize,
-    hd_handle: Handle<Image>,
     hd_width: usize,
     hd_height: usize,
     /// Scale of the frame in the HD image; 0 until the first HD upload.
@@ -46,6 +56,11 @@ impl Plugin for Keen4Plugin {
         app.insert_resource(ClearColor(Color::srgb(0.027, 0.035, 0.051)))
             .add_systems(Startup, setup_scene)
             .add_systems(Update, (step_simulation_and_upload, fit_viewport_system).chain());
+        if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
+            render_app
+                .init_resource::<HdTextureWritten>()
+                .add_systems(Render, write_hd_texture.in_set(RenderSet::PrepareResources));
+        }
     }
 }
 
@@ -65,21 +80,89 @@ fn make_screen_image(width: usize, height: usize) -> Image {
     img
 }
 
+/// An HD image without pixels: render world only, so the main world never holds (or clones
+/// for extraction) a copy of the frame.
 fn make_hd_image(width: usize, height: usize) -> Image {
-    let mut img = make_screen_image(width.max(1), height.max(1));
+    let mut img = Image::new_uninit(
+        Extent3d {
+            width: width.max(1) as u32,
+            height: height.max(1) as u32,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD,
+    );
     img.sampler = ImageSampler::linear();
     img
+}
+
+/// Texture and frame serial last written by `write_hd_texture`.
+#[derive(Resource, Default)]
+struct HdTextureWritten {
+    texture: Option<TextureId>,
+    serial: u64,
+}
+
+/// Render world: writes a new HD frame into the existing texture of `HD_IMAGE`. Going through
+/// `Assets<Image>` instead would make Bevy clone the frame for extraction and create a new
+/// texture, sampler and bind group for every frame (too slow at 6x). Also rewrites after the
+/// texture was re-created (size change).
+fn write_hd_texture(
+    gpu_images: Res<RenderAssets<GpuImage>>,
+    queue: Res<RenderQueue>,
+    mut written: ResMut<HdTextureWritten>,
+) {
+    let Some(gpu) = gpu_images.get(HD_IMAGE.id()) else {
+        return;
+    };
+    let Ok(mut guard) = ENGINE.lock() else {
+        return;
+    };
+    let Some(rt) = guard.as_mut() else {
+        return;
+    };
+    let texture = Some(gpu.texture.id());
+    if written.texture == texture && written.serial == rt.hd.frame_serial {
+        return;
+    }
+    let hd = &rt.hd;
+    if rt.effective_mode() == GfxMode::Ega
+        || hd.hd_w != gpu.size.width as usize
+        || hd.hd_h != gpu.size.height as usize
+        || hd.hd_fb.len() != hd.hd_w * hd.hd_h * 4
+    {
+        return;
+    }
+    let t0 = Instant::now();
+    queue.write_texture(
+        TexelCopyTextureInfo {
+            texture: &gpu.texture,
+            mip_level: 0,
+            origin: Origin3d::ZERO,
+            aspect: TextureAspect::All,
+        },
+        &hd.hd_fb,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(hd.hd_w as u32 * 4),
+            rows_per_image: Some(hd.hd_h as u32),
+        },
+        gpu.size,
+    );
+    written.texture = texture;
+    written.serial = hd.frame_serial;
+    rt.hd.copy_ms += t0.elapsed().as_secs_f32() * 1000.0;
 }
 
 fn setup_scene(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     let image = make_screen_image(WIDE_W, WIDE_H);
     let handle = images.add(image);
-    let hd_handle = images.add(make_hd_image(1, 1));
+    images.insert(HD_IMAGE.id(), make_hd_image(1, 1));
     commands.insert_resource(ScreenTarget {
         handle: handle.clone(),
         width: WIDE_W,
         height: WIDE_H,
-        hd_handle: hd_handle.clone(),
         hd_width: 1,
         hd_height: 1,
         hd_scale: 0,
@@ -89,7 +172,7 @@ fn setup_scene(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     commands.spawn((Sprite::from_image(handle), ScreenSprite));
     commands.spawn((
         Sprite {
-            image: hd_handle,
+            image: HD_IMAGE,
             anchor: Anchor::CenterRight,
             ..default()
         },
@@ -399,21 +482,13 @@ fn step_simulation_and_upload(
         && hd.hd_h > 0
         && hd.hd_fb.len() == hd.hd_w * hd.hd_h * 4
     {
+        // The pixels go in from the render world (`write_hd_texture`), later this frame.
         if hd.hd_w != target.hd_width || hd.hd_h != target.hd_height {
             target.hd_width = hd.hd_w;
             target.hd_height = hd.hd_h;
-            if let Some(img) = images.get_mut(&target.hd_handle) {
-                *img = make_hd_image(hd.hd_w, hd.hd_h);
-            }
+            images.insert(HD_IMAGE.id(), make_hd_image(hd.hd_w, hd.hd_h));
         }
-        if let Some(img) = images.get_mut(&target.hd_handle) {
-            if let Some(data) = img.data.as_mut() {
-                if data.len() == hd.hd_fb.len() {
-                    data.copy_from_slice(&hd.hd_fb);
-                    target.hd_scale = hd.scale;
-                }
-            }
-        }
+        target.hd_scale = hd.scale;
     }
 
     rt.hd.copy_ms = t0.elapsed().as_secs_f32() * 1000.0;
