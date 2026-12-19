@@ -57,14 +57,15 @@ fn scan_strings_in_range(bin: &[u8], start: usize, end: usize) -> Vec<String> {
 
 impl Keen4Strings {
     pub fn parse(bin: &[u8]) -> Result<Self, FormatError> {
+        let layout = crate::exe_layout::detect_exe_edition(bin)?;
         let mut song_mapping = Vec::with_capacity(20);
         for i in 0..20 {
-            song_mapping.push(read_i16_le(bin, 0x2f6e6 + i * 2)?);
+            song_mapping.push(read_i16_le(bin, layout.song_mapping_offset + i * 2)?);
         }
-        let intro_story = read_c_string(bin, 0x1f320);
-        let level_names = scan_strings_in_range(bin, 0x1f520, 0x1f6d0);
-        let entry_texts = scan_strings_in_range(bin, 0x1f6d0, 0x1fa60);
-        let janitor_dialogue = scan_strings_in_range(bin, 0x1fa60, 0x1fb60);
+        let intro_story = read_c_string(bin, layout.intro_story_offset);
+        let level_names = scan_strings_in_range(bin, layout.level_names_range.0, layout.level_names_range.1);
+        let entry_texts = scan_strings_in_range(bin, layout.entry_texts_range.0, layout.entry_texts_range.1);
+        let janitor_dialogue = scan_strings_in_range(bin, layout.janitor_range.0, layout.janitor_range.1);
 
         let mut levels = Vec::with_capacity(20);
         for i in 0..20 {

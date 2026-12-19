@@ -1,7 +1,9 @@
 pub mod audio;
+pub(crate) mod canonical_states;
 pub mod egagraph;
 pub mod error;
 pub mod exe_data;
+pub mod exe_layout;
 pub mod gamemaps;
 pub mod huffman;
 pub mod palette;
@@ -15,6 +17,7 @@ pub use egagraph::{
 };
 pub use error::FormatError;
 pub use exe_data::{validate_keen4_v14_ega, ExeGameData, HighScoreEntry, RawState};
+pub use exe_layout::{detect_exe_edition, find_game_exe, resolve_game_dir, ExeEdition, ExeLayout};
 pub use gamemaps::{DecodedMap, GameMaps, TileInfo, MAP_COUNT};
 pub use palette::PalettePreset;
 pub use strings::{Keen4Strings, LevelTextEntry, OFFICIAL_SONG_NAMES};
@@ -66,8 +69,9 @@ mod tests {
 
     #[test]
     fn loads_real_keen4_game_files() {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
-        let exe = std::fs::read(game_dir.join("KEEN4.EXE")).expect("KEEN4.EXE");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = resolve_game_dir(&base);
+        let exe = std::fs::read(find_game_exe(&game_dir).expect("KEEN4 executable")).expect("read exe");
         let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).expect("EGAGRAPH.CK4");
         let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).expect("GAMEMAPS.CK4");
         let audio = std::fs::read(game_dir.join("AUDIO.CK4")).expect("AUDIO.CK4");
@@ -116,9 +120,10 @@ mod tests {
     }
 
     fn load_game_files() -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = resolve_game_dir(&base);
         (
-            std::fs::read(game_dir.join("KEEN4.EXE")).unwrap(),
+            std::fs::read(find_game_exe(&game_dir).unwrap()).unwrap(),
             std::fs::read(game_dir.join("EGAGRAPH.CK4")).unwrap(),
             std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap(),
             std::fs::read(game_dir.join("AUDIO.CK4")).unwrap(),
@@ -335,21 +340,21 @@ mod tests {
             .err()
             .expect("zeroed image must be rejected");
         assert!(
-            err_zeros.0.contains("Commander Keen 4 v1.4 EGA"),
+            err_zeros.0.contains("Commander Keen 4 EGA"),
             "unexpected error: {}",
             err_zeros.0
         );
         let err_exe_zeros = ExeGameData::parse(&zeros).unwrap_err();
-        assert!(err_exe_zeros.0.contains("Commander Keen 4 v1.4 EGA"));
+        assert!(err_exe_zeros.0.contains("Commander Keen 4 EGA"));
 
-        // 2. CGA or non-v1.4 edition marker must be rejected before parsing offsets
+        // 2. CGA or non-supported edition marker must be rejected before parsing offsets
         let mut wrong_edition = valid_bin.clone();
         let ega_str_off = exe_data::DGROUP_BASE + 0x0112;
         wrong_edition[ega_str_off..ega_str_off + 3].copy_from_slice(b"CGA");
         let err_cga = Keen4Assets::from_bytes(&wrong_edition, &ega, &maps, &audio)
             .err()
             .expect("CGA signature must be rejected");
-        assert!(err_cga.0.contains("Commander Keen 4 v1.4 EGA"));
+        assert!(err_cga.0.contains("Commander Keen 4 EGA"));
 
         // 3. Shifted/corrupted rndtable must also be rejected clearly
         let mut wrong_rnd = valid_bin;
@@ -444,5 +449,104 @@ mod tests {
         assert_eq!(bmp.pixels[0], TRANSPARENT);
         assert_eq!(bmp.pixels[1], MASK_OR_FLAG | 5);
         assert_eq!(bmp.pixels[2], 5);
+    }
+
+    #[test]
+    fn loads_apogee_v10_game_files() {
+        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game/apogee");
+        if !game_dir.is_dir() {
+            return;
+        }
+        let exe = std::fs::read(game_dir.join("KEEN4E.EXE")).expect("KEEN4E.EXE");
+        let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).expect("EGAGRAPH.CK4");
+        let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).expect("GAMEMAPS.CK4");
+        let audio = std::fs::read(game_dir.join("AUDIO.CK4")).expect("AUDIO.CK4");
+
+        let assets = Keen4Assets::from_bytes(&exe, &ega, &maps, &audio).expect("parse apogee v1.0 assets");
+        assert_eq!(assets.exe.edition, ExeEdition::ApogeeV10);
+        assert_eq!(assets.ega.pics.len(), 115);
+        assert!(assets.ega.pic_by_chunk(109).is_some(), "Title pic 109 should decode");
+        assert!(assets.ega.pics[74..82].iter().all(|p| p.is_none()), "AP gap pics 74..82 should be None");
+        assert_eq!(assets.ega.sprites.len(), 397);
+        assert_eq!(assets.maps.map_count(), 20);
+        assert_eq!(assets.audio.pc_sounds.len(), 52);
+        assert_eq!(assets.audio.adlib_sounds.len(), 52);
+        assert_eq!(assets.audio.music_tracks.len(), 6);
+        assert_eq!(assets.ega.demos.len(), 5);
+        assert_eq!(assets.exe.default_high_scores[0].name, "Id Software - '91");
+        assert_eq!(assets.exe.states.len(), 369);
+        for st in assets.exe.states.values() {
+            for addr in [st.think_addr, st.contact_addr, st.react_addr] {
+                assert!(addr == 0 || (0x0a335..0x12fc1).contains(&addr), "unmapped addr 0x{addr:05x}");
+            }
+            if st.next_state != 0 {
+                assert!(assets.exe.states.contains_key(&st.next_state), "missing next_state 0x{:04x}", st.next_state);
+            }
+        }
+    }
+
+    #[test]
+    fn loads_apogee_v14_game_files() {
+        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game/apogee-1.4");
+        if !game_dir.is_dir() {
+            return;
+        }
+        let exe = std::fs::read(game_dir.join("KEEN4E.EXE")).expect("KEEN4E.EXE");
+        let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).expect("EGAGRAPH.CK4");
+        let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).expect("GAMEMAPS.CK4");
+        let audio = std::fs::read(game_dir.join("AUDIO.CK4")).expect("AUDIO.CK4");
+
+        let assets = Keen4Assets::from_bytes(&exe, &ega, &maps, &audio).expect("parse apogee v1.4 assets");
+        assert_eq!(assets.exe.edition, ExeEdition::ApogeeV14);
+        assert_eq!(assets.ega.pics.len(), 115);
+        assert!(assets.ega.pic_by_chunk(109).is_some(), "Title pic 109 should decode");
+        assert_eq!(assets.ega.sprites.len(), 397);
+        assert_eq!(assets.maps.map_count(), 20);
+        assert_eq!(assets.audio.pc_sounds.len(), 52);
+        assert_eq!(assets.audio.adlib_sounds.len(), 52);
+        assert_eq!(assets.audio.music_tracks.len(), 6);
+        assert_eq!(assets.ega.demos.len(), 5);
+        assert_eq!(assets.exe.default_high_scores[0].name, "Id Software - '91");
+        assert_eq!(assets.exe.states.len(), 370);
+        for st in assets.exe.states.values() {
+            for addr in [st.think_addr, st.contact_addr, st.react_addr] {
+                assert!(addr == 0 || (0x0a335..0x12fc1).contains(&addr), "unmapped addr 0x{addr:05x}");
+            }
+            if st.next_state != 0 {
+                assert!(assets.exe.states.contains_key(&st.next_state), "missing next_state 0x{:04x}", st.next_state);
+            }
+        }
+    }
+
+    #[test]
+    fn generalized_discovery_handles_shifted_synthetic_image() {
+        let (exe, _, _, _) = load_game_files();
+        let orig = unpack_load_image(&exe).unwrap();
+        let orig_data = ExeGameData::parse(&orig).unwrap();
+
+        // Insert 0x200 zero bytes between code and rndtable (shifting all tables and DGROUP)
+        let mut shifted = Vec::with_capacity(orig.len() + 0x200);
+        shifted.extend_from_slice(&orig[..0x1e000]);
+        shifted.extend(std::iter::repeat_n(0u8, 0x200));
+        shifted.extend_from_slice(&orig[0x1e000..]);
+
+        // Shift every non-zero state function segment by +0x10 (+0x100 linear address)
+        let shifted_dg = exe_data::DGROUP_BASE + 0x200;
+        for &off in orig_data.states.keys() {
+            let base = shifted_dg + off as usize;
+            for ptr_off in [16usize, 20, 24] {
+                let fo = u16::from_le_bytes(shifted[base + ptr_off..base + ptr_off + 2].try_into().unwrap());
+                let fs = u16::from_le_bytes(shifted[base + ptr_off + 2..base + ptr_off + 4].try_into().unwrap());
+                if fo != 0 || fs != 0 {
+                    shifted[base + ptr_off + 2..base + ptr_off + 4].copy_from_slice(&(fs + 0x10).to_le_bytes());
+                }
+            }
+        }
+
+        let layout = detect_exe_edition(&shifted).expect("shifted synthetic image should detect");
+        assert_eq!(layout.edition, ExeEdition::OtherEga);
+        let parsed = ExeGameData::parse(&shifted).expect("shifted synthetic image should parse");
+        assert_eq!(parsed.states.len(), orig_data.states.len());
+        assert_eq!(parsed.states, orig_data.states);
     }
 }

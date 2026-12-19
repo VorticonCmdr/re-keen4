@@ -1502,8 +1502,9 @@ mod tests {
     fn assets() -> &'static Keen4Assets {
         static A: OnceLock<Keen4Assets> = OnceLock::new();
         A.get_or_init(|| {
-            let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
-            let exe = std::fs::read(game_dir.join("KEEN4.EXE")).unwrap();
+            let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+            let game_dir = ck4_formats::resolve_game_dir(&base);
+            let exe = std::fs::read(ck4_formats::find_game_exe(&game_dir).unwrap()).unwrap();
             let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).unwrap();
             let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
             let audio = std::fs::read(game_dir.join("AUDIO.CK4")).unwrap();

@@ -1,6 +1,8 @@
+import { detectExeLayout } from './exeLayout';
+
 /**
  * Extracts level names, entry texts, intro story, janitor dialogue, and song table
- * from Keen 4 v1.4's unpacked load image.
+ * from Keen 4's unpacked EGA load image.
  */
 
 export interface LevelTextEntry {
@@ -68,18 +70,18 @@ export const OFFICIAL_SONG_NAMES: readonly { index: number; title: string; compo
 ];
 
 export function extractKeen4Strings(bin: Uint8Array): Keen4Strings {
+  const layout = detectExeLayout(bin);
   const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
 
-  // DGROUP + 0x0396 = 0x2F6E6: 20 int16 song indices for maps 0..19
   const songMapping: number[] = [];
   for (let i = 0; i < 20; i++) {
-    songMapping.push(view.getInt16(0x2f6e6 + i * 2, true));
+    songMapping.push(view.getInt16(layout.songMappingOffset + i * 2, true));
   }
 
-  const introStory = readCString(bin, 0x1f320);
-  const levelNames = scanStringsInRange(bin, 0x1f520, 0x1f6d0);
-  const entryTexts = scanStringsInRange(bin, 0x1f6d0, 0x1fa60);
-  const janitorDialogue = scanStringsInRange(bin, 0x1fa60, 0x1fb60);
+  const introStory = readCString(bin, layout.introStoryOffset);
+  const levelNames = scanStringsInRange(bin, layout.levelNamesRange[0], layout.levelNamesRange[1]);
+  const entryTexts = scanStringsInRange(bin, layout.entryTextsRange[0], layout.entryTextsRange[1]);
+  const janitorDialogue = scanStringsInRange(bin, layout.janitorRange[0], layout.janitorRange[1]);
 
   const levels: LevelTextEntry[] = [];
   for (let i = 0; i < 20; i++) {

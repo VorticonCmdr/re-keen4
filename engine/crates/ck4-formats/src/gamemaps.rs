@@ -101,13 +101,14 @@ impl GameMaps {
     }
 
     pub fn parse(bin: &[u8], raw_maps: &[u8]) -> Result<Self, FormatError> {
-        let rlew_tag = read_u16_le(bin, 0x24d10)?;
+        let layout = crate::exe_layout::detect_exe_edition(bin)?;
+        let rlew_tag = read_u16_le(bin, layout.maphead_offset)?;
         let mut header_offsets = Vec::with_capacity(100);
         for i in 0..100 {
-            header_offsets.push(read_u32_le(bin, 0x24d12 + i * 4)?);
+            header_offsets.push(read_u32_le(bin, layout.maphead_offset + 2 + i * 4)?);
         }
 
-        let mut off = 0x24d10 + 402;
+        let mut off = layout.maphead_offset + 402;
         let expected_len = off + NUM_TILE16 * 2 + NUM_TILE16M * 7;
         if bin.len() < expected_len {
             return Err("Load image too short for TileInfo tables".into());

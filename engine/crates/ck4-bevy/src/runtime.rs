@@ -1347,10 +1347,12 @@ mod tests {
     }
 
     fn load_assets() -> Keen4Assets {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = ck4_formats::resolve_game_dir(&base);
         let read = |n: &str| std::fs::read(game_dir.join(n)).unwrap();
+        let exe = std::fs::read(ck4_formats::find_game_exe(&game_dir).unwrap()).unwrap();
         Keen4Assets::from_bytes(
-            &read("KEEN4.EXE"),
+            &exe,
             &read("EGAGRAPH.CK4"),
             &read("GAMEMAPS.CK4"),
             &read("AUDIO.CK4"),
@@ -1897,15 +1899,7 @@ mod tests {
     #[test]
     fn reinitializing_engine_preserves_audio_sample_rate() {
         let _lock = engine_test_lock();
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
-        let read = |n: &str| std::fs::read(game_dir.join(n)).unwrap();
-        let assets1 = Keen4Assets::from_bytes(
-            &read("KEEN4.EXE"),
-            &read("EGAGRAPH.CK4"),
-            &read("GAMEMAPS.CK4"),
-            &read("AUDIO.CK4"),
-        )
-        .unwrap();
+        let assets1 = load_assets();
         let assets2 = assets1.clone();
 
         set_global_audio_sample_rate(48_000);
@@ -2142,7 +2136,8 @@ mod tests {
 
     #[test]
     fn hot_swap_gamemaps_preserves_demo_and_high_scores_modes() {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = ck4_formats::resolve_game_dir(&base);
         let maps_bytes = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
 
         let mut rt = runtime();
@@ -2280,7 +2275,8 @@ mod tests {
 
     #[test]
     fn sim_and_mixer_stay_synced_after_load_rewind_and_hot_swap() {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = ck4_formats::resolve_game_dir(&base);
         let maps_bytes = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
 
         let mut rt = runtime();

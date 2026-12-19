@@ -1,3 +1,4 @@
+import { detectExeLayout } from './exeLayout';
 import { huffExpand, parseHuffDict, type HuffNode } from './huffman';
 
 export interface PcSoundAsset {
@@ -114,12 +115,13 @@ export class AudioArchive {
 
   constructor(bin: Uint8Array, rawAudio: Uint8Array) {
     this.rawAudio = rawAudio;
-    this.audDict = parseHuffDict(bin, 0x2f350 + 0x6686);
+    const layout = detectExeLayout(bin);
+    this.audDict = parseHuffDict(bin, layout.dgroupBase + layout.audiodictDgroup);
 
     const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
     this.offsets = new Uint32Array(163);
     for (let i = 0; i < 163; i++) {
-      this.offsets[i] = view.getUint32(0x212d0 + i * 4, true);
+      this.offsets[i] = view.getUint32(layout.audiohedOffset + i * 4, true);
     }
 
     // 0..51: PC Speaker SFX

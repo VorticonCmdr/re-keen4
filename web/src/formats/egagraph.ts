@@ -1,3 +1,4 @@
+import { detectExeLayout } from './exeLayout';
 import { huffExpand, parseHuffDict, type HuffNode } from './huffman';
 import type { PalettePreset } from './palette';
 
@@ -154,21 +155,38 @@ export class EgaGraph {
 
   constructor(bin: Uint8Array, rawEga: Uint8Array) {
     this.rawEga = rawEga;
-    this.grDict = parseHuffDict(bin, 0x2f350 + 0x6a86);
+    const layout = detectExeLayout(bin);
+    this.grDict = parseHuffDict(bin, layout.dgroupBase + layout.egadictDgroup);
 
-    // 4752 3-byte offsets at 0x21560
-    const count = 4752;
-    this.offsets = new Uint32Array(count);
-    for (let i = 0; i < count; i++) {
-      const base = 0x21560 + i * 3;
-      this.offsets[i] = bin[base] | (bin[base + 1] << 8) | (bin[base + 2] << 16);
+    // Normalize raw 3-byte chunk offsets to GT v1.4's canonical 4752-entry layout
+    const rawCount = layout.egaRawChunks + 1;
+    const rawOffsets = new Uint32Array(rawCount);
+    for (let i = 0; i < rawCount; i++) {
+      const base = layout.egaheadOffset + i * 3;
+      rawOffsets[i] = bin[base] | (bin[base + 1] << 8) | (bin[base + 2] << 16);
+    }
+    if (layout.picGapAt) {
+      const [gapPicIdx, gapLen] = layout.picGapAt;
+      const chunkGap = EGA_CHUNK_LAYOUT.START_PICS + gapPicIdx;
+      const norm = new Uint32Array(rawCount + gapLen);
+      norm.set(rawOffsets.subarray(0, chunkGap), 0);
+      norm.fill(0xffffff, chunkGap, chunkGap + gapLen);
+      norm.set(rawOffsets.subarray(chunkGap), chunkGap + gapLen);
+      this.offsets = norm;
+    } else {
+      this.offsets = rawOffsets;
     }
 
     // Parse chunk 0 (pictable), 1 (picmtable), 2 (spritetable)
     const picRaw = this.decodeExplicitChunk(0)!;
     const picView = new DataView(picRaw.buffer, picRaw.byteOffset, picRaw.byteLength);
     this.picTable = [];
-    for (let i = 0; i < picRaw.length / 4; i++) {
+    for (let i = 0; i < layout.egaRawPics; i++) {
+      if (layout.picGapAt && i === layout.picGapAt[0]) {
+        for (let k = 0; k < layout.picGapAt[1]; k++) {
+          this.picTable.push({ widthBytes: 0, width: 0, height: 0 });
+        }
+      }
       const wb = picView.getUint16(i * 4, true);
       const h = picView.getUint16(i * 4 + 2, true);
       this.picTable.push({ widthBytes: wb, width: wb * 8, height: h });

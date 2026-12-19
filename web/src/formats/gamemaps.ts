@@ -1,4 +1,5 @@
 import { EGA_CHUNK_LAYOUT } from './egagraph';
+import { detectExeLayout } from './exeLayout';
 
 export interface TileInfo {
   bgSpeed: Uint8Array;
@@ -121,14 +122,15 @@ export class GameMaps {
 
   constructor(bin: Uint8Array, rawMaps: Uint8Array) {
     this.rawMaps = rawMaps;
+    const layout = detectExeLayout(bin);
     const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
-    this.rlewTag = view.getUint16(0x24d10, true);
+    this.rlewTag = view.getUint16(layout.mapheadOffset, true);
     this.headerOffsets = new Uint32Array(100);
     for (let i = 0; i < 100; i++) {
-      this.headerOffsets[i] = view.getUint32(0x24d12 + i * 4, true);
+      this.headerOffsets[i] = view.getUint32(layout.mapheadOffset + 2 + i * 4, true);
     }
 
-    const tiBase = 0x24d10 + 402;
+    const tiBase = layout.mapheadOffset + 402;
     const nBg = EGA_CHUNK_LAYOUT.NUM_TILE16; // 1296
     const nFg = EGA_CHUNK_LAYOUT.NUM_TILE16M; // 2916
     this.rawTileInfo = bin.slice(tiBase, tiBase + nBg * 2 + nFg * 7);

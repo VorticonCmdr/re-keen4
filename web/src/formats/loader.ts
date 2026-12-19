@@ -1,5 +1,6 @@
 import { AudioArchive } from './audio';
 import { EgaGraph } from './egagraph';
+import { detectExeLayout } from './exeLayout';
 import { GameMaps } from './gamemaps';
 import { extractKeen4Strings, type Keen4Strings } from './strings';
 import { unpackLzexe91 } from './unlz91';
@@ -44,9 +45,7 @@ export function buildArchiveFromBuffers(
     loadImage = unpackLzexe91(binOrExe);
   }
 
-  if (loadImage.length < 0x36200) {
-    throw new Error(`Unexpected unpacked KEEN4 load image size: ${loadImage.length} bytes`);
-  }
+  detectExeLayout(loadImage);
 
   const ega = new EgaGraph(loadImage, egaBuf);
   const maps = new GameMaps(loadImage, mapsBuf);
@@ -70,10 +69,10 @@ export function buildArchiveFromBuffers(
 }
 
 export async function loadFromLocalMiddleware(): Promise<Keen4Archive> {
-  // Prefer game/KEEN4.EXE (or work/keen4.bin fallback) alongside the .CK4 data files
-  const binPromise = fetchBinary('/@keen4-assets/keen4.bin').catch(() =>
-    fetchBinary('/@keen4-assets/KEEN4.EXE'),
-  );
+  // Prefer local KEEN4.EXE / KEEN4E.EXE (or work/keen4.bin fallback) alongside the .CK4 data files
+  const binPromise = fetchBinary('/@keen4-assets/keen4.bin')
+    .catch(() => fetchBinary('/@keen4-assets/KEEN4.EXE'))
+    .catch(() => fetchBinary('/@keen4-assets/KEEN4E.EXE'));
   const [binOrExe, egaBuf, mapsBuf, audioBuf] = await Promise.all([
     binPromise,
     fetchBinary('/@keen4-assets/EGAGRAPH.CK4'),
@@ -89,13 +88,17 @@ export async function loadFromFileList(files: FileList | File[]): Promise<Keen4A
     byUpperName.set(f.name.toUpperCase(), f);
   }
 
-  const exeFile = byUpperName.get('KEEN4.EXE') ?? byUpperName.get('KEEN4.BIN') ?? byUpperName.get('KEEN4U.EXE');
+  const exeFile =
+    byUpperName.get('KEEN4.EXE') ??
+    byUpperName.get('KEEN4E.EXE') ??
+    byUpperName.get('KEEN4U.EXE') ??
+    byUpperName.get('KEEN4.BIN');
   const egaFile = byUpperName.get('EGAGRAPH.CK4');
   const mapsFile = byUpperName.get('GAMEMAPS.CK4');
   const audioFile = byUpperName.get('AUDIO.CK4');
 
   const missing: string[] = [];
-  if (!exeFile) missing.push('KEEN4.EXE (or keen4.bin)');
+  if (!exeFile) missing.push('KEEN4.EXE / KEEN4E.EXE (or keen4.bin)');
   if (!egaFile) missing.push('EGAGRAPH.CK4');
   if (!mapsFile) missing.push('GAMEMAPS.CK4');
   if (!audioFile) missing.push('AUDIO.CK4');

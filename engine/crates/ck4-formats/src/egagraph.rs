@@ -1,4 +1,5 @@
 use crate::error::{read_i16_le, read_u16_le, read_u24_le, read_u32_le, FormatError};
+use crate::exe_layout::detect_exe_edition;
 use crate::huffman::{huff_expand, parse_huff_dict};
 
 pub const STRUCT_PIC: usize = 0;
@@ -160,12 +161,24 @@ pub struct EgaGraph {
 
 impl EgaGraph {
     pub fn parse(bin: &[u8], raw_ega: &[u8]) -> Result<Self, FormatError> {
-        let gr_dict = parse_huff_dict(bin, 0x2f350 + 0x6a86)?;
+        let layout = detect_exe_edition(bin)?;
+        let gr_dict = parse_huff_dict(bin, layout.dgroup_base + layout.egadict_dgroup)?;
 
-        let mut offsets = Vec::with_capacity(4752);
-        for i in 0..4752 {
-            offsets.push(read_u24_le(bin, 0x21560 + i * 3)?);
+        let raw_count = layout.ega_raw_chunks + 1;
+        let mut raw_offsets = Vec::with_capacity(raw_count);
+        for i in 0..raw_count {
+            raw_offsets.push(read_u24_le(bin, layout.egahead_offset + i * 3)?);
         }
+        let offsets = if let Some((gap_pic_idx, gap_len)) = layout.pic_gap_at {
+            let chunk_gap = START_PICS + gap_pic_idx;
+            let mut norm = Vec::with_capacity(raw_count + gap_len);
+            norm.extend_from_slice(&raw_offsets[..chunk_gap]);
+            norm.extend(std::iter::repeat_n(0x00ff_ffff, gap_len));
+            norm.extend_from_slice(&raw_offsets[chunk_gap..]);
+            norm
+        } else {
+            raw_offsets
+        };
 
         let decode_explicit = |chunk_id: usize| -> Result<Option<Vec<u8>>, FormatError> {
             let Some((start, len)) = compressed_slice(&offsets, raw_ega.len(), chunk_id) else {
@@ -198,10 +211,22 @@ impl EgaGraph {
             Ok(Some(huff_expand(raw_ega, start + 4, out_len, &gr_dict)?))
         };
 
-        let pic_raw = decode_fixed_explicit(STRUCT_PIC, NUM_PICS * 4)?
+        let pic_raw = decode_fixed_explicit(STRUCT_PIC, layout.ega_raw_pics * 4)?
             .ok_or_else(|| FormatError("Missing STRUCT_PIC chunk 0".into()))?;
         let mut pic_table = Vec::with_capacity(NUM_PICS);
-        for i in 0..NUM_PICS {
+        for i in 0..layout.ega_raw_pics {
+            if let Some((gap_pic_idx, gap_len)) = layout.pic_gap_at {
+                if i == gap_pic_idx {
+                    pic_table.extend(std::iter::repeat_n(
+                        PicMeta {
+                            width_bytes: 0,
+                            width: 0,
+                            height: 0,
+                        },
+                        gap_len,
+                    ));
+                }
+            }
             let wb = read_u16_le(&pic_raw, i * 4)?;
             let h = read_u16_le(&pic_raw, i * 4 + 2)?;
             pic_table.push(PicMeta {

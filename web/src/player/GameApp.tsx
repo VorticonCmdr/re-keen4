@@ -291,7 +291,7 @@ async function fetchWorkspaceAsset(name: string, requireMz = false): Promise<Uin
 type FileRole = 'exe' | 'ega' | 'maps' | 'audio';
 const FILE_ROLES: FileRole[] = ['exe', 'ega', 'maps', 'audio'];
 const FILE_ROLE_LABEL: Record<FileRole, string> = {
-  exe: 'KEEN4.EXE',
+  exe: 'KEEN4.EXE / KEEN4E.EXE',
   ega: 'EGAGRAPH.CK4',
   maps: 'GAMEMAPS.CK4',
   audio: 'AUDIO.CK4',
@@ -300,6 +300,7 @@ const FILE_ROLE_LABEL: Record<FileRole, string> = {
 function fileRole(name: string): FileRole | null {
   switch (name.toUpperCase()) {
     case 'KEEN4.EXE':
+    case 'KEEN4E.EXE':
     case 'KEEN4U.EXE':
     case 'KEEN4.BIN':
       return 'exe';
@@ -706,9 +707,9 @@ export function GameApp() {
     setWorkspaceLoading(true);
     setWorkspaceError(null);
     try {
-      const exePromise = fetchWorkspaceAsset('KEEN4.EXE', true).catch(() =>
-        fetchWorkspaceAsset('keen4.bin'),
-      );
+      const exePromise = fetchWorkspaceAsset('KEEN4.EXE', true)
+        .catch(() => fetchWorkspaceAsset('KEEN4E.EXE', true))
+        .catch(() => fetchWorkspaceAsset('keen4.bin'));
       const [exe, ega, maps, aud] = await Promise.all([
         exePromise,
         fetchWorkspaceAsset('EGAGRAPH.CK4'),

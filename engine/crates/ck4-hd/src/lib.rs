@@ -119,14 +119,15 @@ impl RgbaImage {
     }
 }
 
-/// Loads the four game files from a directory (case-insensitive names) and parses them.
+/// Loads the four game files from a directory (`dir`, `dir/gt`, or `dir/apogee`, case-insensitive names) and parses them.
 pub fn load_game_dir(dir: &Path) -> Result<Keen4Assets, String> {
+    let dir = ck4_formats::resolve_game_dir(dir);
     let read = |name: &str| -> Result<Vec<u8>, String> {
         let direct = dir.join(name);
         if direct.is_file() {
             return std::fs::read(&direct).map_err(|e| format!("{}: {e}", direct.display()));
         }
-        let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let entries = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         for entry in entries.flatten() {
             if entry.file_name().to_string_lossy().eq_ignore_ascii_case(name) {
                 return std::fs::read(entry.path()).map_err(|e| format!("{}: {e}", entry.path().display()));
@@ -134,7 +135,9 @@ pub fn load_game_dir(dir: &Path) -> Result<Keen4Assets, String> {
         }
         Err(format!("{} not found in {}", name, dir.display()))
     };
-    let exe = read("KEEN4.EXE")?;
+    let exe_path = ck4_formats::find_game_exe(&dir)
+        .ok_or_else(|| format!("KEEN4.EXE / KEEN4E.EXE not found in {}", dir.display()))?;
+    let exe = std::fs::read(&exe_path).map_err(|e| format!("{}: {e}", exe_path.display()))?;
     let ega = read("EGAGRAPH.CK4")?;
     let maps = read("GAMEMAPS.CK4")?;
     let audio = read("AUDIO.CK4")?;

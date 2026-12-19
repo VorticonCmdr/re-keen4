@@ -33,8 +33,9 @@ mod tests {
     use std::path::Path;
 
     fn load_assets() -> Keen4Assets {
-        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
-        let exe = std::fs::read(game_dir.join("KEEN4.EXE")).unwrap();
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game");
+        let game_dir = ck4_formats::resolve_game_dir(&base);
+        let exe = std::fs::read(ck4_formats::find_game_exe(&game_dir).unwrap()).unwrap();
         let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).unwrap();
         let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
         let audio = std::fs::read(game_dir.join("AUDIO.CK4")).unwrap();
@@ -72,6 +73,100 @@ mod tests {
             missing_react.is_empty(),
             "Unmapped react addresses: {missing_react:05X?}"
         );
+    }
+
+    #[test]
+    fn apogee_v10_smoke_title_worldmap_level1() {
+        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game/apogee");
+        if !game_dir.is_dir() {
+            return;
+        }
+        let exe = std::fs::read(game_dir.join("KEEN4E.EXE")).unwrap();
+        let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).unwrap();
+        let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
+        let audio = std::fs::read(game_dir.join("AUDIO.CK4")).unwrap();
+        let assets = Keen4Assets::from_bytes(&exe, &ega, &maps, &audio).unwrap();
+
+        // All normalized Apogee v1.0 states must map cleanly to implemented handlers
+        for (&off, st) in &assets.exe.states {
+            assert!(st.think_addr == 0 || has_think_handler(st.think_addr), "state 0x{off:04x} think 0x{:05x}", st.think_addr);
+            assert!(st.contact_addr == 0 || has_contact_handler(st.contact_addr), "state 0x{off:04x} contact 0x{:05x}", st.contact_addr);
+            assert!(st.react_addr == 0 || has_react_handler(st.react_addr), "state 0x{off:04x} react 0x{:05x}", st.react_addr);
+        }
+
+        let mut sim = KeenSim::new(&assets);
+        let mut fb = Vec::new();
+
+        // Title intro
+        for _ in 0..30 {
+            sim.step(&assets, InputState::default());
+        }
+        let (w, h) = render_frame(&sim, &assets, &mut fb);
+        assert_eq!((w, h), (WIDE_W, WIDE_H));
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
+
+        // World map
+        sim.warp_to_level(&assets, 0, Difficulty::Normal);
+        for _ in 0..10 {
+            sim.step(&assets, InputState::default());
+        }
+        render_frame(&sim, &assets, &mut fb);
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
+
+        // Level 1 (Border Village)
+        sim.warp_to_level(&assets, 1, Difficulty::Normal);
+        for _ in 0..10 {
+            sim.step(&assets, InputState::default());
+        }
+        render_frame(&sim, &assets, &mut fb);
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
+    }
+
+    #[test]
+    fn apogee_v14_smoke_title_worldmap_level1() {
+        let game_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../game/apogee-1.4");
+        if !game_dir.is_dir() {
+            return;
+        }
+        let exe = std::fs::read(game_dir.join("KEEN4E.EXE")).unwrap();
+        let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).unwrap();
+        let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).unwrap();
+        let audio = std::fs::read(game_dir.join("AUDIO.CK4")).unwrap();
+        let assets = Keen4Assets::from_bytes(&exe, &ega, &maps, &audio).unwrap();
+
+        // All normalized Apogee v1.4 states must map cleanly to implemented handlers
+        for (&off, st) in &assets.exe.states {
+            assert!(st.think_addr == 0 || has_think_handler(st.think_addr), "state 0x{off:04x} think 0x{:05x}", st.think_addr);
+            assert!(st.contact_addr == 0 || has_contact_handler(st.contact_addr), "state 0x{off:04x} contact 0x{:05x}", st.contact_addr);
+            assert!(st.react_addr == 0 || has_react_handler(st.react_addr), "state 0x{off:04x} react 0x{:05x}", st.react_addr);
+        }
+
+        let mut sim = KeenSim::new(&assets);
+        let mut fb = Vec::new();
+
+        // Title intro
+        for _ in 0..30 {
+            sim.step(&assets, InputState::default());
+        }
+        let (w, h) = render_frame(&sim, &assets, &mut fb);
+        assert_eq!((w, h), (WIDE_W, WIDE_H));
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
+
+        // World map
+        sim.warp_to_level(&assets, 0, Difficulty::Normal);
+        for _ in 0..10 {
+            sim.step(&assets, InputState::default());
+        }
+        render_frame(&sim, &assets, &mut fb);
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
+
+        // Level 1 (Border Village)
+        sim.warp_to_level(&assets, 1, Difficulty::Normal);
+        for _ in 0..10 {
+            sim.step(&assets, InputState::default());
+        }
+        render_frame(&sim, &assets, &mut fb);
+        assert!(fb.chunks_exact(4).any(|p| p[0] > 0 || p[1] > 0 || p[2] > 0));
     }
 
     #[test]

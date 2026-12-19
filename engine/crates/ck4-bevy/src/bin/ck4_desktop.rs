@@ -24,7 +24,7 @@ fn main() {
             game_arg = Some(PathBuf::from(arg));
         }
     }
-    let game_dir = game_arg
+    let game_base = game_arg
         .unwrap_or_else(|| {
             let local = PathBuf::from("game");
             if local.exists() {
@@ -33,8 +33,11 @@ fn main() {
                 PathBuf::from("../game")
             }
         });
+    let game_dir = ck4_formats::resolve_game_dir(&game_base);
 
-    let exe = std::fs::read(game_dir.join("KEEN4.EXE")).expect("Missing KEEN4.EXE in game directory");
+    let exe_path = ck4_formats::find_game_exe(&game_dir)
+        .expect("Missing KEEN4.EXE or KEEN4E.EXE in game directory");
+    let exe = std::fs::read(&exe_path).expect("Failed to read KEEN4 executable");
     let ega = std::fs::read(game_dir.join("EGAGRAPH.CK4")).expect("Missing EGAGRAPH.CK4");
     let maps = std::fs::read(game_dir.join("GAMEMAPS.CK4")).expect("Missing GAMEMAPS.CK4");
     let audio = std::fs::read(game_dir.join("AUDIO.CK4")).expect("Missing AUDIO.CK4");

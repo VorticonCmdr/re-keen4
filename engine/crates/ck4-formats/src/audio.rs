@@ -57,10 +57,11 @@ pub struct AudioArchive {
 
 impl AudioArchive {
     pub fn parse(bin: &[u8], raw_audio: &[u8]) -> Result<Self, FormatError> {
-        let aud_dict = parse_huff_dict(bin, 0x2f350 + 0x6686)?;
+        let layout = crate::exe_layout::detect_exe_edition(bin)?;
+        let aud_dict = parse_huff_dict(bin, layout.dgroup_base + layout.audiodict_dgroup)?;
         let mut offsets = [0u32; 163];
         for (i, slot) in offsets.iter_mut().enumerate() {
-            *slot = read_u32_le(bin, 0x212d0 + i * 4)?;
+            *slot = read_u32_le(bin, layout.audiohed_offset + i * 4)?;
         }
 
         let decode_chunk = |chunk_id: usize| -> Result<Vec<u8>, FormatError> {

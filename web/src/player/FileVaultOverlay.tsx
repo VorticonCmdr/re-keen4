@@ -33,7 +33,7 @@ interface FileVaultOverlayProps {
 }
 
 const REQUIRED_BADGES = [
-  { key: 'exe', name: 'KEEN4.EXE', desc: 'Executable / Dictionaries' },
+  { key: 'exe', name: 'KEEN4(E).EXE', desc: 'Executable / Dictionaries' },
   { key: 'ega', name: 'EGAGRAPH.CK4', desc: 'Tiles, Sprites & Fonts' },
   { key: 'maps', name: 'GAMEMAPS.CK4', desc: '20 Worlds & Levels' },
   { key: 'audio', name: 'AUDIO.CK4', desc: 'OPL3 Music & SFX' },
@@ -238,7 +238,7 @@ export const FileVaultOverlay: React.FC<FileVaultOverlayProps> = ({
               <span>
                 {readyFiles
                   ? `Ready from ${readyFiles.sourceLabel} — click Launch to unlock Web Audio & WebGL2.`
-                  : 'Waiting for KEEN4.EXE, EGAGRAPH.CK4, GAMEMAPS.CK4, AUDIO.CK4.'}
+                  : 'Waiting for KEEN4.EXE / KEEN4E.EXE, EGAGRAPH.CK4, GAMEMAPS.CK4, AUDIO.CK4.'}
               </span>
             </div>
 

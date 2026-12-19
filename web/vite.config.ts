@@ -6,13 +6,69 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const ASSET_FILES: Record<string, string> = {
-  'EGAGRAPH.CK4': path.resolve(__dirname, '../game/EGAGRAPH.CK4'),
-  'GAMEMAPS.CK4': path.resolve(__dirname, '../game/GAMEMAPS.CK4'),
-  'AUDIO.CK4': path.resolve(__dirname, '../game/AUDIO.CK4'),
-  'KEEN4.EXE': path.resolve(__dirname, '../game/KEEN4.EXE'),
-  'keen4.bin': path.resolve(__dirname, '../work/keen4.bin'),
-};
+const GAME_DIR_CANDIDATES = [
+  path.resolve(__dirname, '../game'),
+  path.resolve(__dirname, '../game/gt'),
+  path.resolve(__dirname, '../game/apogee-1.4'),
+  path.resolve(__dirname, '../game/apogee'),
+];
+
+function resolveLocalGameDir(): string | null {
+  for (const dir of GAME_DIR_CANDIDATES) {
+    try {
+      if (fs.statSync(path.join(dir, 'EGAGRAPH.CK4')).isFile()) return dir;
+    } catch {
+      // Try next candidate.
+    }
+  }
+  const gameRoot = path.resolve(__dirname, '../game');
+  try {
+    const subdirs = fs
+      .readdirSync(gameRoot, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+    for (const name of subdirs) {
+      const dir = path.join(gameRoot, name);
+      try {
+        if (fs.statSync(path.join(dir, 'EGAGRAPH.CK4')).isFile()) return dir;
+      } catch {
+        // Try next subdirectory.
+      }
+    }
+  } catch {
+    // No game root directory.
+  }
+  return null;
+}
+
+function resolveLocalAssetFile(cleanName: string): string | undefined {
+  if (cleanName === 'keen4.bin') {
+    return path.resolve(__dirname, '../work/keen4.bin');
+  }
+  const gameDir = resolveLocalGameDir();
+  if (!gameDir) return undefined;
+  switch (cleanName) {
+    case 'EGAGRAPH.CK4':
+    case 'GAMEMAPS.CK4':
+    case 'AUDIO.CK4':
+      return path.join(gameDir, cleanName);
+    case 'KEEN4.EXE':
+    case 'KEEN4E.EXE': {
+      for (const candidate of [cleanName, 'KEEN4.EXE', 'KEEN4E.EXE']) {
+        const p = path.join(gameDir, candidate);
+        try {
+          if (fs.statSync(p).isFile()) return p;
+        } catch {
+          // Try next EXE name.
+        }
+      }
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
 
 type Middleware = (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void;
 
@@ -43,9 +99,7 @@ const keen4AssetsMiddleware: Middleware = (req, res) => {
     sendJson(res, 405, { error: 'Method not allowed' });
     return;
   }
-  const filePath = Object.prototype.hasOwnProperty.call(ASSET_FILES, cleanName)
-    ? ASSET_FILES[cleanName]
-    : undefined;
+  const filePath = resolveLocalAssetFile(cleanName);
   let stat: fs.Stats | null = null;
   if (filePath) {
     try {
